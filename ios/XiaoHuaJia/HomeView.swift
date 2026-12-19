@@ -13,28 +13,38 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 22 * u) {
             header.padding(.horizontal, 44 * u)
             CategoryBar()
-            ScrollView(showsIndicators: false) {
-                CardGrid {
-                    ForEach(pages) { page in
-                        let progress = store.progress[page.id]
-                        Card(name: page.name) {
-                            model.tap(page)
-                        } picture: {
-                            if let progress {
-                                ArtPicture(art: progress.latest).id(progress.latest.updated)
-                            } else {
-                                PagePicture(page: page)
+            ScrollViewReader { scroll in
+                ScrollView(showsIndicators: false) {
+                    CardGrid {
+                        ForEach(pages) { page in
+                            let progress = store.progress[page.id]
+                            Card(name: page.name) {
+                                model.tap(page)
+                            } picture: {
+                                if let progress {
+                                    ArtPicture(art: progress.latest).id(progress.latest.updated)
+                                } else {
+                                    PagePicture(page: page)
+                                }
                             }
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            if let progress {
-                                Badge(progress: progress).padding(10 * u)
-                            } else if model.newPages.contains(page.id) {
-                                NewDot(size: 24 * u).padding(14 * u)
+                            .overlay(alignment: .topTrailing) {
+                                if let progress {
+                                    Badge(progress: progress).padding(10 * u)
+                                } else if model.newPages.contains(page.id) {
+                                    NewDot(size: 24 * u).padding(14 * u)
+                                }
                             }
+                            .accessibilityHint(hint(progress))
                         }
-                        .accessibilityHint(hint(progress))
                     }
+                }
+                .onAppear {
+                    // 等卡片排好再滚，停在刚画的那张旁边
+                    guard let last = model.lastPage, pages.contains(where: { $0.id == last }) else { return }
+                    DispatchQueue.main.async { scroll.scrollTo(last, anchor: .center) }
+                }
+                .onChange(of: model.category) { _ in
+                    if let first = pages.first { scroll.scrollTo(first.id, anchor: .top) }
                 }
             }
         }
@@ -102,8 +112,14 @@ private struct CategoryBar: View {
     @Environment(\.unit) private var u
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            chips.padding(.horizontal, 44 * u)
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                chips.padding(.horizontal, 44 * u)
+            }
+            .onAppear { DispatchQueue.main.async { scroll.scrollTo(model.category.id, anchor: .center) } }
+            .onChange(of: model.category) { category in
+                withAnimation { scroll.scrollTo(category.id, anchor: .center) }
+            }
         }
         .frame(height: 62 * u)
     }
@@ -353,6 +369,29 @@ struct AgainView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SquishStyle())
+    }
+}
+
+/// “画好啦”旁边的一列小画纸，点一下就开始画。
+struct NextPages: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.unit) private var u
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18 * u, style: .continuous)
+        VStack(spacing: 15 * u) {
+            ForEach(model.nextPages) { page in
+                Button { model.paintNext(page) } label: {
+                    PagePicture(page: page)
+                        .frame(width: 173 * u, height: 130 * u)
+                        .clipShape(shape)
+                        .overlay(shape.strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(SquishStyle())
+                .accessibilityLabel("下一张画" + page.name)
+            }
+        }
     }
 }
 

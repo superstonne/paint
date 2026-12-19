@@ -782,6 +782,39 @@ final class PaintTests: XCTestCase {
         XCTAssertTrue(model.store.progress.isEmpty)
     }
 
+    /// 画好后直接推荐没画过的，同类优先；点一下就开始。
+    func testSuggestsNextPages() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), library: PageLibrary(root: folder.appendingPathComponent("pages")),
+                             defaults: defaults)
+        model.soundOn = false
+        func paint(_ page: Page) throws {
+            model.start(page)
+            let engine = try XCTUnwrap(model.engine)
+            engine.tool = .fill
+            engine.color = "#ff9f0a"
+            engine.fill(at: CGPoint(x: 10, y: 10))
+            model.finish()
+        }
+        let animals = PageCategory.animal.pages(mine: []).filter { $0.id != "blank" }
+        try paint(animals[1])
+        XCTAssertEqual(model.nextPages.prefix(2).map(\.id), [animals[2].id, animals[3].id], "从后面接着来")
+        XCTAssertEqual(model.nextPages.last?.id, animals[0].id, "再绕回前面没画的")
+
+        let next = try XCTUnwrap(model.nextPages.first)
+        model.paintNext(next)
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.screen, .draw)
+        XCTAssertEqual(model.engine?.page.id, next.id)
+        XCTAssertEqual(model.lastPage, next.id)
+
+        for page in animals where page.id != animals[1].id { try paint(page) }
+        XCTAssertEqual(model.nextPages.count, 3, "这一类画完了，从别的分类补")
+        XCTAssertFalse(model.nextPages.contains { $0.category == "animal" || $0.id == "blank" })
+    }
+
     /// 装新版之前画的作品没有进度信息，也要能读出来。
     func testOldArtStillOpens() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

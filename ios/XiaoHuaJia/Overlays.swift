@@ -51,29 +51,34 @@ struct DoneView: View {
 
     var body: some View {
         Panel(title: "画好啦！") {
-            if let image = model.finished {
-                Group {
-                    if let stage = model.stage {
-                        SpriteView(scene: stage, preferredFramesPerSecond: 60)
-                            .onTapGesture { stage.replay() }
-                    } else {
-                        Image(uiImage: image).resizable()
-                    }
-                }
-                    .frame(width: 560 * u, height: 420 * u)
-                    .clipShape(RoundedRectangle(cornerRadius: 22 * u, style: .continuous))
-                    .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
-                    .rotationEffect(.degrees(-1.5))
-                    .accessibilityLabel("刚画好的作品")
+            HStack(spacing: 26 * u) {
+                if let image = model.finished { picture(image) }
+                if !model.nextPages.isEmpty { NextPages() }
             }
             HStack(spacing: 16 * u) {
                 PillButton(title: "接着画", icon: "pen") { model.overlay = nil }
-                PillButton(title: "再画一张", icon: "plus", isMain: true) {
+                PillButton(title: "去图库", icon: "plus", isMain: true) {
                     model.overlay = nil
                     model.go(.home)
                 }
             }
         }
+    }
+
+    private func picture(_ image: UIImage) -> some View {
+        Group {
+            if let stage = model.stage {
+                SpriteView(scene: stage, preferredFramesPerSecond: 60)
+                    .onTapGesture { stage.replay() }
+            } else {
+                Image(uiImage: image).resizable()
+            }
+        }
+        .frame(width: 560 * u, height: 420 * u)
+        .clipShape(RoundedRectangle(cornerRadius: 22 * u, style: .continuous))
+        .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
+        .rotationEffect(.degrees(-1.5))
+        .accessibilityLabel("刚画好的作品")
     }
 }
 

@@ -134,6 +134,10 @@ enum Demo {
         switch target {
         case "done": model.finish()
         case "rest": model.overlay = .rest
+        case "back": // 画完靠后的一张回图库，应该停在它旁边
+            model.start(PageCategory.named("dino").pages(mine: []).last ?? Page.find("trex"))
+            model.category = .named("dino")
+            model.go(.home)
         case "album": model.go(.album)
         case "dino":
             model.go(.home)

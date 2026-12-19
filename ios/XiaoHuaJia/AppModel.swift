@@ -31,6 +31,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
+    /// 画好后推荐的下几张，都是还没画过的。
+    @Published private(set) var nextPages: [Page] = []
+    /// 刚画的那张，回图库时停在它旁边。
+    private(set) var lastPage: String?
     /// 正在问“接着画还是画张新的”的那张画纸。
     @Published private(set) var chosen: Page?
     @Published private(set) var tool = Tool.fill
@@ -199,6 +203,7 @@ final class AppModel: ObservableObject {
         engine.onEdit = { [weak self] in self?.saveSoon() }
         histories[engine.artID] = engine.history
         self.engine = engine
+        lastPage = engine.page.id
         screen = .draw
         speech.say(engine.page.spokenName)
     }
@@ -214,6 +219,7 @@ final class AppModel: ObservableObject {
         finished = engine.composed(scale: 1.6)
         let page = engine.page
         stage = UIAccessibility.isReduceMotionEnabled ? nil : Performance(engine).map { PlayScene($0) }
+        nextPages = suggestions(after: page)
         overlay = .done
         sound.fanfare()
         if let stage, page.kind == "count" {
@@ -227,6 +233,29 @@ final class AppModel: ObservableObject {
             guard let self, self.overlay == .done else { return }
             self.speech.praise(page)
         }
+    }
+
+    /// 同一类里接着往后的先来，这一类都画过了，再从别的分类补。
+    func suggestions(after page: Page, count: Int = 3) -> [Page] {
+        func fresh(_ category: PageCategory) -> [Page] {
+            let list = category.pages(mine: library.pages)
+            let next = (list.firstIndex { $0.id == page.id } ?? -1) + 1
+            return (Array(list[next...]) + Array(list[..<next])).filter {
+                $0.id != "blank" && $0.id != page.id && store.progress[$0.id] == nil
+            }
+        }
+        var picked = Array(fresh(.named(page.category)).prefix(count))
+        for other in fresh(.all) where picked.count < count && !picked.contains(where: { $0.id == other.id }) {
+            picked.append(other)
+        }
+        return picked
+    }
+
+    /// 在“画好啦”里直接开始下一张，不用回图库。
+    func paintNext(_ page: Page) {
+        engine?.history.releaseMemory()
+        overlay = nil
+        tap(page)
     }
 
     // MARK: 画画。正在画的一笔没结束时，不理会工具和颜色按钮
