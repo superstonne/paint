@@ -39,14 +39,27 @@ final class PaperEngine {
     var isDrawing: Bool { stroke != nil }
     /// 贴纸单独放在最上层，不会被线条盖住，也不受“不出线”影响。
     private(set) var stickers: [Sticker]
-    var isBlank: Bool { fills.isEmpty && !hasBrush && stickers.isEmpty }
+    var isBlank: Bool { fills.isEmpty && !hasBrush && stickers.isEmpty && !isTraced }
+    /// 描线画纸还没描完时有值，这时不能涂色。
+    private(set) var guide: TraceGuide?
+    /// 虚线已经描完，变成真的画了。
+    var isTraced: Bool { !page.trace.isEmpty && guide == nil }
 
     /// 填色变了；带坐标时从那个点晕开。
     var onFill: ((CGPoint?) -> Void)?
     var onBrush: (() -> Void)?
     var onStickers: (() -> Void)?
+    /// 描线往前走了。
+    var onTrace: ((TraceGuide.Progress) -> Void)?
     /// 完成了一次操作，该存了。
     var onEdit: (() -> Void)?
+
+    /// 从空白开始的每一步，回放用。旧作品没有完整记录，是 nil。
+    private(set) var log: [DrawStep]?
+    /// 正在回放：不记录，也不留撤销。
+    var isReplaying = false
+    /// 正在画的这一笔走过的点。
+    private var path: [Int] = []
 
     private let brush: CGContext?
     let history: UndoHistory
@@ -62,12 +75,16 @@ final class PaperEngine {
         var mid: CGPoint
         var distance: CGFloat = 0
         var sinceStamp: CGFloat = 0
+        let seed: UInt32
         var pen: MagicPen?
     }
 
     init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil,
          history: UndoHistory? = nil,
-         painted: [String] = [], isDone: Bool = false, stickers: [Sticker] = []) {
+         painted: [String] = [], isDone: Bool = false, stickers: [Sticker] = [], isTraced: Bool = false,
+         log: [DrawStep]? = []) {
+        self.log = log
+        guide = isTraced ? nil : TraceGuide(page.trace, anyDirection: !page.id.hasPrefix("num"))
         self.stickers = stickers
         self.painted = Set(painted)
         self.isDone = isDone
@@ -116,6 +133,27 @@ final class PaperEngine {
         return context.makeImage().map { UIImage(cgImage: $0) }
     }
 
+    // MARK: 描线
+
+    /// 手指从 a 移到 b。一小步一小步走，画得快也不会漏。
+    func follow(from a: CGPoint, to b: CGPoint) {
+        guard guide != nil else { return }
+        let steps = max(1, Int(hypot(b.x - a.x, b.y - a.y) / TraceGuide.step))
+        var result = TraceGuide.Progress.still
+        for i in 1...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            let now = guide?.follow(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)) ?? .still
+            if now == .strokeDone || (now == .moved && result == .still) { result = now }
+            if now == .allDone {
+                guide = nil
+                onTrace?(.allDone)
+                onEdit?()
+                return
+            }
+        }
+        if result != .still { onTrace?(result) }
+    }
+
     private func hit(_ p: CGPoint) -> Int? { trace?.region(at: p) ?? page.hit(p) }
 
     // MARK: 填色
@@ -123,10 +161,12 @@ final class PaperEngine {
     /// 返回是否真的改变了颜色。
     @discardableResult
     func fill(at p: CGPoint) -> Bool {
+        guard guide == nil else { return false }
         let key = hit(p).map(String.init) ?? "bg"
         let previous = fills[key]
         guard (previous ?? Paper.white) != color else { return false }
-        history.push(.init(fill: (key, previous), painted: painted))
+        if !isReplaying { history.push(.init(fill: (key, previous), painted: painted)) }
+        record(DrawStep(tool: Tool.fill.rawValue, color: color, path: DrawStep.pack(p, 1)))
         painted.insert(key)
         fills[key] = color == Paper.white ? nil : color
         if color == Paper.white, !hasBrush { painted.remove(key) }
@@ -137,12 +177,14 @@ final class PaperEngine {
 
     // MARK: 画线
 
-    func begin(at p: CGPoint, width: CGFloat = 1) {
-        guard stroke == nil, tool != .fill, let brush else { return }
+    /// seed 决定魔法笔的随机花样，回放时用同一个就画得一样。
+    func begin(at p: CGPoint, width: CGFloat = 1, seed: UInt32 = .random(in: 0...UInt32.max)) {
+        guard stroke == nil, guide == nil, tool != .fill, let brush else { return }
         let hit = self.hit(p)
-        stroke = Stroke(key: hit.map(String.init) ?? "bg", before: hasBrush ? brush.makeImage() : nil,
+        stroke = Stroke(key: hit.map(String.init) ?? "bg", before: hasBrush && !isReplaying ? brush.makeImage() : nil,
                         stickersBefore: stickers,
-                        touched: reach(p), last: p, mid: p)
+                        touched: reach(p), last: p, mid: p, seed: seed)
+        path = DrawStep.pack(p, width)
 
         if tool == .star {
             place(at: p)
@@ -168,7 +210,7 @@ final class PaperEngine {
             }
         }
         if tool == .eraser { peel(near: p) }
-        if tool == .magic { stroke?.pen = MagicPen(kind: magic, color: color, size: size) }
+        if tool == .magic { stroke?.pen = MagicPen(kind: magic, color: color, size: size, seed: seed) }
         segment(from: p, control: p, to: CGPoint(x: p.x + 0.01, y: p.y), width: width)
         onBrush?()
     }
@@ -185,6 +227,7 @@ final class PaperEngine {
         s.sinceStamp += d
         s.last = p
         s.mid = mid
+        if !isReplaying { path += DrawStep.pack(p, width) }
         if tool == .star {
             if s.sinceStamp > stickerRadius * 2.2 {
                 s.sinceStamp = 0
@@ -206,6 +249,7 @@ final class PaperEngine {
         if tool == .star {
             stroke = nil
             history.push(.init(painted: painted, stickers: s.stickersBefore))
+            record(DrawStep(tool: tool.rawValue, color: color, stickers: Array(stickers.dropFirst(s.stickersBefore.count))))
             onEdit?()
             return
         }
@@ -224,7 +268,10 @@ final class PaperEngine {
             painted.remove(s.key)
             onFill?(nil)
         }
-        history.push(step)
+        if !isReplaying { history.push(step) }
+        record(DrawStep(tool: tool.rawValue, color: color, size: size, stay: stayInside,
+                        magic: tool == .magic ? magic.rawValue : nil, seed: tool == .magic ? s.seed : nil, path: path))
+        path = []
         if tool != .eraser { hasBrush = true }
         onBrush?()
         onEdit?()
@@ -263,6 +310,7 @@ final class PaperEngine {
     @discardableResult
     func undo() -> Bool {
         guard stroke == nil, let step = history.pop() else { return false }
+        if log?.isEmpty == false { log?.removeLast() }
         painted = step.painted
         if let old = step.stickers {
             stickers = old
@@ -279,6 +327,18 @@ final class PaperEngine {
         }
         onEdit?()
         return true
+    }
+
+    // MARK: 回放
+
+    private func record(_ step: DrawStep) {
+        if !isReplaying { log?.append(step) }
+    }
+
+    /// 回放时把当时的贴纸原样贴上。
+    func stick(_ sticker: Sticker) {
+        stickers.append(sticker)
+        onStickers?()
     }
 
     // MARK: 笔触

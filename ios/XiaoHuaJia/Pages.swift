@@ -68,6 +68,8 @@ final class Page: Identifiable {
     /// 画好后怎么动，以及哪些块是背景、主角、前景。由 tools/parts.js 分好。
     let kind: String
     let parts: [Part]
+    /// 描线画纸要先描的几笔，按顺序。普通画纸没有。
+    let trace: [CGPath]
     private let folder: URL?
     private let sourceImage: URL?
 
@@ -87,6 +89,7 @@ final class Page: Identifiable {
         let regions: [String]
         let lines, ink: String
         let parts: [Part]
+        let trace: [String]?
     }
 
     private struct RasterRaw: Decodable {
@@ -105,6 +108,7 @@ final class Page: Identifiable {
         parts = raw.parts.map {
             Part(role: $0.role, regions: $0.regions, lines: PathParser.parse($0.lines), ink: PathParser.parse($0.ink))
         }
+        trace = (raw.trace ?? []).map(PathParser.parse)
         folder = nil
         sourceImage = nil
     }
@@ -121,6 +125,7 @@ final class Page: Identifiable {
         ink = CGMutablePath()
         kind = "bounce"
         parts = []
+        trace = []
     }
 
     /// 能填色的块数，用来算进度。图片画纸在导入时数好。
@@ -160,7 +165,7 @@ final class Page: Identifiable {
     static func decode(_ data: Data) throws -> [Page] {
         let raw = try JSONDecoder().decode(File.self, from: data).pages
         for page in raw {
-            let paths = page.regions + [page.lines, page.ink] + page.parts.flatMap { [$0.lines, $0.ink] }
+            let paths = page.regions + [page.lines, page.ink] + page.parts.flatMap { [$0.lines, $0.ink] } + (page.trace ?? [])
             guard paths.allSatisfy(PathParser.isValid) else { throw ContentStore.Problem.broken("“\(page.name)”的线条读不懂") }
         }
         return raw.map(Page.init)
@@ -215,6 +220,13 @@ final class Page: Identifiable {
             context.draw(lines, in: Paper.bounds(context))
         } else {
             Paper.drawLines(self, in: context, scale: 0.55, width: 8)
+            if !trace.isEmpty, let image = context.makeImage() { // 描线画纸：淡淡的画，上面是虚线
+                context.clear(Paper.bounds(context))
+                context.setAlpha(0.22)
+                context.draw(image, in: Paper.bounds(context))
+                context.setAlpha(1)
+                TraceGuide.drawThumbnail(trace, in: context, scale: 0.55)
+            }
         }
         return context.makeImage().map { UIImage(cgImage: $0) }
     }()

@@ -147,6 +147,23 @@ enum Demo {
             model.pick(tool: .magic)
             model.pick(magic: .flower)
             model.pick(tool: .magic)
+        case "trace", "traced": // 描到一半；描完变成画，再涂两块颜色
+            model.start(Page.find("t-snail"))
+            model.pick(color: "#0a84ff")
+            guard let engine = model.engine, let points = engine.guide?.strokes.first else { break }
+            let end = target == "trace" ? points.count * 3 / 5 : points.count
+            for (a, b) in zip(points, points.prefix(end).dropFirst()) { engine.follow(from: a, to: b) }
+            if target == "traced" {
+                model.traced(.allDone)
+                fill(engine, "#34c759", [CGPoint(x: 560, y: 460)])
+                fill(engine, "#ffd60a", [CGPoint(x: 590, y: 310)])
+            }
+        case "tracing":
+            model.go(.home)
+            model.category = .named("trace")
+        case "replay": // 回放到一半
+            model.finish()
+            model.toggleReplay()
         case "back": // 画完靠后的一张回图库，应该停在它旁边
             model.start(PageCategory.named("dino").pages(mine: []).last ?? Page.find("trex"))
             model.category = .named("dino")

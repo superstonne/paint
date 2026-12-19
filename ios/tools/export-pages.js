@@ -45,7 +45,7 @@ const split=p=>{const {kind,parts}=partsOf(p);const seen=parts.flatMap(q=>q.regi
   if(parts.length&&seen.join()!==p.regions.map((_,i)=>i).join())throw new Error('分层漏了或重复了：'+p.name);
   if(parts.length&&!parts.some(q=>q.role==='body'||q.role==='item'))throw new Error('没有主角：'+p.name);
   return {kind,parts:parts.map(q=>({...q,lines:norm(q.lines),ink:norm(q.ink)}))}};
-const pages=PAGES.map(p=>({id:p.id,name:p.name,cat:p.cat,regions:p.regions.map(d=>norm(d)),lines:norm(p.lines.join('')),ink:norm(p.ink.join('')),...split(p)}));
+const pages=PAGES.map(p=>({id:p.id,name:p.name,cat:p.cat,regions:p.regions.map(d=>norm(d)),lines:norm(p.lines.join('')),ink:norm(p.ink.join('')),...split(p),...(p.trace?{trace:p.trace.map(d=>norm(d))}:{})}));
 
 // 图标：24×24，fill 为 "cur" 表示填当前颜色；stroke 缺省时用文字颜色
 const rr=(x,y,w,h,r)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
@@ -59,6 +59,7 @@ const I={
   star:[{d:'M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z',fill:'cur'}],
   eraser:[{d:'M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16'}],
   back:[{d:'M15 5l-7 7 7 7',w:2.4}],undo:[{d:'M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11',w:2.2}],
+  play:[{d:'M7.5 5L19 12L7.5 19Z',fill:'cur'}],stop:[{d:'M7 7H17V17H7Z',fill:'cur'}],
   check:[{d:'M4.5 12.5 10 18 19.5 7',w:3}],plus:[{d:'M12 5v14M5 12h14',w:2.7}],
   album:[{d:rr(3.5,5,17,14,3)+'M4 16l4-4 3.5 3.5 3-3 5.5 5'}],lock:[{d:rr(5,10.5,14,10,2.5)+'M8 10.5V8a4 4 0 0 1 8 0v2.5'}]
 };

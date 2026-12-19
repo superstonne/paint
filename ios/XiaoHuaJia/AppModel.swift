@@ -19,7 +19,11 @@ enum LookSetting: Int, CaseIterable {
 final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.home
     @Published var overlay: Overlay? {
-        didSet { if overlay != .done { stage = nil } }
+        didSet {
+            guard overlay != .done else { return }
+            stage = nil
+            stopReplay()
+        }
     }
     /// 画好后会动的舞台。系统开了“减弱动态效果”时没有，只显示图片。
     @Published private(set) var stage: PlayScene?
@@ -31,6 +35,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
+    /// 正在回放画画的过程。
+    @Published private(set) var replay: Replay?
+    /// 这张画有没有记录可以回放。
+    var canReplay: Bool { engine?.log?.isEmpty == false }
     /// 画好后推荐的下几张，都是还没画过的。
     @Published private(set) var nextPages: [Page] = []
     /// 刚画的那张，回图库时停在它旁边。
@@ -209,11 +217,32 @@ final class AppModel: ObservableObject {
         self.engine = engine
         lastPage = engine.page.id
         screen = .draw
-        speech.say(engine.page.spokenName)
+        speech.say(engine.page.spokenName + (engine.guide == nil ? "" : "。从绿色的小球开始，沿着虚线描"))
+    }
+
+    /// 描线画纸：碰到纸、描完一笔、全部描完。
+    func traced(_ progress: TraceGuide.Progress) {
+        if isPickingSticker { isPickingSticker = false }
+        if isPickingMagic { isPickingMagic = false }
+        switch progress {
+        case .still, .moved: break
+        case .strokeDone: sound.tone(660, 0.14, volume: 0.14, slide: 990)
+        case .allDone:
+            sound.fanfare()
+            tool = .fill // 描完接着就能点一下涂色
+            engine?.tool = .fill
+            let what = engine?.page.name.split(separator: " ").last.map(String.init) ?? ""
+            speech.say("描好啦，是" + what + "！来涂颜色吧")
+        }
     }
 
     func finish() {
         guard let engine, !engine.isDrawing else { return }
+        guard engine.guide == nil else {
+            sound.tone(300, 0.1, volume: 0.1)
+            speech.say("还没描完呢，跟着绿色的小球走")
+            return
+        }
         pendingSave?.cancel()
         pendingSave = nil
         if !engine.isBlank {
@@ -237,6 +266,28 @@ final class AppModel: ObservableObject {
             guard let self, self.overlay == .done else { return }
             self.speech.praise(page)
         }
+    }
+
+    /// 再点一次就停。放完回到会动的画。
+    func toggleReplay() {
+        guard replay == nil else {
+            stopReplay()
+            return
+        }
+        guard let engine, let replay = Replay(engine) else { return }
+        stage?.onCount = nil // 数数念到一半就不念了
+        stage?.onFinish = nil
+        replay.onEnd = { [weak self] in self?.stopReplay() }
+        self.replay = replay
+        replay.start()
+        speech.say("看，你是这样画出来的")
+    }
+
+    private func stopReplay() {
+        guard let replay else { return }
+        replay.stop()
+        self.replay = nil
+        stage?.replay()
     }
 
     /// 同一类里接着往后的先来，这一类都画过了，再从别的分类补。

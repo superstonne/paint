@@ -10,8 +10,9 @@ struct Art: Codable, Identifiable, Equatable {
     var painted: [String]?
     var isDone: Bool?
     var stickers: [Sticker]?
+    var traced: Bool?
 
-    var isBlank: Bool { fills.isEmpty && !hasBrush && (stickers ?? []).isEmpty }
+    var isBlank: Bool { fills.isEmpty && !hasBrush && (stickers ?? []).isEmpty && traced != true }
 }
 
 /// 一张画纸画到哪了，图库里用来显示。
@@ -71,8 +72,8 @@ final class ArtStore: ObservableObject {
         let art = Art(id: engine.artID, page: engine.page.id, fills: engine.fills,
                       hasBrush: engine.hasBrush, updated: Date(),
                       painted: engine.painted.sorted(), isDone: engine.isDone,
-                      stickers: engine.stickers)
-        let brush = engine.brushImage(), thumb = engine.composed(scale: 0.8), folder = folder(art.id)
+                      stickers: engine.stickers, traced: engine.isTraced ? true : nil)
+        let brush = engine.brushImage(), thumb = engine.composed(scale: 0.8), folder = folder(art.id), log = engine.log
         // 先更新列表，图库马上就能看到；写盘在后台慢慢来
         fresh[art.id] = thumb
         arts = [art] + arts.filter { $0.id != art.id }
@@ -87,6 +88,7 @@ final class ArtStore: ObservableObject {
                 }
                 try thumb?.jpegData(compressionQuality: 0.85)?
                     .write(to: folder.appendingPathComponent("thumb.jpg"), options: .atomic)
+                if let log { try JSONEncoder().encode(log).write(to: folder.appendingPathComponent("log.json"), options: .atomic) }
                 try JSONEncoder().encode(art).write(to: folder.appendingPathComponent("art.json"), options: .atomic)
             } catch {
                 NSLog("保存作品失败：\(error)")
@@ -109,9 +111,11 @@ final class ArtStore: ObservableObject {
         flush()
         let brush = art.hasBrush
             ? UIImage(contentsOfFile: folder(art.id).appendingPathComponent("brush.png").path)?.cgImage : nil
+        let log = (try? Data(contentsOf: folder(art.id).appendingPathComponent("log.json")))
+            .flatMap { try? JSONDecoder().decode([DrawStep].self, from: $0) }
         return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush, history: history,
                            painted: art.painted ?? Array(art.fills.keys), isDone: art.isDone ?? false,
-                           stickers: art.stickers ?? [])
+                           stickers: art.stickers ?? [], isTraced: true, log: log) // 能存下来的都是描完的
     }
 
     func thumbnail(_ art: Art) -> UIImage? {

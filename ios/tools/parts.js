@@ -5,7 +5,7 @@ const KIND={ // 动作
   fly:'rocket ufo',drive:'car',sail:'boat',swim:'fish mosa ichthyo plesio',flutter:'butterfly ptera archae',
   mill:'windmill'
 };
-const BY_CAT={dino:'wobble',space:'planet',count:'count'};
+const BY_CAT={dino:'wobble',trace:'wobble',space:'planet',count:'count'};
 const kindOf=p=>Object.keys(KIND).find(k=>KIND[k].split(' ').includes(p.id))||BY_CAT[p.cat]||'bounce';
 
 // 早期画纸没有图层信息：背景和前景是哪几块，以及前几条线属于背景
@@ -18,7 +18,7 @@ const RAW={
 };
 // 有图层信息但自动认不准的：back 是前几层，front 是哪几层（负数从后往前数）
 const LAYERS={
-  moon:{back:6},astronaut:{back:4},greatwall:{back:6},tent:{front:[-1]},lighthouse:{front:[-1,-2]},ovi:{back:3},fuji:{back:5},treehouse:{plain:true},
+  moon:{back:6},'t-gift':{plain:true},astronaut:{back:4},greatwall:{back:6},tent:{front:[-1]},lighthouse:{front:[-1,-2]},ovi:{back:3},fuji:{back:5},treehouse:{plain:true},
   mosa:{front:[-1,-2]},ichthyo:{front:[-1,-2]}
 };
 const size=d=>{const n=(d.match(/-?[\d.]+/g)||[]).map(Number),x=n.filter((_,i)=>i%2===0),y=n.filter((_,i)=>i%2);return Math.max(Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y))};

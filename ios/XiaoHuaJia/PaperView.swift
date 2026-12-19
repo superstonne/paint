@@ -4,15 +4,28 @@ import UIKit
 /// 画纸：填色、笔迹、线稿三层叠在一起，并接收手指和手写笔。
 struct PaperHost: UIViewRepresentable {
     let engine: PaperEngine
+    /// 描线画纸现在用什么颜色描。
+    var color = Paper.white
+    var onTrace: (TraceGuide.Progress) -> Void = { _ in }
     var onTouch: (Tool, Bool) -> Void
 
     func makeUIView(context: Context) -> PaperView { PaperView(engine: engine, onTouch: onTouch) }
-    func updateUIView(_ view: PaperView, context: Context) { view.onTouch = onTouch }
+    func updateUIView(_ view: PaperView, context: Context) {
+        view.onTouch = onTouch
+        view.onTrace = onTrace
+        view.traceColor = color
+    }
 }
 
 final class PaperView: UIView {
     var onTouch: (Tool, Bool) -> Void
+    var onTrace: (TraceGuide.Progress) -> Void = { _ in }
+    var traceColor = Paper.white {
+        didSet { if traceColor != oldValue { showGuide() } }
+    }
     private let engine: PaperEngine
+    private var guideLayer: GuideLayer?
+    private var lastTrace = CGPoint.zero
     private let fillLayer = CALayer(), revealLayer = CALayer(), brushLayer = CALayer(), lineLayer = CALayer()
     private let stickerLayer = CALayer()
     private var layers: [CALayer] { [fillLayer, revealLayer, brushLayer, lineLayer, stickerLayer] }
@@ -38,6 +51,15 @@ final class PaperView: UIView {
         engine.onStickers = { [weak self] in
             self?.withoutAnimation { self?.stickerLayer.contents = self?.engine.stickerImage() }
         }
+        if engine.guide != nil {
+            let guide = GuideLayer()
+            layer.addSublayer(guide)
+            guideLayer = guide
+            lineLayer.opacity = 0.13 // 淡淡地看见描完会变成什么
+            guide.pulse(true)
+            showGuide()
+            engine.onTrace = { [weak self] progress in self?.traced(progress) }
+        }
     }
 
     @available(*, unavailable)
@@ -47,6 +69,9 @@ final class PaperView: UIView {
         super.layoutSubviews()
         withoutAnimation {
             for item in layers { item.frame = bounds }
+            let k = bounds.width / Paper.size.width
+            guideLayer?.position = .zero
+            guideLayer?.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
         }
     }
 
@@ -54,6 +79,39 @@ final class PaperView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         body()
+        CATransaction.commit()
+    }
+
+    // MARK: 描线
+
+    private func showGuide() {
+        guard let guideLayer, let guide = engine.guide else { return }
+        withoutAnimation { guideLayer.show(guide, color: traceColor) }
+    }
+
+    private func traced(_ progress: TraceGuide.Progress) {
+        if progress == .allDone { reveal() } else { showGuide() }
+        onTrace(progress)
+    }
+
+    /// 描完了：虚线淡出，真的画跳出来。
+    private func reveal() {
+        let old = guideLayer
+        guideLayer = nil
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.45)
+        CATransaction.setCompletionBlock { old?.removeFromSuperlayer() }
+        old?.opacity = 0
+        lineLayer.opacity = 1
+        if !UIAccessibility.isReduceMotionEnabled {
+            let pop = CASpringAnimation(keyPath: "transform.scale")
+            pop.fromValue = 0.86
+            pop.toValue = 1
+            pop.damping = 9
+            pop.stiffness = 180
+            pop.duration = pop.settlingDuration
+            lineLayer.add(pop, forKey: "pop")
+        }
         CATransaction.commit()
     }
 
@@ -125,6 +183,14 @@ final class PaperView: UIView {
             engine.cancel()
         }
         let p = paperPoint(touch)
+        if engine.guide != nil {
+            active = touch
+            lastTrace = p
+            guideLayer?.pulse(false)
+            onTrace(.still)
+            engine.follow(from: p, to: p)
+            return
+        }
         if engine.tool == .fill {
             onTouch(.fill, engine.fill(at: p))
             return
@@ -136,6 +202,12 @@ final class PaperView: UIView {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = active, touches.contains(touch) else { return }
+        if engine.guide != nil {
+            let p = paperPoint(touch)
+            engine.follow(from: lastTrace, to: p)
+            lastTrace = p
+            return
+        }
         for sample in event?.coalescedTouches(for: touch) ?? [touch] {
             engine.move(to: paperPoint(sample), width: width(sample))
         }
@@ -148,6 +220,7 @@ final class PaperView: UIView {
     private func finish(_ touches: Set<UITouch>) {
         guard let touch = active, touches.contains(touch) else { return }
         active = nil
+        guideLayer?.pulse(true)
         engine.end()
     }
 }

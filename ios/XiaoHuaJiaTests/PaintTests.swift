@@ -32,7 +32,8 @@ final class PaintTests: XCTestCase {
     }
 
     func testPagesLoad() {
-        XCTAssertEqual(Page.all.count, 93)
+        XCTAssertEqual(Page.all.count, 113)
+        XCTAssertEqual(PageCategory.named("trace").pages(mine: []).count, 21)
         XCTAssertEqual(PageCategory.hero.pages(mine: []).count, 9)
         XCTAssertEqual(PageCategory.dino.pages(mine: []).count, 29)
         XCTAssertEqual(PageCategory.count.pages(mine: []).count, 11)
@@ -707,6 +708,150 @@ final class PaintTests: XCTestCase {
         model.pick(color: "#ff3b30")
         XCTAssertNotEqual(model.speech.last, "红色", "关掉就不念")
         XCTAssertFalse(defaults.bool(forKey: "speech"))
+    }
+
+    // MARK: 描线
+
+    /// 每张描线画纸都能从头描到尾；描完之前不能涂色，也不存。
+    func testEveryTracePageCanBeTraced() throws {
+        let pages = Page.all.filter { !$0.trace.isEmpty }
+        XCTAssertEqual(pages.count, 20)
+        for page in pages {
+            let engine = PaperEngine(artID: "a", page: page)
+            let strokes = try XCTUnwrap(engine.guide?.strokes, page.name)
+            XCTAssertEqual(strokes.count, page.trace.count, page.name)
+            XCTAssertFalse(engine.fill(at: CGPoint(x: 400, y: 300)), page.name)
+            engine.tool = .pen
+            engine.begin(at: CGPoint(x: 400, y: 300))
+            XCTAssertFalse(engine.isDrawing, page.name)
+            var strokesDone = 0, finished = 0
+            engine.onTrace = { if $0 == .strokeDone { strokesDone += 1 } else if $0 == .allDone { finished += 1 } }
+            for points in strokes {
+                XCTAssertTrue(engine.isBlank, page.name)
+                // 手抖：在虚线两边各偏 20，隔几个点才来一次，像描得很快
+                var last = points[0]
+                for (i, p) in points.enumerated() where i.isMultiple(of: 5) || i == points.count - 1 {
+                    let next = CGPoint(x: p.x + (i.isMultiple(of: 2) ? 14 : -14), y: p.y + (i.isMultiple(of: 2) ? 14 : -14))
+                    engine.follow(from: last, to: next)
+                    last = next
+                }
+            }
+            XCTAssertNil(engine.guide, page.name)
+            XCTAssertEqual(finished, 1, page.name)
+            XCTAssertEqual(strokesDone, strokes.count - 1, page.name)
+            XCTAssertTrue(engine.isTraced, page.name)
+            XCTAssertFalse(engine.isBlank, page.name)
+            engine.tool = .fill
+            engine.color = "#ff3b30"
+            XCTAssertTrue(engine.fill(at: CGPoint(x: 4, y: 4)), page.name)
+        }
+    }
+
+    func testTraceIsForgivingButNotSkippable() throws {
+        let sun = PaperEngine(artID: "a", page: .find("t-sun"))
+        // 离线很远，或者直接点到对面，都不往前走
+        sun.follow(from: CGPoint(x: 400, y: 300), to: CGPoint(x: 400, y: 300))
+        sun.follow(from: CGPoint(x: 550, y: 300), to: CGPoint(x: 550, y: 300))
+        XCTAssertEqual(sun.guide?.reached, 0)
+        // 圆形反着描也行
+        let back = try XCTUnwrap(sun.guide?.strokes.first).reversed()
+        for (a, b) in zip(back, back.dropFirst()) { sun.follow(from: a, to: b) }
+        XCTAssertTrue(sun.isTraced)
+        // 数字要按写法来
+        let zero = PaperEngine(artID: "a", page: .find("num0"))
+        let wrong = try XCTUnwrap(zero.guide?.strokes.first).reversed()
+        for (a, b) in zip(wrong, wrong.dropFirst()) { zero.follow(from: a, to: b) }
+        XCTAssertFalse(zero.isTraced)
+    }
+
+    func testTracedPageIsSavedAndReopened() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        let page = Page.find("num1")
+        model.tap(page)
+        XCTAssertEqual(model.speech.last, "数字一。从绿色的小球开始，沿着虚线描")
+        model.finish()
+        XCTAssertNil(model.overlay, "没描完不算画好")
+        let engine = try XCTUnwrap(model.engine), points = try XCTUnwrap(engine.guide?.strokes.first)
+        for (a, b) in zip(points, points.dropFirst()) { engine.follow(from: a, to: b) }
+        model.traced(.allDone)
+        XCTAssertEqual(model.speech.last, "描好啦，是数字一！来涂颜色吧")
+        XCTAssertEqual(model.tool, .fill)
+        model.go(.home)
+        XCTAssertNotNil(model.store.progress["num1"])
+        model.tap(page)
+        XCTAssertEqual(model.engine?.isTraced, true, "再打开不用重新描")
+        model.store.flush()
+        XCTAssertEqual(ArtStore(root: folder).arts.first?.traced, true)
+    }
+
+    // MARK: 回放
+
+    /// 照着记录重画一遍，结果和原来一样；撤销掉的不放。
+    func testReplayMatchesDrawing() throws {
+        let engine = cat()
+        engine.color = "#ff9f0a"
+        engine.fill(at: face)
+        engine.tool = .pen
+        engine.size = 46
+        stroke(engine, from: CGPoint(x: 60, y: 60), to: CGPoint(x: 700, y: 60))
+        for kind in MagicKind.allCases {
+            engine.tool = .magic
+            engine.magic = kind
+            stroke(engine, from: face, to: CGPoint(x: 460, y: 330))
+        }
+        engine.tool = .star
+        stroke(engine, from: CGPoint(x: 80, y: 500), to: CGPoint(x: 400, y: 520))
+        engine.tool = .eraser
+        stroke(engine, from: CGPoint(x: 300, y: 60), to: CGPoint(x: 360, y: 60))
+        engine.tool = .pen
+        stroke(engine, from: CGPoint(x: 60, y: 560), to: CGPoint(x: 700, y: 560))
+        engine.undo()
+        XCTAssertEqual(engine.log?.count, 12)
+
+        let replay = try XCTUnwrap(Replay(engine))
+        var seconds = 0.0
+        while replay.advance(0.1) { seconds += 0.1 }
+        XCTAssertLessThanOrEqual(seconds, Replay.longest + 0.5)
+        let copy = replay.engine
+        XCTAssertFalse(copy.isDrawing)
+        XCTAssertEqual(copy.fills, engine.fills)
+        XCTAssertEqual(copy.stickers, engine.stickers)
+        // 点的位置存成四分之一格，边缘会差一点点，比较缩小后的图
+        let a = try XCTUnwrap(engine.composed(scale: 0.25)?.cgImage), b = try XCTUnwrap(copy.composed(scale: 0.25)?.cgImage)
+        let x = try bytes(a), y = try bytes(b)
+        XCTAssertEqual(x.count, y.count)
+        let different = zip(x, y).filter { abs(Int($0) - Int($1)) > 48 }.count
+        XCTAssertLessThan(Double(different) / Double(x.count), 0.005)
+        XCTAssertTrue(copy.history.steps.isEmpty, "回放不留撤销记录")
+    }
+
+    func testReplayIsSavedWithArt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ArtStore(root: folder), engine = cat()
+        engine.fill(at: face)
+        engine.tool = .magic
+        stroke(engine, from: face, to: CGPoint(x: 460, y: 330))
+        store.save(engine)
+        let again = store.open(try XCTUnwrap(store.arts.first))
+        XCTAssertEqual(again.log, engine.log)
+        again.tool = .pen
+        stroke(again, from: face, to: CGPoint(x: 420, y: 330))
+        XCTAssertEqual(again.log?.count, 3)
+        XCTAssertNotNil(Replay(again))
+
+        // 以前画的没有记录，就不给回放
+        store.save(again)
+        store.flush()
+        try FileManager.default.removeItem(at: folder.appendingPathComponent(engine.artID).appendingPathComponent("log.json"))
+        let old = store.open(try XCTUnwrap(store.arts.first))
+        XCTAssertNil(old.log)
+        old.fill(at: CGPoint(x: 10, y: 10))
+        XCTAssertNil(Replay(old))
     }
 
     // MARK: 颜色和贴纸

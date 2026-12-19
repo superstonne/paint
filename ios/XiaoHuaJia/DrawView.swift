@@ -74,7 +74,7 @@ struct DrawView: View {
     private var paper: some View {
         let shape = RoundedRectangle(cornerRadius: 28 * u, style: .continuous)
         let glow = theme.isNight ? Color.hex("#8c96ff").opacity(0.32) : Color.black.opacity(0.1)
-        return PaperHost(engine: engine) { tool, changed in
+        return PaperHost(engine: engine, color: model.color, onTrace: { model.traced($0) }) { tool, changed in
             model.touched(tool: tool, changed: changed)
         }
         // 夜间把白纸压暗一点点，只影响显示，不影响保存的颜色

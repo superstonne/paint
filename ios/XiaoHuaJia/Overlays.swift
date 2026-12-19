@@ -52,7 +52,11 @@ struct DoneView: View {
     var body: some View {
         Panel(title: "画好啦！") {
             HStack(spacing: 26 * u) {
-                if let image = model.finished { picture(image) }
+                if let image = model.finished {
+                    picture(image).overlay(alignment: .bottomTrailing) {
+                        if model.canReplay { replayButton.padding(12 * u) }
+                    }
+                }
                 if !model.nextPages.isEmpty { NextPages() }
             }
             HStack(spacing: 16 * u) {
@@ -65,9 +69,23 @@ struct DoneView: View {
         }
     }
 
+    /// 看看自己是怎么画出来的。
+    private var replayButton: some View {
+        PressButton(name: model.replay == nil ? "看我怎么画的" : "停下", action: { model.toggleReplay() }) {
+            Icon(name: model.replay == nil ? "play" : "stop", size: 34 * u, fill: .white)
+                .foregroundColor(.white)
+                .frame(width: 72 * u, height: 72 * u)
+                .background(Circle().fill(Color.hex("#34c759")))
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 4 * u))
+                .shadow(color: Color.black.opacity(0.25), radius: 6 * u, y: 3 * u)
+        }
+    }
+
     private func picture(_ image: UIImage) -> some View {
         Group {
-            if let stage = model.stage {
+            if let replay = model.replay {
+                PaperHost(engine: replay.engine, onTouch: { _, _ in }).allowsHitTesting(false)
+            } else if let stage = model.stage {
                 SpriteView(scene: stage, preferredFramesPerSecond: 60)
                     .onTapGesture { stage.replay() }
             } else {

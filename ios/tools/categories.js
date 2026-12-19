@@ -11,6 +11,7 @@ module.exports=[
   {id:'space',name:'星球',sticker:'rocket',color:'#0a84ff'},
   {id:'house',name:'房子',sticker:'house',color:'#ff9f0a'},
   {id:'world',name:'世界',sticker:'globe',color:'#34c759'},
+  {id:'trace',name:'描一描',sticker:'pencil',color:'#ff9f0a'},
   {id:'count',name:'数一数',sticker:'star',color:'#ffd60a'},
   {id:'animal',name:'动物',sticker:'paw',color:'#a2845e'},
   {id:'go',name:'车和船',sticker:'car',color:'#ff3b30'},
