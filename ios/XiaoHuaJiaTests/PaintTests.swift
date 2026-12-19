@@ -367,14 +367,17 @@ final class PaintTests: XCTestCase {
             var counted: [Int] = [], finished = 0
             scene.onCount = { counted.append($0) }
             scene.onFinish = { finished += 1 }
-            let before = scene.children.map(\.position)
+            // 只看演完后还看得见的：背景、主角、前景。星星、烟和数字这时应该都藏起来了
+            let nodes = scene.children, before = nodes.map(\.position)
             for i in 0...120 { scene.update(100 + Double(i) * 0.1) }
             XCTAssertEqual(finished, 1, page.name)
             let items = page.parts.filter { $0.role == "item" }.count
             XCTAssertEqual(counted, items > 0 ? Array(1...items) : [], page.name)
-            for (a, b) in zip(before, scene.children.map(\.position)).prefix(1 + page.parts.count) {
-                XCTAssertEqual(a.x, b.x, accuracy: 0.01, page.name)
-                XCTAssertEqual(a.y, b.y, accuracy: 0.01, page.name)
+            let visible = nodes.indices.filter { !nodes[$0].isHidden && nodes[$0].alpha > 0 }
+            XCTAssertEqual(visible.count, max(2, page.parts.count + (page.parts.contains { $0.role == "back" } ? 0 : 1)), page.name)
+            for i in visible {
+                XCTAssertEqual(before[i].x, nodes[i].position.x, accuracy: 0.01, page.name)
+                XCTAssertEqual(before[i].y, nodes[i].position.y, accuracy: 0.01, page.name)
             }
         }
     }

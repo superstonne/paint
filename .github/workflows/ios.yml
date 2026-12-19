@@ -63,9 +63,9 @@ jobs:
           mkdir -p shots
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/XiaoHuaJia.app
           for look in day night; do
-            # 夜间只换颜色，拍几张关键的就够
-            screens="home draw done album parent rest pages photo dino progress again stickers space house world"
-            [ $look = night ] && screens="home draw progress stickers parent"
+            # 只列这次改过的画面，其他可用的见 App.swift 里的 Demo
+            screens="home draw done parent space house world"
+            [ $look = night ] && screens="home parent"
             for screen in $screens; do
               xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo $screen -demoLook $look
               case $screen in pages|photo) sleep 14;; *) sleep 4;; esac
