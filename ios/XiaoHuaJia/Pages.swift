@@ -115,12 +115,13 @@ final class Page: Identifiable {
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, animal, go, nature, food
+    case all, mine, hero, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
         case .all: return "全部"
         case .mine: return "我的图"
+        case .hero: return "英雄怪兽"
         case .animal: return "动物"
         case .go: return "车和船"
         case .nature: return "大自然"

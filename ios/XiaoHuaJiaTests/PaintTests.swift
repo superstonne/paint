@@ -31,7 +31,8 @@ final class PaintTests: XCTestCase {
     }
 
     func testPagesLoad() {
-        XCTAssertEqual(Page.all.count, 13)
+        XCTAssertEqual(Page.all.count, 21)
+        XCTAssertEqual(PageCategory.hero.pages(mine: []).count, 9)
         XCTAssertEqual(Page.all.first?.id, "blank")
         for page in Page.all where page.id != "blank" {
             XCTAssertGreaterThanOrEqual(page.regions.count, 8, page.name)
