@@ -19,7 +19,6 @@ enum Tool: String, CaseIterable, Identifiable {
 @MainActor
 final class PaperEngine {
     static let scale: CGFloat = 2
-    static let undoLimit = 12
 
     let artID: String
     let page: Page
@@ -40,16 +39,14 @@ final class PaperEngine {
     var onEdit: (() -> Void)?
 
     private let brush: CGContext?
-    private var undoStack: [Step] = []
+    let history: UndoHistory
     private var stroke: Stroke?
-
-    private struct Step {
-        var fill: (key: String, previous: String?)?
-        var brush: (image: CGImage?, hadBrush: Bool)?
-    }
 
     private struct Stroke {
         let key: String
+        let before: CGImage?
+        /// 这一笔碰过的范围，画纸坐标。
+        var touched: CGRect
         var last: CGPoint
         var mid: CGPoint
         var distance: CGFloat = 0
@@ -57,11 +54,13 @@ final class PaperEngine {
         let hue = CGFloat.random(in: 0..<360)
     }
 
-    init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil) {
+    init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil,
+         history: UndoHistory? = nil) {
         self.artID = artID
         self.page = page
         self.fills = fills
         hasBrush = brushImage != nil
+        self.history = history ?? UndoHistory()
         brush = Paper.makeContext(scale: Self.scale)
         if let brushImage, let brush { brush.draw(brushImage, in: Paper.bounds(brush)) }
     }
@@ -100,7 +99,7 @@ final class PaperEngine {
         let key = page.hit(p).map(String.init) ?? "bg"
         let previous = fills[key]
         guard (previous ?? Paper.white) != color else { return false }
-        push(Step(fill: (key, previous)))
+        history.push(.init(fill: (key, previous)))
         fills[key] = color == Paper.white ? nil : color
         onFill?(p)
         onEdit?()
@@ -112,8 +111,8 @@ final class PaperEngine {
     func begin(at p: CGPoint, width: CGFloat = 1) {
         guard stroke == nil, tool != .fill, let brush else { return }
         let hit = page.hit(p)
-        push(Step(brush: (brush.makeImage(), hasBrush)))
-        stroke = Stroke(key: hit.map(String.init) ?? "bg", last: p, mid: p)
+        stroke = Stroke(key: hit.map(String.init) ?? "bg", before: hasBrush ? brush.makeImage() : nil,
+                        touched: reach(p), last: p, mid: p)
 
         brush.saveGState()
         Paper.usePaperSpace(brush, scale: Self.scale)
@@ -147,6 +146,7 @@ final class PaperEngine {
         let mid = CGPoint(x: (p.x + s.last.x) / 2, y: (p.y + s.last.y) / 2)
         let from = s.mid, control = s.last
         s.distance += d
+        s.touched = s.touched.union(reach(p))
         s.sinceStamp += d
         s.last = p
         s.mid = mid
@@ -166,12 +166,14 @@ final class PaperEngine {
         if tool != .star { segment(from: s.mid, control: s.mid, to: s.last, width: 1) }
         brush.restoreGState()
         stroke = nil
-        // 橡皮轻点一下：连这一块的填色一起清掉
-        if tool == .eraser, s.distance < 8, let previous = fills[s.key], !undoStack.isEmpty {
-            undoStack[undoStack.count - 1].fill = (s.key, previous)
+        var step = UndoHistory.Step(brush: (BrushPatch(image: s.before, rect: pixels(s.touched)), hasBrush))
+        // 橡皮轻点一下：连这一块的填色一起清掉，撤销时一步恢复
+        if tool == .eraser, s.distance < 8, let previous = fills[s.key] {
+            step.fill = (s.key, previous)
             fills[s.key] = nil
             onFill?(nil)
         }
+        history.push(step)
         if tool != .eraser { hasBrush = true }
         onBrush?()
         onEdit?()
@@ -179,20 +181,34 @@ final class PaperEngine {
 
     /// 放弃正在画的一笔，例如手掌先碰到屏幕、手写笔随后落下。
     func cancel() {
-        guard stroke != nil, let brush else { return }
+        guard let s = stroke, let brush else { return }
         brush.restoreGState()
         stroke = nil
-        undo()
+        brush.clear(Paper.bounds(brush))
+        if let before = s.before { brush.draw(before, in: Paper.bounds(brush)) }
+        onBrush?()
     }
 
-    // MARK: 撤销
+    /// 一个点上最粗的笔触能碰到的范围，宁大勿小。
+    private func reach(_ p: CGPoint) -> CGRect {
+        let r = size * 1.5 + 8
+        return CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+    }
+
+    /// 画纸坐标换成位图坐标（原点在左下角），并裁到画纸以内。
+    private func pixels(_ r: CGRect) -> CGRect {
+        let k = Self.scale
+        let flipped = CGRect(x: r.minX * k, y: (Paper.size.height - r.maxY) * k, width: r.width * k, height: r.height * k)
+        return flipped.integral.intersection(CGRect(x: 0, y: 0, width: Paper.size.width * k, height: Paper.size.height * k))
+    }
+
+    // MARK: 撤销，不限步数
 
     @discardableResult
     func undo() -> Bool {
-        guard stroke == nil, let step = undoStack.popLast() else { return false }
+        guard stroke == nil, let step = history.pop() else { return false }
         if let old = step.brush, let brush {
-            brush.clear(Paper.bounds(brush))
-            if let image = old.image { brush.draw(image, in: Paper.bounds(brush)) }
+            old.patch.restore(to: brush)
             hasBrush = old.hadBrush
             onBrush?()
         }
@@ -202,13 +218,6 @@ final class PaperEngine {
         }
         onEdit?()
         return true
-    }
-
-    func dropOldUndo() { undoStack = Array(undoStack.suffix(3)) }
-
-    private func push(_ step: Step) {
-        undoStack.append(step)
-        if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
     }
 
     // MARK: 笔触

@@ -57,6 +57,8 @@ final class AppModel: ObservableObject {
     let store: ArtStore
     let sound = Sound()
     private let defaults: UserDefaults
+    /// 这次打开 App 以来画过的每张画的撤销记录，从画册重新打开时接着用。
+    private var histories: [String: UndoHistory] = [:]
     private var drawnSeconds = 0
     private var pendingSave: Task<Void, Never>?
 
@@ -91,6 +93,7 @@ final class AppModel: ObservableObject {
 
     func go(_ target: Screen) {
         saveNow()
+        engine?.history.releaseMemory()
         screen = target
         updateLook()
     }
@@ -102,7 +105,7 @@ final class AppModel: ObservableObject {
 
     func resume(_ art: Art) {
         sound.tone(660, 0.1, volume: 0.14, slide: 990)
-        open(store.open(art))
+        open(store.open(art, history: histories[art.id]))
     }
 
     private func open(_ engine: PaperEngine) {
@@ -111,6 +114,7 @@ final class AppModel: ObservableObject {
         engine.size = size
         engine.stayInside = stayInside
         engine.onEdit = { [weak self] in self?.saveSoon() }
+        histories[engine.artID] = engine.history
         self.engine = engine
         screen = .draw
     }
@@ -217,5 +221,8 @@ final class AppModel: ObservableObject {
         overlay = nil
     }
 
-    func clearAlbum() { store.removeAll() }
+    func clearAlbum() {
+        store.removeAll()
+        histories = [:]
+    }
 }

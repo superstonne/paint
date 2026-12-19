@@ -64,11 +64,11 @@ final class ArtStore: ObservableObject {
     /// 等后台写完，App 退到后台前调用。
     func flush() { queue.sync {} }
 
-    func open(_ art: Art) -> PaperEngine {
+    func open(_ art: Art, history: UndoHistory? = nil) -> PaperEngine {
         flush()
         let brush = art.hasBrush
             ? UIImage(contentsOfFile: folder(art.id).appendingPathComponent("brush.png").path)?.cgImage : nil
-        return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush)
+        return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush, history: history)
     }
 
     func thumbnail(_ art: Art) -> UIImage? {

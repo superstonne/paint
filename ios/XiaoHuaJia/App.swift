@@ -37,7 +37,7 @@ struct RootView: View {
             if phase == .active { model.tick(seconds: 0) } else { model.enterBackground() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
-            model.engine?.dropOldUndo()
+            model.engine?.history.releaseMemory()
         }
     }
 
@@ -81,6 +81,7 @@ struct RootView: View {
 @MainActor
 enum Demo {
     static func makeModel() -> AppModel {
+        UndoHistory.clearFiles()
         let args = UserDefaults.standard
         guard let target = args.string(forKey: "demo") else { return AppModel() }
         let folder = FileManager.default.temporaryDirectory

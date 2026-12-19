@@ -7,8 +7,12 @@ enum Paper {
     static let white = "#ffffff"
 
     static func makeContext(scale: CGFloat) -> CGContext? {
+        makeContext(width: Int(size.width * scale), height: Int(size.height * scale))
+    }
+
+    static func makeContext(width: Int, height: Int) -> CGContext? {
         let context = CGContext(
-            data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
+            data: nil, width: width, height: height,
             bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)

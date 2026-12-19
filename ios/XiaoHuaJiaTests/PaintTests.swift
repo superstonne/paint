@@ -125,15 +125,80 @@ final class PaintTests: XCTestCase {
         XCTAssertTrue(engine.isBlank)
     }
 
-    func testUndoLimit() {
-        let engine = cat()
-        for i in 0..<20 {
+    /// 60 步填色和 60 笔交替，能一步步全部退回到空白，中途每一步都对。
+    func testUndoHasNoLimit() throws {
+        let engine = PaperEngine(artID: "a", page: .find("blank"))
+        engine.size = 12
+        func spot(_ i: Int) -> CGPoint { CGPoint(x: 40 + (i % 12) * 60, y: 60 + (i / 12) * 100) }
+        for i in 0..<60 {
+            engine.tool = .pen
+            engine.color = "#0a84ff"
+            stroke(engine, from: spot(i), to: CGPoint(x: spot(i).x + 20, y: spot(i).y))
+            engine.tool = .fill
+            engine.color = PaintColor.all[i % 2].hex
+            XCTAssertTrue(engine.fill(at: CGPoint(x: 5, y: 5)))
+        }
+        XCTAssertEqual(engine.history.steps.count, 120)
+        engine.history.releaseMemory()
+        for i in (0..<60).reversed() {
+            XCTAssertTrue(engine.undo())
+            XCTAssertEqual(try color(engine.brushImage(), spot(i))[3], 255, "第 \(i) 笔还在")
+            XCTAssertTrue(engine.undo())
+            if i > 0 {
+                XCTAssertEqual(try color(engine.brushImage(), spot(i))[3], 0, "第 \(i) 笔已撤销")
+                XCTAssertEqual(try color(engine.brushImage(), spot(i - 1))[3], 255, "上一笔没被带走")
+            }
+        }
+        XCTAssertTrue(engine.isBlank)
+        XCTAssertFalse(engine.undo())
+    }
+
+    /// 重叠的笔迹：撤销上面一笔，下面那笔原样露出来。大范围的笔和粗蜡笔也要清干净。
+    func testUndoRestoresOverlappedStroke() throws {
+        for tool in Tool.allCases where tool != .fill {
+            let engine = PaperEngine(artID: "a", page: .find("blank"))
+            engine.tool = .pen
+            engine.color = "#ff3b30"
+            engine.size = 46
+            stroke(engine, from: CGPoint(x: 60, y: 300), to: CGPoint(x: 740, y: 300))
+            let before = try bytes(engine.brushImage())
+            engine.tool = tool
+            engine.color = "#0a84ff"
+            stroke(engine, from: CGPoint(x: 100, y: 30), to: CGPoint(x: 700, y: 570))
+            XCTAssertNotEqual(try bytes(engine.brushImage()), before, tool.name)
+            XCTAssertTrue(engine.undo())
+            XCTAssertEqual(try bytes(engine.brushImage()), before, tool.name)
+        }
+    }
+
+    private func bytes(_ image: CGImage?) throws -> Data {
+        try XCTUnwrap(XCTUnwrap(image).dataProvider?.data) as Data
+    }
+
+    /// 回首页再从画册打开，还能接着往回退。
+    func testUndoSurvivesReopening() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        model.start(.find("cat"))
+        let engine = try XCTUnwrap(model.engine)
+        for i in 0..<30 {
             engine.color = PaintColor.all[i % 2].hex
             engine.fill(at: face)
         }
+        engine.tool = .pen
+        stroke(engine, from: CGPoint(x: 60, y: 60), to: CGPoint(x: 160, y: 60))
+        model.go(.home)
+        model.store.flush()
+        let art = try XCTUnwrap(ArtStore(root: folder).arts.first)
+        model.resume(art)
+        let again = try XCTUnwrap(model.engine)
+        XCTAssertFalse(again === engine)
         var count = 0
-        while engine.undo() { count += 1 }
-        XCTAssertEqual(count, PaperEngine.undoLimit)
+        while again.undo() { count += 1 }
+        XCTAssertEqual(count, 31)
+        XCTAssertTrue(again.isBlank)
     }
 
     func testSaveAndReopen() throws {
