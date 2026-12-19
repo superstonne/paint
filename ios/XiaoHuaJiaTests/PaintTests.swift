@@ -31,10 +31,16 @@ final class PaintTests: XCTestCase {
     }
 
     func testPagesLoad() {
-        XCTAssertEqual(Page.all.count, 59)
+        XCTAssertEqual(Page.all.count, 93)
         XCTAssertEqual(PageCategory.hero.pages(mine: []).count, 9)
         XCTAssertEqual(PageCategory.dino.pages(mine: []).count, 29)
         XCTAssertEqual(PageCategory.count.pages(mine: []).count, 11)
+        XCTAssertEqual(PageCategory.space.pages(mine: []).count, 12)
+        XCTAssertEqual(PageCategory.house.pages(mine: []).count, 13)
+        XCTAssertEqual(PageCategory.world.pages(mine: []).count, 12)
+        for category in PageCategory.allCases {
+            XCTAssertEqual(StickerKind.find(category.icon.sticker).id, category.icon.sticker, "分类图标要存在")
+        }
         XCTAssertEqual(Set(Page.all.map(\.id)).count, Page.all.count, "编号不能重复")
         XCTAssertEqual(Page.all.first?.id, "blank")
         for page in Page.all where page.id != "blank" {

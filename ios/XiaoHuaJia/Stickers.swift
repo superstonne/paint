@@ -13,6 +13,8 @@ struct Sticker: Codable, Equatable {
 struct StickerKind: Identifiable {
     let id: String
     let name: String
+    /// 只当分类图标用，不在贴纸里出现。
+    private let isIconOnly: Bool
     private let parts: [Part]
 
     private struct Part {
@@ -31,16 +33,20 @@ struct StickerKind: Identifiable {
             let bare: Bool?
         }
         let id, name: String
+        let icon: Bool?
         let parts: [Part]
     }
 
-    static let all: [StickerKind] = {
+    /// 给孩子挑的 24 种。
+    static let all = library.filter { !$0.isIconOnly }
+
+    private static let library: [StickerKind] = {
         guard let url = Bundle.main.url(forResource: "stickers", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let raw = try? JSONDecoder().decode([Raw].self, from: data)
         else { fatalError("缺少 stickers.json") }
         return raw.map { kind in
-            StickerKind(id: kind.id, name: kind.name, parts: kind.parts.map { part in
+            StickerKind(id: kind.id, name: kind.name, isIconOnly: kind.icon == true, parts: kind.parts.map { part in
                 Part(path: PathParser.parse(part.d),
                      fill: part.fill == "cur" ? nil : part.fill.map { UIColor(hex: $0).cgColor },
                      line: part.line.map { UIColor(hex: $0).cgColor },
@@ -49,7 +55,7 @@ struct StickerKind: Identifiable {
         }
     }()
 
-    static func find(_ id: String) -> StickerKind { all.first { $0.id == id } ?? all[0] }
+    static func find(_ id: String) -> StickerKind { library.first { $0.id == id } ?? library[0] }
 
     /// 画在以原点为中心、半径 50 的范围里。先描一圈白边，再画图案。
     func draw(in context: CGContext, color: String) {

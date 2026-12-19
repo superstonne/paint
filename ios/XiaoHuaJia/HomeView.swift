@@ -12,7 +12,7 @@ struct HomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22 * u) {
             header.padding(.horizontal, 44 * u)
-            CategoryBar().padding(.horizontal, 44 * u)
+            CategoryBar()
             ScrollView(showsIndicators: false) {
                 CardGrid {
                     ForEach(pages) { page in
@@ -90,7 +90,7 @@ struct HomeView: View {
     }
 }
 
-/// 白天是一条分段控件，夜间是一排描边胶囊。
+/// 白天是一条分段控件，夜间是一排描边胶囊。分类多，可以左右滑。
 private struct CategoryBar: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var library: PageLibrary
@@ -98,6 +98,13 @@ private struct CategoryBar: View {
     @Environment(\.unit) private var u
 
     var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            chips.padding(.horizontal, 44 * u)
+        }
+        .frame(height: 62 * u)
+    }
+
+    private var chips: some View {
         HStack(spacing: (theme.isNight ? 8 : 2) * u) {
             ForEach(PageCategory.allCases.filter { $0 != .mine || !library.pages.isEmpty }) { category in
                 let on = model.category == category
@@ -105,10 +112,12 @@ private struct CategoryBar: View {
                     model.category = category
                     model.sound.tone(600, 0.06, volume: 0.1)
                 } label: {
-                    Text(category.name)
-                        .font(.round(17.5 * u))
-                        .foregroundColor(textColor(on))
-                        .padding(.horizontal, 19 * u)
+                    HStack(spacing: 5 * u) {
+                        StickerIcon(kind: category.icon.sticker, color: category.icon.color, size: 36 * u)
+                        Text(category.name).font(.round(17.5 * u)).foregroundColor(textColor(on))
+                    }
+                        .padding(.leading, 11 * u)
+                        .padding(.trailing, 18 * u)
                         .frame(height: 52 * u)
                         .background(chip(on))
                         .contentShape(Rectangle())

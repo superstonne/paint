@@ -120,7 +120,7 @@ final class Page: Identifiable {
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, dino, count, animal, go, nature, food
+    case all, mine, hero, dino, space, house, world, count, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -128,11 +128,31 @@ enum PageCategory: String, CaseIterable, Identifiable {
         case .mine: return "我的图"
         case .hero: return "英雄怪兽"
         case .dino: return "恐龙"
+        case .space: return "星球"
+        case .house: return "房子"
+        case .world: return "世界"
         case .count: return "数一数"
         case .animal: return "动物"
         case .go: return "车和船"
         case .nature: return "大自然"
         case .food: return "好吃的"
+        }
+    }
+    /// 孩子不识字，看图认分类。图案借用贴纸。
+    var icon: (sticker: String, color: String) {
+        switch self {
+        case .all: return ("rainbow", "#ff3b30")
+        case .mine: return ("heart", "#ff3b30")
+        case .hero: return ("bolt", "#ffd60a")
+        case .dino: return ("dino", "#34c759")
+        case .space: return ("rocket", "#0a84ff")
+        case .house: return ("house", "#ff9f0a")
+        case .world: return ("globe", "#34c759")
+        case .count: return ("star", "#ffd60a")
+        case .animal: return ("paw", "#a2845e")
+        case .go: return ("car", "#ff3b30")
+        case .nature: return ("flower", "#ff8fa3")
+        case .food: return ("cake", "#ff8fa3")
         }
     }
     /// 空白画纸在每个分类里都排第一。
