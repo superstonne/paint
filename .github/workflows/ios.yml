@@ -1,16 +1,18 @@
 # 在 GitHub 的云端 Mac 上编译、测试、截图，并产出未签名的安装包。
 # 私有仓库的免费额度折合每月约 190 分钟 Mac，所以只手动运行，攒几个改动再编译一次：
 #   gh workflow run ios.yml                     只测试和打包
-#   gh workflow run ios.yml -f screenshots=true 改了界面时，再拍截图
+#   gh workflow run ios.yml -f screens="home draw" -f plays="trex"   改了界面时，指定拍哪几张
 name: iPad App
 
 on:
   workflow_dispatch:
     inputs:
-      screenshots:
-        description: 拍截图（多花几分钟）
-        type: boolean
-        default: false
+      screens:
+        description: 要拍的画面，例如 home draw parent（名字见 App.swift 的 Demo），留空不拍
+        default: ""
+      plays:
+        description: 要拍动画的画纸编号，例如 trex earth，留空不拍
+        default: ""
 
 permissions:
   contents: read
@@ -58,26 +60,23 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* |Executed" || { tail -60 build.log; exit 1; }
 
       - name: 截图
-        if: inputs.screenshots
+        if: inputs.screens != '' || inputs.plays != ''
+        env:
+          SCREENS: ${{ inputs.screens }}
+          PLAYS: ${{ inputs.plays }}
         run: |
           mkdir -p shots
+          APP=com.xiaohuajia.paint
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/XiaoHuaJia.app
-          for look in day night; do
-            # 只列这次改过的画面，其他可用的见 App.swift 里的 Demo
-            screens="home draw done parent space house world"
-            [ $look = night ] && screens="home parent"
-            for screen in $screens; do
-              xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo $screen -demoLook $look
+          for screen in $SCREENS; do
+            for look in day night; do
+              xcrun simctl launch --terminate-running-process "$UDID" $APP -demo "$screen" -demoLook $look
               case $screen in pages|photo) sleep 14;; *) sleep 4;; esac
               xcrun simctl io "$UDID" screenshot "shots/$look-$screen.png"
             done
           done
-
-      - name: 动画截图
-        if: inputs.screenshots
-        run: |
-          for page in trex rocket count3 windmill earth castle mosa ptera; do
-            xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo play -demoPage $page -demoLook day
+          for page in $PLAYS; do
+            xcrun simctl launch --terminate-running-process "$UDID" $APP -demo play -demoPage "$page" -demoLook day
             sleep 4
             for n in 1 2 3; do xcrun simctl io "$UDID" screenshot "shots/play-$page-$n.png"; done
           done

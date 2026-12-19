@@ -12,8 +12,8 @@ final class PlayScene: SKScene {
     private let kind: String
     private let length: CGFloat
     private var actors: [(node: SKNode, sprite: SKSpriteNode, box: CGRect, role: String)] = []
-    private var stars: [SKShapeNode] = []
-    private var puffs: [SKShapeNode] = []
+    private var stars: [SKSpriteNode] = []
+    private var puffs: [SKSpriteNode] = []
     private var labels: [SKLabelNode] = []
     private var begin: TimeInterval?
     private var counted = 0
@@ -50,19 +50,15 @@ final class PlayScene: SKScene {
         if let front = performance.front { add(front, to: self, z: 40) }
 
         for _ in 0..<6 {
-            let star = SKShapeNode(path: Self.starPath)
-            star.fillColor = UIColor(hex: "#ffd60a")
-            star.strokeColor = UIColor(hex: "#1c1c1e")
-            star.lineWidth = 0.1
+            // 先按大尺寸画成图再缩放。直接放大很小的形状会糊成黑团
+            let star = SKSpriteNode(texture: Self.starTexture, size: CGSize(width: 67.2, height: 67.2)) // 星星半径 30
             star.zPosition = 50
             star.isHidden = true
             addChild(star)
             stars.append(star)
         }
         for _ in 0..<9 {
-            let puff = SKShapeNode(circleOfRadius: 1)
-            puff.fillColor = .white
-            puff.strokeColor = .clear
+            let puff = SKSpriteNode(texture: Self.puffTexture, size: CGSize(width: 40, height: 40))
             puff.zPosition = 5
             puff.isHidden = true
             addChild(puff)
@@ -98,16 +94,24 @@ final class PlayScene: SKScene {
     /// 画纸的 y 朝下，SpriteKit 的 y 朝上。
     private func flip(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x, y: Paper.size.height - p.y) }
 
-    private static let starPath: CGPath = {
-        let path = CGMutablePath()
-        for i in 0..<10 {
-            let r: CGFloat = i.isMultiple(of: 2) ? 1 : 0.45, a = CGFloat(i) * .pi / 5 + .pi / 2
-            let p = CGPoint(x: r * cos(a), y: r * sin(a))
-            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-        }
-        path.closeSubpath()
-        return path
-    }()
+    /// 和贴纸里的星星同一个图案，带白边。
+    private static let starTexture = texture { context in
+        context.translateBy(x: 112, y: 112)
+        context.scaleBy(x: 2, y: 2)
+        StickerKind.find("star").draw(in: context, color: "#ffd60a")
+    }
+    private static let puffTexture = texture { context in
+        context.setFillColor(UIColor.white.cgColor)
+        context.fillEllipse(in: CGRect(x: 2, y: 2, width: 220, height: 220))
+    }
+
+    private static func texture(_ draw: (CGContext) -> Void) -> SKTexture {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return SKTexture(image: UIGraphicsImageRenderer(size: CGSize(width: 224, height: 224), format: format).image {
+            draw($0.cgContext)
+        })
+    }
 
     // MARK: 时间
 
@@ -204,14 +208,14 @@ final class PlayScene: SKScene {
     private func show(star i: Int, at p: CGPoint, size: CGFloat, alpha: CGFloat) {
         stars[i].isHidden = alpha <= 0 || size <= 0
         stars[i].position = flip(p)
-        stars[i].setScale(max(0.01, size))
+        stars[i].setScale(max(0.01, size / 30))
         stars[i].alpha = clamp(alpha)
     }
 
     private func show(puff i: Int, at p: CGPoint, size: CGFloat, alpha: CGFloat) {
         puffs[i].isHidden = alpha <= 0
         puffs[i].position = flip(p)
-        puffs[i].setScale(max(0.01, size))
+        puffs[i].setScale(max(0.01, size / 20))
         puffs[i].alpha = clamp(alpha)
     }
 
