@@ -49,14 +49,14 @@ struct StickerKind: Identifiable {
 
     /// 给孩子挑的，不含只当分类图标的。
     static var all: [StickerKind] { library.filter { !$0.isIconOnly } }
-    private static var library: [StickerKind] { Content.current.stickers }
+    private static var library: [StickerKind] { ContentStore.current.stickers }
 
     private struct File: Decodable { let stickers: [Raw] }
 
     static func decode(_ data: Data) throws -> [StickerKind] {
         try JSONDecoder().decode(File.self, from: data).stickers.map { kind in
             guard kind.parts.allSatisfy({ PathParser.isValid($0.d) }) else {
-                throw Content.Problem.broken("贴纸“\(kind.name)”的线条读不懂")
+                throw ContentStore.Problem.broken("贴纸“\(kind.name)”的线条读不懂")
             }
             return StickerKind(id: kind.id, name: kind.name, isIconOnly: kind.icon == true, parts: kind.parts.map { part in
                 Part(path: PathParser.parse(part.d),

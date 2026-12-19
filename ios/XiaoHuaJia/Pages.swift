@@ -153,7 +153,7 @@ final class Page: Identifiable {
     }
 
     /// 自带或同步来的画纸。
-    static var all: [Page] { Content.current.pages }
+    static var all: [Page] { ContentStore.current.pages }
 
     private struct File: Decodable { let pages: [Raw] }
 
@@ -161,7 +161,7 @@ final class Page: Identifiable {
         let raw = try JSONDecoder().decode(File.self, from: data).pages
         for page in raw {
             let paths = page.regions + [page.lines, page.ink] + page.parts.flatMap { [$0.lines, $0.ink] }
-            guard paths.allSatisfy(PathParser.isValid) else { throw Content.Problem.broken("“\(page.name)”的线条读不懂") }
+            guard paths.allSatisfy(PathParser.isValid) else { throw ContentStore.Problem.broken("“\(page.name)”的线条读不懂") }
         }
         return raw.map(Page.init)
     }

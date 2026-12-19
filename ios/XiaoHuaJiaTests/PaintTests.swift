@@ -39,7 +39,7 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(PageCategory.space.pages(mine: []).count, 12)
         XCTAssertEqual(PageCategory.house.pages(mine: []).count, 13)
         XCTAssertEqual(PageCategory.world.pages(mine: []).count, 12)
-        for category in Content.current.categories {
+        for category in ContentStore.current.categories {
             XCTAssertEqual(StickerKind.find(category.sticker).id, category.sticker, "分类图标要存在")
         }
         XCTAssertEqual(Set(Page.all.map(\.id)).count, Page.all.count, "编号不能重复")
@@ -451,8 +451,8 @@ final class PaintTests: XCTestCase {
 
     /// 改一改自带的内容，当作电脑上更新过的版本。
     private func edited(_ change: (inout [String: Any]) -> Void) throws -> Data {
-        var root = try XCTUnwrap(JSONSerialization.jsonObject(with: Content.bundledData) as? [String: Any])
-        root["version"] = Content.current.version + 1
+        var root = try XCTUnwrap(JSONSerialization.jsonObject(with: ContentStore.bundledData) as? [String: Any])
+        root["version"] = ContentStore.current.version + 1
         change(&root)
         return try JSONSerialization.data(withJSONObject: root)
     }
@@ -472,12 +472,12 @@ final class PaintTests: XCTestCase {
     func testSyncAddsPagesAndCategory() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer {
-            Content.reset()
-            try? FileManager.default.removeItem(at: Content.syncedFile)
+            ContentStore.reset()
+            try? FileManager.default.removeItem(at: ContentStore.syncedFile)
             try? FileManager.default.removeItem(at: folder)
         }
-        try? FileManager.default.removeItem(at: Content.syncedFile)
-        Content.reset()
+        try? FileManager.default.removeItem(at: ContentStore.syncedFile)
+        ContentStore.reset()
         let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
         model.soundOn = false
@@ -489,7 +489,7 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(Page.all.count, before + 1)
         XCTAssertEqual(PageCategory.visible(mine: []).last?.name, "海底世界")
         XCTAssertEqual(model.newPages, ["mermaid"])
-        XCTAssertEqual(Content.load().pages.count, before + 1, "重开 App 还在")
+        XCTAssertEqual(ContentStore.load().pages.count, before + 1, "重开 App 还在")
 
         await model.sync { data }
         XCTAssertEqual(model.syncMessage, "已经是最新的了")
@@ -504,7 +504,7 @@ final class PaintTests: XCTestCase {
 
     func testBrokenContentIsRefused() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let before = Content.current.version
+        let before = ContentStore.current.version
         func breakPage(_ key: String, _ value: Any) throws -> Data {
             try edited { root in
                 var pages = root["pages"] as? [[String: Any]] ?? []
@@ -514,12 +514,12 @@ final class PaintTests: XCTestCase {
         }
         let bad = [Data("<html>".utf8), try breakPage("lines", "M 1 2 X 3"), try breakPage("lines", "M 1"),
                    try breakPage("id", "bear"), try breakPage("regions", [String]()), try edited { root in root["pages"] = [Any]() }]
-        for data in bad { XCTAssertThrowsError(try Content.install(data, to: file)) }
-        XCTAssertNil(try Content.install(Content.bundledData, to: file), "一样的版本不重装")
-        XCTAssertEqual(Content.current.version, before)
+        for data in bad { XCTAssertThrowsError(try ContentStore.install(data, to: file)) }
+        XCTAssertNil(try ContentStore.install(ContentStore.bundledData, to: file), "一样的版本不重装")
+        XCTAssertEqual(ContentStore.current.version, before)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         try Data("坏了".utf8).write(to: file)
-        XCTAssertEqual(Content.load(synced: file).version, Content.load(synced: URL(fileURLWithPath: "/none")).version)
+        XCTAssertEqual(ContentStore.load(synced: file).version, ContentStore.load(synced: URL(fileURLWithPath: "/none")).version)
     }
 
     func testReplyMustBeComplete() throws {
@@ -534,7 +534,7 @@ final class PaintTests: XCTestCase {
     func testDownloadsOverNetwork() async throws {
         let listener = try NWListener(using: .tcp), queue = DispatchQueue(label: "test-server")
         defer { listener.cancel() }
-        let content = Content.bundledData
+        let content = ContentStore.bundledData
         listener.newConnectionHandler = { connection in
             connection.start(queue: queue)
             connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in

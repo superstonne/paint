@@ -123,7 +123,7 @@ final class AppModel: ObservableObject {
         defer { isSyncing = false }
         do {
             let data = try await download()
-            guard let added = try Content.install(data) else {
+            guard let added = try ContentStore.install(data) else {
                 syncMessage = "已经是最新的了"
                 return
             }

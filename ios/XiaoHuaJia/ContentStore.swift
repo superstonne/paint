@@ -2,7 +2,7 @@ import Foundation
 
 /// 画纸、贴纸和分类，都在 content.json 里，由 tools/export-pages.js 导出。
 /// App 自带一份；从电脑同步过更新的，就用同步来的那份。
-enum Content {
+enum ContentStore {
     struct Loaded {
         let version: Int
         let categories: [PageCategory]
@@ -92,14 +92,14 @@ struct PageCategory: Decodable, Identifiable, Equatable {
     static var mine: PageCategory { named("mine") }
 
     static func named(_ id: String) -> PageCategory {
-        let list = Content.current.categories
+        let list = ContentStore.current.categories
         return list.first { $0.id == id } ?? list[0]
     }
 
     /// 图库里要显示的分类。没有画纸的不显示。
     static func visible(mine: [Page]) -> [PageCategory] {
         let used = Set((Page.all + Page.bundled).map(\.category))
-        return Content.current.categories.filter { $0.id == "all" || (($0.id == "mine") ? !mine.isEmpty : used.contains($0.id)) }
+        return ContentStore.current.categories.filter { $0.id == "all" || (($0.id == "mine") ? !mine.isEmpty : used.contains($0.id)) }
     }
 
     /// 空白画纸在每个分类里都排第一。
