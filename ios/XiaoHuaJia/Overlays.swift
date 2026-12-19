@@ -131,7 +131,7 @@ struct ParentView: View {
                 row("画纸") {
                     HStack(spacing: 8 * u) {
                         note(model.syncMessage)
-                        small("同步新画纸", color: theme.text) { Task { await model.sync() } }
+                        small("看看有没有新的", color: theme.text) { Task { await model.sync() } }
                             .disabled(model.isSyncing)
                             .opacity(model.isSyncing ? 0.4 : 1)
                         small("加画纸", color: theme.text) { model.overlay = .pages }

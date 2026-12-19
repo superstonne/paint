@@ -143,15 +143,15 @@ final class AppModel: ObservableObject {
 
     // MARK: 同步新画纸
 
-    /// 从家里的电脑取最新的画纸。取不到就保持原样，不影响画画。
-    func sync(connect: () async throws -> ContentSync.Fetch = ContentSync.connect) async {
+    /// 从网上取最新的画纸和故事。取不到就保持原样，不影响画画。
+    /// 打开 App 时会悄悄做一次：不出声，也不报错，新画纸上照样有红点。
+    func sync(quietly: Bool = false, connect: () async throws -> ContentSync.Fetch = ContentSync.connect) async {
         guard !isSyncing else { return }
         isSyncing = true
-        syncMessage = "正在找电脑……"
+        syncMessage = quietly ? nil : "正在看有没有新的……"
         defer { isSyncing = false }
         do {
             let fetch = try await connect()
-            syncMessage = "正在拿画纸……"
             let drawn = try await ContentStore.install(fetch("/content.json"))
             if let drawn { arrived(drawn) }
             let pictures = try await Page.fetchPictures(fetch)
@@ -159,15 +159,15 @@ final class AppModel: ObservableObject {
             let hasStories = try await StoryPack.fetch(fetch)
             _ = try await VoicePack.fetch(fetch) // 新画纸的名字也要会念
             guard drawn != nil || !pictures.isEmpty || hasStories else {
-                syncMessage = "已经是最新的了"
+                syncMessage = quietly ? nil : "已经是最新的了"
                 return
             }
             let added = (drawn ?? []) + pictures
             let news = [added.isEmpty ? nil : "来了 \(added.count) 张新画纸", hasStories ? "故事也更新了" : nil].compactMap { $0 }
             syncMessage = news.isEmpty ? "更新好了" : news.joined(separator: "，")
-            speech.say(added.isEmpty ? .updated : .newPages)
+            if !quietly { speech.say(added.isEmpty ? .updated : .newPages) }
         } catch {
-            syncMessage = error.localizedDescription
+            syncMessage = quietly ? nil : error.localizedDescription
         }
     }
 

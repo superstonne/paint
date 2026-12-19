@@ -12,3 +12,7 @@ build.log
 原型/音色试听.html
 # 配音的中间文件，成品在 Resources 里
 ios/tools/voices/
+# 云端同步：密钥和临时拼出来的内容
+cloud/key.txt
+cloud/public/
+cloud/.wrangler/

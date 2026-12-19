@@ -31,6 +31,7 @@ struct RootView: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
+        .task { if !Demo.isOn { await model.sync(quietly: true) } } // 打开时悄悄看看有没有新画纸、新故事
         .onReceive(clock) { _ in
             if phase == .active { model.tick(seconds: 5) }
         }
@@ -87,6 +88,11 @@ struct RootView: View {
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
+    /// 截图和测试时不去网上取东西。
+    static var isOn: Bool {
+        UserDefaults.standard.string(forKey: "demo") != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     static func makeModel() -> AppModel {
         UndoHistory.clearFiles()
         let args = UserDefaults.standard

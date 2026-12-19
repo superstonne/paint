@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// 故事书的内容包：一个网页加配音，由 tools/export-stories.js 打好。
-/// App 自带一份；从电脑同步过更新的，就用同步来的那份。全部在本机打开，不连外网。
+/// App 自带一份；从网上取过更新的，就用同步来的那份。都先存到本机再打开，没网也能听。
 enum StoryPack {
     struct Manifest: Codable, Equatable {
         struct File: Codable, Equatable {
@@ -47,11 +47,12 @@ enum StoryPack {
         }
     }
 
-    /// 电脑上的更新就取回来。每个文件都核对，全对了才换上。返回有没有更新。
+    /// 网上的更新就取回来。每个文件都核对，全对了才换上。返回有没有更新。
     static func fetch(_ fetch: ContentSync.Fetch, to root: URL = syncedRoot) async throws -> Bool {
         let data = try await fetch("/stories.json")
         let fresh = try JSONDecoder().decode(Manifest.self, from: data)
-        guard fresh.version > manifest(in: current(synced: root))?.version ?? 0 else { return false }
+        let now = current(synced: root), have = manifest(in: now)
+        guard fresh.version > have?.version ?? 0 else { return false }
         guard fresh.files.contains(where: { $0.name == "index.html" }), fresh.files.allSatisfy({ isPlain($0.name) }) else {
             throw ContentStore.Problem.broken("故事的清单不对")
         }
@@ -61,6 +62,10 @@ enum StoryPack {
         try files.createDirectory(at: draft, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: draft) }
         for file in fresh.files {
+            if have?.files.contains(file) == true { // 没变的不用再传
+                try files.copyItem(at: now.appendingPathComponent(file.name), to: draft.appendingPathComponent(file.name))
+                continue
+            }
             let body = try await fetch("/stories/\(file.name)")
             let hash = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
             guard body.count == file.size, hash == file.sha256 else { throw ContentStore.Problem.broken("故事没有传完整") }
@@ -71,7 +76,7 @@ enum StoryPack {
         try? files.removeItem(at: home)
         try files.moveItem(at: draft, to: home)
         for old in (try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        where old.lastPathComponent != home.lastPathComponent {
+        where ![home.lastPathComponent, now.lastPathComponent].contains(old.lastPathComponent) { // 她可能正开着现在这份，下次再删
             try? files.removeItem(at: old)
         }
         return true

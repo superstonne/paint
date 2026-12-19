@@ -171,7 +171,7 @@ final class Page: Identifiable {
         return raw.map(Page.init)
     }
 
-    /// 图片画纸：App 自带的，加上从电脑同步来的。
+    /// 图片画纸：App 自带的，加上从网上取来的。
     static private(set) var bundled = shipped + synced(in: pictureFolder)
 
     /// 同步来的图片画纸放这里，每张一个目录，再加一份清单。
@@ -192,7 +192,7 @@ final class Page: Identifiable {
              regionCount: item.regions ?? 1, category: item.cat)
     }
 
-    /// 把电脑上有、这里还没有的图片画纸取回来，返回新增的编号。取到一半断了，已经取好的留着。
+    /// 把网上有、这里还没有的图片画纸取回来，返回新增的编号。取到一半断了，已经取好的留着。
     @MainActor static func fetchPictures(_ fetch: ContentSync.Fetch, to folder: URL = pictureFolder) async throws -> [String] {
         let list = try JSONDecoder().decode([RasterRaw].self, from: await fetch("/raster-pages.json"))
         let files = FileManager.default

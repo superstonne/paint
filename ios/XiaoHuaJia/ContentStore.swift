@@ -1,7 +1,7 @@
 import Foundation
 
 /// 画纸、贴纸和分类，都在 content.json 里，由 tools/export-pages.js 导出。
-/// App 自带一份；从电脑同步过更新的，就用同步来的那份。
+/// App 自带一份；从网上取过更新的，就用同步来的那份。
 enum ContentStore {
     struct Loaded {
         let version: Int

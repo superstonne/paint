@@ -93,7 +93,7 @@ extension Page {
     }
 }
 
-/// 配好的声音：App 自带一份，从电脑同步来的新画纸也会带上新的。
+/// 配好的声音：App 自带一份，从网上取来的新画纸也会带上新的。
 enum VoicePack {
     struct Clip: Codable, Equatable {
         let file: String

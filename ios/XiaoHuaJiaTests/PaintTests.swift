@@ -1,6 +1,5 @@
 import AVFoundation
 import CryptoKit
-import Network
 import XCTest
 @testable import XiaoHuaJia
 
@@ -554,8 +553,10 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(model.speech.last, "新来的画")
         XCTAssertTrue(model.newPages.isEmpty, "点开过就没有红点了")
 
-        await model.sync { throw ContentSync.Failure.notFound }
-        XCTAssertTrue(try XCTUnwrap(model.syncMessage).contains("没找到电脑"))
+        await model.sync { throw ContentSync.Failure.offline }
+        XCTAssertTrue(try XCTUnwrap(model.syncMessage).contains("没连上网"))
+        await model.sync(quietly: true) { throw ContentSync.Failure.offline }
+        XCTAssertNil(model.syncMessage, "自动检查时不打扰")
         XCTAssertEqual(Page.all.count, before + 1, "失败不影响已有的画纸")
     }
 
@@ -610,7 +611,7 @@ final class PaintTests: XCTestCase {
         return page
     }
 
-    /// App 里打开的故事书：只有一本、有配音、能存档，重开还在；返回按钮能回小画家。
+    /// App 里打开的故事书：每本只有一种语言、都有配音、能存档，重开还在；返回按钮能回小画家。
     func testStoryBookOpensAndSaves() async throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: save) }
@@ -618,10 +619,12 @@ final class PaintTests: XCTestCase {
         let page = try await storyPage(save) { left.fulfill() }
         func ask(_ code: String, _ page: StoryPage) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
         let books = try await ask("document.querySelectorAll('.cover').length", page) as? Int
-        XCTAssertEqual(books, 1, "只放设定的那种语言")
+        let kinds = try await ask("BOOKS.length", page) as? Int
+        XCTAssertEqual(books, kinds, "每本书只放设定的那种语言")
+        XCTAssertGreaterThanOrEqual(kinds ?? 0, 5)
         let title = try await ask("document.querySelector('.cover').ariaLabel", page) as? String
         XCTAssertEqual(title, "拔萝卜")
-        let missing = try await ask("Object.keys(L).flatMap(k=>['zh:'+k,'en:'+k]).filter(k=>!PACK[k]).join()", page) as? String
+        let missing = try await page.web.callAsyncJavaScript("return await missing()", contentWorld: .page) as? String
         XCTAssertEqual(missing, "", "每句话都要有配音")
         _ = try await ask("CAST.me={face:1,hair:4,eyes:2,clothes:3,extra:0};CAST.paint.dog={fur:'#5ac8fa'};save();1", page)
         for _ in 0..<50 where StoryPack.saved(at: save) == "{}" { try await Task.sleep(nanoseconds: 50_000_000) }
@@ -634,8 +637,8 @@ final class PaintTests: XCTestCase {
         let hair = try await ask("CAST.me.hair", again) as? Int, dog = try await ask("CAST.paint.dog.fur", again) as? String
         XCTAssertEqual(hair, 4)
         XCTAssertEqual(dog, "#5ac8fa")
-        let english = try await ask("document.querySelectorAll('.cover').length+document.querySelector('.cover').ariaLabel", again) as? String
-        XCTAssertEqual(english, "1The Big Turnip")
+        let english = try await ask("document.querySelector('.cover').ariaLabel", again) as? String
+        XCTAssertEqual(english, "The Big Turnip")
         // 坏的存档不要
         StoryPack.save("不是存档", to: save)
         XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
@@ -687,7 +690,7 @@ final class PaintTests: XCTestCase {
             XCTAssertEqual(StoryPack.current(synced: root).lastPathComponent, String(own.version + step))
         }
         let kept = try FileManager.default.contentsOfDirectory(atPath: root.path)
-        XCTAssertEqual(kept, [String(own.version + 2)], "只留最新的")
+        XCTAssertEqual(kept.sorted(), [String(own.version + 1), String(own.version + 2)], "正开着的那份先留着")
         // 少了文件就退回自带的
         try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
         XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
@@ -738,33 +741,38 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(ContentStore.load(synced: file).version, ContentStore.load(synced: URL(fileURLWithPath: "/none")).version)
     }
 
-    func testReplyMustBeComplete() throws {
-        func reply(_ text: String) -> Data { Data(text.utf8) }
-        XCTAssertEqual(try ContentSync.body(of: reply("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")), Data("hi".utf8))
-        for text in ["HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nhi", "HTTP/1.1 404 Not Found\r\nContent-Length: 2\r\n\r\nhi", "hi"] {
-            XCTAssertThrowsError(try ContentSync.body(of: reply(text)), text)
-        }
-    }
-
-    /// 真的走一遍网络：本机开个小服务器，把内容取回来。
-    func testDownloadsOverNetwork() async throws {
-        let listener = try NWListener(using: .tcp), queue = DispatchQueue(label: "test-server")
-        defer { listener.cancel() }
-        let content = ContentStore.bundledData
-        listener.newConnectionHandler = { connection in
-            connection.start(queue: queue)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
-                let head = Data("HTTP/1.1 200 OK\r\nContent-Length: \(content.count)\r\n\r\n".utf8)
-                connection.send(content: head + content, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in })
+    /// 真的走一遍网络请求：地址拼得对，只认 200。
+    func testDownloadsFromWeb() async throws {
+        final class Web: URLProtocol {
+            static let content = ContentStore.bundledData
+            override class func canInit(with request: URLRequest) -> Bool { true }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+            override func startLoading() {
+                guard let url = request.url else { return }
+                let ok = url.absoluteString == "https://example.com/key/raster/new-one/lines.png"
+                if url.lastPathComponent == "offline" {
+                    client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+                    return
+                }
+                if let reply = HTTPURLResponse(url: url, statusCode: ok ? 200 : 404, httpVersion: nil, headerFields: nil) {
+                    client?.urlProtocol(self, didReceive: reply, cacheStoragePolicy: .notAllowed)
+                }
+                client?.urlProtocol(self, didLoad: Self.content)
+                client?.urlProtocolDidFinishLoading(self)
             }
+            override func stopLoading() {}
         }
-        let ready = expectation(description: "listening")
-        listener.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
-        listener.start(queue: queue)
-        await fulfillment(of: [ready], timeout: 10)
-        let port = try XCTUnwrap(listener.port)
-        let got = try await ContentSync.get("/content.json", from: .hostPort(host: "127.0.0.1", port: port))
-        XCTAssertEqual(got, content)
+        let setup = URLSessionConfiguration.ephemeral
+        setup.protocolClasses = [Web.self]
+        let session = URLSession(configuration: setup), home = try XCTUnwrap(URL(string: "https://example.com/key"))
+        let got = try await ContentSync.get("/raster/new-one/lines.png", from: home, session: session)
+        XCTAssertEqual(got, Web.content)
+        for path in ["/none.json", "/offline"] {
+            do {
+                _ = try await ContentSync.get(path, from: home, session: session)
+                XCTFail("\(path) 不该取到")
+            } catch { XCTAssertTrue(error is ContentSync.Failure) }
+        }
     }
 
     // MARK: 动起来
