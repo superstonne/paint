@@ -8,3 +8,7 @@ ios/shots/
 *.ipa
 build.log
 .DS_Store
+
+# 家人的声音，不进仓库
+录音/
+原型/*配音.js
