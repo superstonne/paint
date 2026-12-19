@@ -1,12 +1,16 @@
 # 在 GitHub 的云端 Mac 上编译、测试、截图，并产出未签名的安装包。
-# 私有仓库的免费额度折合每月约 190 分钟 Mac，所以只在改了原生代码时才自动运行。
+# 私有仓库的免费额度折合每月约 190 分钟 Mac，所以只手动运行，攒几个改动再编译一次：
+#   gh workflow run ios.yml                     只测试和打包
+#   gh workflow run ios.yml -f screenshots=true 改了界面时，再拍截图
 name: iPad App
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["ios/**", ".github/workflows/ios.yml"]
+    inputs:
+      screenshots:
+        description: 拍截图（多花几分钟）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,13 +58,14 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* |Executed" || { tail -60 build.log; exit 1; }
 
       - name: 截图
+        if: inputs.screenshots
         run: |
           mkdir -p shots
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/XiaoHuaJia.app
           for look in day night; do
-            # 夜间只换颜色，拍几张关键的就够
-            screens="home draw done album parent rest pages photo dino progress again stickers space house world"
-            [ $look = night ] && screens="home draw progress stickers parent"
+            # 只列这次改过的画面，其他可用的见 App.swift 里的 Demo
+            screens="home draw done parent space house world"
+            [ $look = night ] && screens="home parent"
             for screen in $screens; do
               xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo $screen -demoLook $look
               case $screen in pages|photo) sleep 14;; *) sleep 4;; esac
@@ -69,6 +74,7 @@ jobs:
           done
 
       - name: 动画截图
+        if: inputs.screenshots
         run: |
           for page in trex rocket count3 windmill earth castle mosa ptera; do
             xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo play -demoPage $page -demoLook day
