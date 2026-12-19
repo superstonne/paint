@@ -27,7 +27,7 @@ const run=(args,ready,input='')=>new Promise((ok,no)=>{
   p.on('exit',c=>end(c===0||ready.test(said),'出错了'));p.stdin.end(input)});
 (async()=>{
   await run(['d1','execute','xiaohuajia','--remote','--yes','--file','schema.sql'],/"success": true|Executed \d+ quer/);
-  const said=await run(['deploy'],/Current Version ID: \S+/),host=(said.match(/https:\/\/\S+\.workers\.dev/)||[])[0]||process.env.SYNC_HOST;
+  const said=await run(['deploy'],/Current Version ID: \S+/),host='https://'+/"pattern": "([a-z0-9.-]+)"/.exec(fs.readFileSync(path.join(code,'wrangler.jsonc'),'utf8'))[1];
   const have=await run(['secret','list'],/^\s*\[[\s\S]*\]\s*$/m);
   if(!/SYNC_KEY/.test(have))await run(['secret','put','SYNC_KEY'],/Success/,key);
   // 后台密码：第一次自动生成。想换，改 cloud/admin-password.txt 再加 --password 运行一次
@@ -35,7 +35,7 @@ const run=(args,ready,input='')=>new Promise((ok,no)=>{
   if(fs.readFileSync(pass,'utf8').trim().length<12)throw new Error('后台密码至少 12 位');
   if(!/ADMIN_KEY/.test(have)||process.argv.includes('--password'))await run(['secret','put','ADMIN_KEY'],/Success/,fs.readFileSync(pass,'utf8').trim());
   // 真的取一次，核对和刚传的一样；没有密钥的取不到
-  let got;for(let i=0;i<8;i++){got=await fetch(`${host}/${key}/stories/index.html`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories/index.html'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
+  let got;for(let i=0;i<12;i++){got=await fetch(`${host}/${key}/stories/index.html`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories/index.html'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
   const alive=await fetch(`${host}/${key}/content.json`).then(r=>r.ok).catch(()=>false);if(!alive)got=null;/* 这个要查数据库，顺便看数据库好不好 */
   const open=await fetch(`${host}/stories.json`).then(r=>r.status).catch(()=>0);
   console.log('后台：',host+'/admin');console.log('传好了：',host,got?'，取回来核对过，一致':'，但取回来不对，过一分钟再试',open===404?'；没有密钥看不到':`；注意：没有密钥也返回了 ${open}`);process.exit(got&&open===404?0:1);

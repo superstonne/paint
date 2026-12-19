@@ -2,6 +2,8 @@
   "name": "xiaohuajia-content",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
+  // 国内打不开 workers.dev，所以主要走自己的域名；workers.dev 留着备用
+  "routes": [{ "pattern": "xiaohuajia.uzzlegame.app", "custom_domain": true }],
   "workers_dev": true,
   "preview_urls": false,
   // public 由 ios/tools/upload.js 临时拼出来，不进仓库。所有请求先过 worker.js 核对密钥
