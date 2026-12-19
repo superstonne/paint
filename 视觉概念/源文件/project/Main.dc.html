@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A 留白 首页</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; padding: 40px 44px; display: flex; flex-direction: column; gap: 24px; background: #F2F2F7; color: #1C1C1E; font-family: Nunito, 'SF Pro Rounded', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <div style="display: flex; align-items: flex-end; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 15px; font-weight: 700; color: #6A6A70; letter-spacing: 2px">小画家</div>
+      <h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15">今天想画什么？</h1>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center">
+      <button style="height: 52px; padding: 0 22px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0064D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v14h-17ZM3.5 16l4.5-4.5 3.5 3.5 3-3 6 5.5"></path></svg>
+        我的画册
+      </button>
+      <button aria-label="家长区，长按进入" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: grid; place-items: center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6A6A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5h14v10H5ZM8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div style="display: flex; align-self: flex-start; gap: 2px; padding: 4px; border-radius: 16px; background: #E3E3E9">
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-size: 16px; font-weight: 700">全部</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">动物</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">车和船</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">大自然</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">好吃的</button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+    <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+      <div style="width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center">
+        <div style="width: 68px; height: 68px; border-radius: 34px; background: #E6F0FF; display: grid; place-items: center">
+          <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0064D6" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </div>
+      </div>
+      <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">空白画纸</div>
+    </button>
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="7">
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <sc-for list="{{item.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+          <path d="{{item.l}}" fill="none"></path>
+          <path d="{{item.k}}" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">{{item.n}}</div>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+const C=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const E=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
+const R=(x,y,w,h,r)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+const P=(...p)=>'M'+p.map(q=>q.join(' ')).join('L')+'Z';
+const S=(cx,cy,r)=>{const p=[];for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=(i*36-90)*Math.PI/180;p.push([Math.round(cx+q*Math.cos(a)),Math.round(cy+q*Math.sin(a))])}return P(...p)};
+const PT=[0,60,120,180,240,300].map(a=>C(Math.round(400+88*Math.cos(a*Math.PI/180)),Math.round(215+88*Math.sin(a*Math.PI/180)),60));
+const ART={
+cat:{n:'小猫',r:[P([250,235],[262,95],[372,165]),P([550,235],[538,95],[428,165]),P([278,205],[284,135],[340,172]),P([522,205],[516,135],[460,172]),E(400,330,190,165),E(330,300,28,36),E(470,300,28,36),C(285,385,28),C(515,385,28),E(400,362,22,15),P([400,505],[325,465],[325,545]),P([400,505],[475,465],[475,545]),C(400,505,20)],l:'M400 377Q400 402 374 404M400 377Q400 402 426 404M250 352L165 336M250 372L165 384M550 352L635 336M550 372L635 384',k:C(330,306,13)+C(470,306,13)},
+bear:{n:'小熊',r:[C(265,175,62),C(535,175,62),C(265,175,34),C(535,175,34),C(400,325,195),E(400,395,85,62),C(262,385,26),C(538,385,26)],l:'M400 384V404M400 404Q385 424 368 411M400 404Q415 424 432 411',k:C(330,290,15)+C(470,290,15)+E(400,368,24,16)},
+fish:{n:'小鱼',r:[C(140,200,22),C(108,128,16),'M330 185Q400 75 470 190Z','M350 418Q400 505 450 416Z',P([570,300],[710,195],[685,300],[710,405]),E(380,300,210,130),C(425,268,30),C(485,340,26),C(395,362,22),C(258,268,30)],l:'M183 335Q210 350 232 330',k:C(252,270,13)},
+rocket:{n:'火箭',r:[S(130,130,42),S(665,175,36),S(650,440,28),S(140,410,30),'M345 465Q400 620 455 465Z','M372 468Q400 560 428 468Z','M322 360L235 475L330 455Z','M478 360L565 475L470 455Z','M318 205Q400 10 482 205Z',R(320,180,160,290,24),R(320,390,160,34,0),C(400,280,44),C(400,280,27)],l:'',k:''},
+car:{n:'小汽车',r:['M0 520H800V600H0Z',C(660,105,46),'M240 302Q265 165 380 165H485Q570 165 605 302Z','M288 290Q300 198 380 198H402V290Z','M428 198H482Q540 202 562 290H428Z',R(110,300,580,155,55),E(672,360,14,24),C(255,455,68),C(545,455,68),C(255,455,28),C(545,455,28)],l:'M435 340H475',k:''},
+flower:{n:'花朵',r:[C(125,110,48),R(389,300,22,250,8),'M400 470Q320 400 270 440Q320 500 400 470Z','M400 420Q480 350 530 390Q480 450 400 420Z','M0 560Q400 520 800 560V600H0Z',...PT,C(400,215,56)],l:'M382 226Q400 244 418 226',k:C(385,205,6)+C(415,205,6)},
+ice:{n:'冰淇淋',r:[S(150,160,36),S(655,210,30),P([300,300],[500,300],[400,575]),C(345,270,75),C(455,270,75),C(400,180,80),C(400,85,28)],l:'M331 380H469M352 440H448M374 500H426M400 58Q410 28 440 24',k:''}
+};
+return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const items=['cat','bear','fish','rocket','car','flower','ice'].map(id=>{const a=ART[id];return {n:a.n,l:a.l,k:a.k,shapes:a.r.map(d=>({d,f:'#FFFFFF'}))}});
+return { items };
+}
+}
+</script>
+</body>
+</html>

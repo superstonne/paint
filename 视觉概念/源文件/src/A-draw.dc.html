@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A 留白 画画</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; display: flex; flex-direction: column; background: #F2F2F7; color: #1C1C1E; font-family: Nunito, 'SF Pro Rounded', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <div style="height: 76px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between">
+    <button aria-label="回首页" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: grid; place-items: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <div style="font-size: 17px; font-weight: 700; color: #6A6A70">小猫</div>
+    <div style="display: flex; gap: 12px">
+      <button aria-label="撤销一步" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: grid; place-items: center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11"></path></svg>
+      </button>
+      <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #0064D6; color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 7"></path></svg>
+        画好了
+      </button>
+    </div>
+  </div>
+  <div style="height: 600px; display: flex; align-items: center">
+    <div style="width: 132px; display: grid; place-items: center">
+      <div style="padding: 8px; border-radius: 34px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 4px">
+        <sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+          <button aria-label="{{t.n}}" onClick="{{t.pick}}" style="width: 60px; height: 60px; border: 0; border-radius: 26px; background: {{t.bg}}; display: grid; place-items: center">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.fg}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width: 760px; height: 570px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 24px 60px rgba(0,0,0,0.10); overflow: hidden">
+      <svg role="img" aria-label="正在涂色的小猫" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <sc-for list="{{cat.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+        <path d="{{cat.l}}" fill="none"></path>
+        <path d="{{cat.k}}" fill="#1C1C1E" stroke="none"></path>
+      </svg>
+    </div>
+    <div style="width: 132px; display: grid; place-items: center">
+      <div style="padding: 8px; border-radius: 34px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 4px">
+        <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+          <button aria-label="{{z.n}}" onClick="{{z.pick}}" style="width: 60px; height: 60px; border: 0; border-radius: 26px; background: {{z.bg}}; display: grid; place-items: center">
+            <span style="display: block; width: {{z.px}}px; height: {{z.px}}px; border-radius: 50%; background: {{z.fg}}"></span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="height: 92px; display: flex; justify-content: center; align-items: flex-start">
+    <div style="padding: 12px 18px; border-radius: 36px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 10px 28px rgba(0,0,0,0.08); display: flex; gap: 10px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="14">
+        <button aria-label="{{c.n}}" onClick="{{c.pick}}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: {{c.c}}; box-shadow: {{c.ring}}; transform: {{c.tf}}"></button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+/*ART*/return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const st=this.state||{};const tool=st.tool||'fill',color=st.color||'#FF9F0A',size=st.size||18;
+const fills=['#FF9F0A','#FF9F0A','#FFD6E0','#FFD6E0','#FF9F0A','#FFFFFF','#FFFFFF','#FF8FA3','#FF8FA3','#FF6B81','#0A84FF','#FFFFFF','#FFFFFF'];
+const cat={l:ART.cat.l,k:ART.cat.k,shapes:ART.cat.r.map((d,i)=>({d,f:fills[i]}))};
+const T=[['fill','填色','M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z'],['pen','画笔','M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8ZM14.5 6.1l3.4 3.4'],['crayon','蜡笔','M9 3h6v12l-3 5-3-5ZM9 7h6M9 10h6'],['rainbow','彩虹笔','M3 18a9 9 0 0 1 18 0M6.6 18a5.4 5.4 0 0 1 10.8 0M10.1 18a1.9 1.9 0 0 1 3.8 0'],['star','星星印章','M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z'],['eraser','橡皮','M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16']];
+const tools=T.map(([id,n,d])=>({n,d,bg:id===tool?'#E6F0FF':'transparent',fg:id===tool?'#0064D6':'#1C1C1E',pick:()=>this.setState({tool:id})}));
+const sizes=[['细',10],['中',18],['粗',28]].map(([n,px])=>({n,px,bg:px===size?'#E6F0FF':'transparent',fg:px===size?'#0064D6':'#1C1C1E',pick:()=>this.setState({size:px})}));
+const CS=[['红','#FF3B30'],['橙','#FF9F0A'],['黄','#FFD60A'],['草绿','#8FD14F'],['绿','#34C759'],['天蓝','#5AC8FA'],['蓝','#0A84FF'],['靛','#5E5CE6'],['紫','#BF5AF2'],['粉','#FF8FA3'],['肤色','#FFD9B8'],['棕','#A2845E'],['黑','#1C1C1E'],['白','#FFFFFF']];
+const colors=CS.map(([n,c])=>({n,c,ring:c===color?'0 0 0 3px #FFFFFF, 0 0 0 6px #1C1C1E':(c==='#FFFFFF'?'inset 0 0 0 1.5px #C7C7CC':'none'),tf:c===color?'scale(1.08)':'none',pick:()=>this.setState({color:c})}));
+return { cat, tools, sizes, colors };
+}
+}
+</script>
+</body>
+</html>

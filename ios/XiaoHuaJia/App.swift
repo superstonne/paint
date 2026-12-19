@@ -1,0 +1,137 @@
+import SwiftUI
+
+@main
+struct XiaoHuaJiaApp: App {
+    @StateObject private var model = Demo.makeModel()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(model)
+                .environmentObject(model.store)
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var phase
+    private let clock = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        GeometryReader { geometry in
+            content
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .environment(\.unit, min(geometry.size.width / 1024, geometry.size.height / 768))
+        }
+        .ignoresSafeArea()
+        .foregroundColor(model.theme.text)
+        .environment(\.theme, model.theme)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .defersSystemGestures(on: .all)
+        .onReceive(clock) { _ in
+            if phase == .active { model.tick(seconds: 5) }
+        }
+        .onChange(of: phase) { phase in
+            if phase == .active { model.tick(seconds: 0) } else { model.enterBackground() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            model.engine?.dropOldUndo()
+        }
+    }
+
+    private var content: some View {
+        ZStack {
+            model.theme.background
+            if model.theme.isNight { Stars() }
+            screen
+            if let overlay = model.overlay {
+                model.theme.veil.transition(.opacity)
+                panel(overlay).transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
+            if model.overlay == .done { Confetti() }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.overlay)
+        .animation(.easeInOut(duration: 0.5), value: model.theme)
+    }
+
+    @ViewBuilder private var screen: some View {
+        switch model.screen {
+        case .home:
+            HomeView()
+        case .album:
+            AlbumView()
+        case .draw:
+            if let engine = model.engine { DrawView(engine: engine).id(engine.artID) }
+        }
+    }
+
+    @ViewBuilder private func panel(_ overlay: Overlay) -> some View {
+        switch overlay {
+        case .done: DoneView()
+        case .parent: ParentView()
+        case .rest: RestView()
+        }
+    }
+}
+
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest -demoLook day|night` 直接打开某个画面。
+/// 作品放在临时目录，不碰孩子的画册。
+@MainActor
+enum Demo {
+    static func makeModel() -> AppModel {
+        let args = UserDefaults.standard
+        guard let target = args.string(forKey: "demo") else { return AppModel() }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("demo-" + UUID().uuidString, isDirectory: true)
+        let model = AppModel(store: ArtStore(root: folder), defaults: UserDefaults(suiteName: "demo") ?? .standard)
+        model.soundOn = false
+        model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
+        if target == "home" { return model }
+        if target == "parent" {
+            model.overlay = .parent
+            return model
+        }
+        model.start(Page.find("cat"))
+        if let engine = model.engine { paint(engine) }
+        switch target {
+        case "done": model.finish()
+        case "rest": model.overlay = .rest
+        case "album": model.go(.album)
+        default: model.pick(color: "#34c759")
+        }
+        return model
+    }
+
+    /// 给小猫涂色，每种工具都用一遍。
+    static func paint(_ engine: PaperEngine) {
+        fill(engine, "#ff9f0a", [CGPoint(x: 400, y: 230), CGPoint(x: 270, y: 140), CGPoint(x: 530, y: 140)])
+        fill(engine, "#ff8fa3", [CGPoint(x: 285, y: 385), CGPoint(x: 515, y: 385), CGPoint(x: 300, y: 160),
+                                 CGPoint(x: 498, y: 160), CGPoint(x: 400, y: 362)])
+        line(engine, .star, "#ffd60a", [CGPoint(x: 90, y: 480), CGPoint(x: 230, y: 560)])
+        line(engine, .rainbow, "#ff3b30", [CGPoint(x: 640, y: 90), CGPoint(x: 700, y: 130),
+                                           CGPoint(x: 690, y: 190), CGPoint(x: 750, y: 240)])
+        line(engine, .crayon, "#34c759", [CGPoint(x: 335, y: 490), CGPoint(x: 385, y: 505), CGPoint(x: 335, y: 520)])
+        line(engine, .pen, "#0a84ff", [CGPoint(x: 80, y: 120), CGPoint(x: 140, y: 70), CGPoint(x: 200, y: 130)])
+        engine.tool = .fill
+    }
+
+    static func fill(_ engine: PaperEngine, _ color: String, _ points: [CGPoint]) {
+        engine.color = color
+        for p in points { engine.fill(at: p) }
+    }
+
+    static func line(_ engine: PaperEngine, _ tool: Tool, _ color: String, _ points: [CGPoint]) {
+        engine.tool = tool
+        engine.color = color
+        engine.begin(at: points[0])
+        for (a, b) in zip(points, points.dropFirst()) {
+            for i in 1...12 {
+                let t = CGFloat(i) / 12
+                engine.move(to: CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+            }
+        }
+        engine.end()
+    }
+}

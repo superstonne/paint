@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>B 糖果 画画</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; display: flex; background: #E9E5FF; color: #2D2466; font-family: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <div style="width: 128px; padding: 20px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px">
+    <button aria-label="回首页" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #FFFFFF; box-shadow: 0 6px 0 #C4BAF2; display: grid; place-items: center; margin-bottom: 6px">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4l8.5 7.5V20H15v-5H9v5H3.5Z"></path></svg>
+    </button>
+    <sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+      <button onClick="{{t.pick}}" style="width: 88px; height: 76px; border: 0; border-radius: 24px; background: {{t.bg}}; color: {{t.fg}}; box-shadow: 0 6px 0 {{t.edge}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 17px">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{t.fg}}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>
+        {{t.n}}
+      </button>
+    </sc-for>
+    <div style="display: flex; gap: 4px; margin-top: 6px">
+      <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+        <button aria-label="{{z.n}}" onClick="{{z.pick}}" style="width: 36px; height: 48px; border: 0; border-radius: 16px; background: {{z.bg}}; display: grid; place-items: center">
+          <span style="display: block; width: {{z.px}}px; height: {{z.px}}px; border-radius: 50%; background: #2D2466"></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex: 1; display: grid; place-items: center">
+    <div style="width: 704px; height: 528px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 40px; background: #FFFFFF; box-shadow: 0 10px 0 #C4BAF2; overflow: hidden">
+      <svg role="img" aria-label="正在涂色的小猫" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#2D2466" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <sc-for list="{{cat.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+        <path d="{{cat.l}}" fill="none"></path>
+        <path d="{{cat.k}}" fill="#2D2466" stroke="none"></path>
+      </svg>
+    </div>
+  </div>
+  <div style="width: 176px; padding: 20px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 22px">
+    <div style="display: flex; gap: 14px">
+      <button aria-label="撤销一步" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #FFFFFF; box-shadow: 0 6px 0 #C4BAF2; display: grid; place-items: center">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11"></path></svg>
+      </button>
+      <button aria-label="画好了" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #14A886; box-shadow: 0 6px 0 #0C7F63, inset 0 3px 0 rgba(255,255,255,0.3); display: grid; place-items: center">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 7"></path></svg>
+      </button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="14">
+        <button aria-label="{{c.n}}" onClick="{{c.pick}}" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: {{c.c}}; box-shadow: {{c.sh}}; transform: {{c.tf}}"></button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+/*ART*/return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const st=this.state||{};const tool=st.tool||'fill',color=st.color||'#FFC83D',size=st.size||16;
+const fills=['#FF9BB5','#FF9BB5','#FFFFFF','#FFFFFF','#FFC83D','#FFFFFF','#FFFFFF','#FF7DA8','#FF7DA8','#6A48F2','#3DD6B0','#3DD6B0','#FFFFFF'];
+const cat={l:ART.cat.l,k:ART.cat.k,shapes:ART.cat.r.map((d,i)=>({d,f:fills[i]}))};
+const T=[['fill','填色','M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z'],['pen','画笔','M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8ZM14.5 6.1l3.4 3.4'],['crayon','蜡笔','M9 3h6v12l-3 5-3-5ZM9 7h6M9 10h6'],['rainbow','彩虹笔','M3 18a9 9 0 0 1 18 0M6.6 18a5.4 5.4 0 0 1 10.8 0M10.1 18a1.9 1.9 0 0 1 3.8 0'],['star','星星','M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z'],['eraser','橡皮','M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16']];
+const tools=T.map(([id,n,d])=>({n,d,bg:id===tool?'#6A48F2':'#FFFFFF',fg:id===tool?'#FFFFFF':'#2D2466',edge:id===tool?'#4B2FC4':'#C4BAF2',pick:()=>this.setState({tool:id})}));
+const sizes=[['细',8],['中',16],['粗',26]].map(([n,px])=>({n,px,bg:px===size?'#FFFFFF':'transparent',pick:()=>this.setState({size:px})}));
+const CS=[['红','#FF5C7A'],['橙','#FF9A3D'],['黄','#FFC83D'],['草绿','#A6E05A'],['薄荷绿','#3DD6B0'],['天蓝','#5CC8FF'],['蓝','#5B8CFF'],['紫','#6A48F2'],['粉紫','#C56BFF'],['粉','#FF7DA8'],['肤色','#FFD9C2'],['棕','#B07A52'],['深蓝','#2D2466'],['白','#FFFFFF']];
+const candy='0 5px 0 rgba(45,36,102,0.22), inset 0 -6px 0 rgba(0,0,0,0.10), inset 0 5px 0 rgba(255,255,255,0.40)';
+const colors=CS.map(([n,c])=>({n,c,sh:c===color?candy+', 0 0 0 4px #E9E5FF, 0 0 0 8px #2D2466':candy,tf:c===color?'scale(1.06)':'none',pick:()=>this.setState({color:c})}));
+return { cat, tools, sizes, colors };
+}
+}
+</script>
+</body>
+</html>

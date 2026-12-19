@@ -1,0 +1,10 @@
+# 由 xcodegen 生成
+ios/*.xcodeproj
+ios/Info.plist
+# 编译产物
+ios/build*/
+ios/Payload/
+ios/shots/
+*.ipa
+build.log
+.DS_Store

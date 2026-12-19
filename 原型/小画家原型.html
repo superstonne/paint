@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小画家涂色原型</title>
+<meta name="claude:search" content="小画家是一个给四岁孩子用的涂色画画 App 的产品设计原型，页面里有一个可以直接玩的原型：选一张线稿，点一下填色，或用画笔、蜡笔、彩虹笔、星星印章自由画，作品自动存进画册，外观分白天的浅色和夜间的深蓝色两套。原型下面是儿童涂色 App 的竞品调研、收费方式对比、设计决定、版本规划和落地方案。也可以叫儿童涂色本、宝宝画板、kids coloring app prototype。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Chiron+GoRound+TC:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 布局：单栏设计文档，最上面是一台可以直接玩的 iPad 原型。白天用 A 留白的颜色，深色模式用 C 夜空的颜色 */
+  --paper:#f2f2f7;
+  --card:#ffffff;
+  --ink:#1c1c1e;
+  --muted:#62626a;
+  --line:#dcdce3;
+  --accent:#0064d6;
+  --on-accent:#ffffff;
+  --good:#137a3f;
+  --font-display:Nunito,"Chiron GoRound TC","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10143a; --card:#1a1f4d; --ink:#f4f5ff; --muted:#b9beea; --line:#343a72;
+    --accent:#ffd45e; --on-accent:#10143a; --good:#6fdc9a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10143a; --card:#1a1f4d; --ink:#f4f5ff; --muted:#b9beea; --line:#343a72;
+  --accent:#ffd45e; --on-accent:#10143a; --good:#6fdc9a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+html.playing{overflow:hidden}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75}
+main{max-width:1080px;margin:0 auto;padding:40px 20px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,7vw,68px);letter-spacing:.02em}
+h1 span{color:var(--accent)}
+h2{font-size:30px}
+h3{font-size:20px}
+p{margin:0;max-width:40em}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.lede{font-size:19px;color:var(--muted);max-width:34em}
+header.top{display:flex;flex-direction:column;gap:14px}
+section.doc{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+.sec-head p{color:var(--muted)}
+.playbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 26px;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.looks{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--line)}
+.looks button{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:999px;padding:8px 18px;background:none;color:var(--ink);cursor:pointer}
+.looks button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.btn:hover{filter:brightness(1.07)}
+.hint{color:var(--muted);font-size:14.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.note b{font-size:17px}
+.note p{color:var(--muted);font-size:15px;line-height:1.65}
+.big{font-family:var(--font-display);font-size:34px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14.5px;line-height:1.55}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:13px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;min-width:150px}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12.5px;font-weight:700;border:1.5px solid currentColor;white-space:nowrap}
+.pill.sub{color:var(--accent)}
+.pill.once{color:var(--good)}
+.pill.other{color:var(--muted)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);font-size:15px}
+.vs > div{padding:12px 18px;border-bottom:1px solid var(--line)}
+.vs > div:nth-last-child(-n+2){border-bottom:0}
+.vs .h{font-weight:700;color:var(--muted);font-size:13px}
+.vs .them{color:var(--muted)}
+.vs .us{font-weight:500;border-left:1px solid var(--line)}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.flow .step{flex:1 1 170px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;line-height:1.55}
+.flow .step b{font-family:var(--font-display);font-weight:700;font-size:20px}
+.flow .step span{color:var(--muted)}
+.flow .arrow{align-self:center;font-size:22px;color:var(--muted)}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.plan .note ul{margin:4px 0 0;padding-left:1.2em;color:var(--muted);font-size:15px;line-height:1.7}
+.tag{font-size:12.5px;font-weight:700;color:var(--good)}
+.tag.later{color:var(--muted)}
+ol.src{margin:0;padding-left:1.4em;color:var(--muted);font-size:14px;line-height:1.8}
+@media (max-width:560px){
+  .vs{grid-template-columns:1fr}
+  .vs .h{display:none}
+  .vs .us{border-left:0}
+  .vs > div:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .flow .arrow{display:none}
+}
+
+/* ---------- 设备外框 ---------- */
+.shell{background:#0b0b0d;border-radius:34px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.18)}
+.shell.full{position:fixed;inset:0;z-index:99;border-radius:0;padding:0;box-shadow:none}
+.app{aspect-ratio:4/3;width:100%;border-radius:20px;overflow:hidden;container-type:size;position:relative;
+  background:var(--a-bg);color:var(--a-fg);transition:background-color .6s;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.shell.full .app{aspect-ratio:auto;height:100%;border-radius:0}
+
+/* 白天：A 留白。夜间：C 夜空。布局完全一样，只换这些值 */
+.app[data-look="day"]{color-scheme:light;
+  --a-bg:#f2f2f7;--a-fg:#1c1c1e;--a-sub:#6a6a70;--a-accent:#0064d6;--a-on-accent:#fff;
+  --a-sel:#e0ecff;--a-sel-fg:#0064d6;--a-surf:#fff;--a-edge:transparent;--a-panel:#fff;--a-track:#e3e3e9;
+  --a-ring-gap:#fff;--a-ring:#1c1c1e;--a-veil:rgba(0,0,0,.36);
+  --a-sh:0 .06em .12em rgba(0,0,0,.05),0 .4em 1.2em rgba(0,0,0,.07);
+  --a-sheet-sh:0 .12em .25em rgba(0,0,0,.04),0 1.2em 3.2em rgba(0,0,0,.1)}
+.app[data-look="night"]{color-scheme:dark;
+  --a-bg:#10143a;--a-fg:#f4f5ff;--a-sub:#b9beea;--a-accent:#ffd45e;--a-on-accent:#10143a;
+  --a-sel:#ffd45e;--a-sel-fg:#10143a;--a-surf:rgba(255,255,255,.1);--a-edge:rgba(255,255,255,.18);--a-panel:#1e2356;--a-track:rgba(255,255,255,.1);
+  --a-ring-gap:#10143a;--a-ring:#ffd45e;--a-veil:rgba(5,7,28,.68);
+  --a-sh:none;
+  --a-sheet-sh:0 0 0 1px rgba(255,255,255,.25),0 0 3.6em rgba(140,150,255,.28),0 1.4em 3.4em rgba(0,0,0,.45)}
+.app[data-look="night"]::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 51% 6%,rgba(255,255,255,.75) 0 2px,transparent 3px),
+  radial-gradient(circle at 63% 11%,rgba(255,255,255,.5) 0 1.4px,transparent 2.4px),
+  radial-gradient(circle at 42% 15%,rgba(255,255,255,.45) 0 1.4px,transparent 2.4px),
+  radial-gradient(circle at 98% 20%,rgba(255,255,255,.55) 0 2px,transparent 3px),
+  radial-gradient(circle at 1.2% 38%,rgba(255,255,255,.55) 0 2px,transparent 3px),
+  radial-gradient(circle at 98.6% 70%,rgba(255,255,255,.5) 0 2px,transparent 3px),
+  radial-gradient(circle at 1% 80%,rgba(255,255,255,.5) 0 1.6px,transparent 2.6px),
+  radial-gradient(circle at 6% 95%,rgba(255,255,255,.5) 0 2px,transparent 3px),
+  radial-gradient(circle at 93% 96%,rgba(255,255,255,.5) 0 1.6px,transparent 2.6px)}
+
+/* ---------- App 内部：1em 在 1024×768 的屏幕上是 16px，其余屏幕等比缩放 ---------- */
+.app-in{position:absolute;inset:0;font-size:min(1.5625cqw,2.0833cqh);font-family:var(--font-display);font-weight:700;line-height:1.2}
+.app-in button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;border:0;background:none}
+.app-in button:focus-visible{outline:.2em solid var(--a-accent);outline-offset:.15em}
+.app-in svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app-in .stk{background:var(--a-surf);border:1px solid var(--a-edge);box-shadow:var(--a-sh);transition:transform .16s}
+.app-in button:active{transform:scale(.93)}
+.scr{position:absolute;inset:0}
+
+/* 首页和画册 */
+.home,.album{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:2.4em 2.75em 0;gap:1.4em}
+.album{grid-template-rows:auto minmax(0,1fr)}
+.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:1.2em}
+.album .bar{align-items:center;justify-content:flex-start}
+.brand{font-size:.95em;color:var(--a-sub);letter-spacing:.14em;margin-bottom:.4em}
+.title{font-size:2.5em;line-height:1.15}
+.acts{display:flex;gap:.75em;align-items:center}
+.app-in .navbtn{height:4em;padding:0 1.5em 0 1.25em;display:flex;align-items:center;gap:.6em;border-radius:2em;white-space:nowrap}
+.navbtn svg{width:1.75em;height:1.75em}
+.navbtn span{font-size:1.15em}
+#toAlbum svg{color:var(--a-accent)}
+.app-in .round{width:4em;height:4em;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}
+.round svg{width:1.7em;height:1.7em}
+#lockBtn svg{color:var(--a-sub)}
+.cats{display:flex;justify-self:start;gap:.15em;padding:.25em;border-radius:1.3em;background:var(--a-track)}
+.app-in .cat{height:3.25em;padding:0 1.6em;border-radius:1.05em;color:var(--a-sub)}
+.cat span{font-size:1.1em}
+.app-in .cat[aria-pressed="true"]{background:var(--a-surf);color:var(--a-fg);box-shadow:0 .06em .2em rgba(0,0,0,.14)}
+[data-look="night"] .cats{background:none;padding:0;gap:.65em}
+[data-look="night"] .app-in .cat{border:1px solid rgba(255,255,255,.24);border-radius:1.7em;color:#d5d8f5}
+[data-look="night"] .app-in .cat[aria-pressed="true"]{background:var(--a-accent);border-color:var(--a-accent);color:var(--a-on-accent);box-shadow:none}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:1.25em;overflow-y:auto;align-content:start;margin:0 -2.75em;padding:.2em 2.75em 2.6em;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.app-in .pcard{display:flex;flex-direction:column;overflow:hidden;border-radius:1.6em;text-align:left}
+.pcard canvas,.pcard img,.pcard .new{width:100%;flex:none;aspect-ratio:4/3;display:block;background:#fff;object-fit:cover}
+.pcard .new{display:grid;place-items:center}
+.pcard .new i{width:4.4em;height:4.4em;border-radius:50%;background:var(--a-sel);color:var(--a-sel-fg);display:grid;place-items:center}
+.pcard .new svg{width:2em;height:2em;stroke-width:2.6}
+.pcard span{font-size:1.1em;padding:.5em 1.15em 1em}
+[data-look="night"] .app-in .pcard{background:none;border:0;border-radius:1.4em;overflow:visible}
+[data-look="night"] .pcard canvas,[data-look="night"] .pcard img,[data-look="night"] .pcard .new{border-radius:1.4em;box-shadow:0 .8em 2em rgba(0,0,0,.4)}
+[data-look="night"] .pcard .new{background:rgba(255,255,255,.06);border:2px dashed rgba(255,255,255,.4);box-shadow:none}
+[data-look="night"] .pcard span{padding:.65em .4em .1em}
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:1.8em;padding-top:8em}
+.empty p{font-size:1.6em;max-width:none;color:var(--a-sub)}
+
+/* 画画页：上面导航，右边颜色，下面工具 */
+.draw{display:grid;grid-template:"top top" 5em "stage pal" minmax(0,1fr) "dock pal" 7em / minmax(0,1fr) auto;column-gap:1.25em;padding:0 1.5em}
+.nav{grid-area:top;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.nav .name{font-size:1.15em;color:var(--a-sub)}
+.nav .acts{justify-self:end}
+.app-in .ok{background:var(--a-accent);color:var(--a-on-accent);border-color:transparent}
+.ok svg{stroke-width:3}
+.stage{grid-area:stage;container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
+.sheet{width:min(100cqw,133.33cqh);aspect-ratio:4/3;position:relative;background:#fff;border-radius:1.75em;box-shadow:var(--a-sheet-sh)}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+/* 夜间把白纸压暗一点点，只影响显示，不影响保存的颜色 */
+[data-look="night"] .sheet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(16,20,58,.06);pointer-events:none}
+#cLine{touch-action:none;cursor:crosshair}
+.tray{position:relative;z-index:1;background:var(--a-surf);border:1px solid var(--a-edge);box-shadow:var(--a-sh);border-radius:2.4em}
+.pal{grid-area:pal;align-self:center;padding:.5em;display:grid;grid-template-columns:repeat(2,5.25em)}
+.app-in .color{width:5.25em;height:5.25em;display:grid;place-items:center}
+.color i{width:3.9em;height:3.9em;border-radius:50%;background:var(--c);transition:transform .2s cubic-bezier(.3,1.6,.6,1)}
+.color[data-c="#ffffff"] i{box-shadow:inset 0 0 0 1.5px #c7c7cc}
+[data-look="night"] .color[data-c="#1c1c1e"] i{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.app-in .color[aria-pressed="true"] i{transform:scale(1.06);box-shadow:0 0 0 .22em var(--a-ring-gap),0 0 0 .44em var(--a-ring)}
+.dock{grid-area:dock;place-self:center;padding:.375em;display:flex;align-items:center;gap:.25em}
+.app-in .tool{width:5.25em;height:4.9em;border-radius:2em;display:grid;place-items:center}
+.tool svg{width:2.3em;height:2.3em}
+.app-in .tool[aria-pressed="true"]{background:var(--a-sel);color:var(--a-sel-fg)}
+.dock .sep{width:1px;height:2.4em;margin:0 .5em;background:var(--a-sub);opacity:.35}
+.app-in .size{width:3.9em;height:4.9em;border-radius:1.9em;display:grid;place-items:center}
+.size i{border-radius:50%;background:currentColor;display:block}
+.app-in .size[aria-pressed="true"]{background:var(--a-sel);color:var(--a-sel-fg)}
+
+/* 浮层 */
+.over{position:absolute;inset:0;background:var(--a-veil);display:grid;place-items:center;z-index:5;animation:veil .25s}
+.panel{background:var(--a-panel);border:1px solid var(--a-edge);border-radius:2.4em;box-shadow:0 1.6em 4em rgba(0,0,0,.28);padding:2em 2.4em;display:flex;flex-direction:column;gap:1.4em;align-items:center;max-width:88%;animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes veil{from{opacity:0}}
+@keyframes pop{from{transform:scale(.9)}}
+.panel h3{font-size:2.1em;line-height:1.2}
+.panel p{font-size:1.2em;max-width:none;text-align:center;color:var(--a-sub);font-weight:500;font-family:var(--font-body)}
+#doneImg{width:31em;aspect-ratio:4/3;border-radius:1.4em;transform:rotate(-1.5deg);background:#fff;box-shadow:0 .2em .5em rgba(0,0,0,.08),0 1em 2.6em rgba(0,0,0,.18)}
+.rowbtns{display:flex;gap:1em}
+.app-in .bigbtn{height:4.5em;padding:0 1.9em;border-radius:2.25em;display:flex;align-items:center;gap:.6em;background:var(--a-track);border-color:transparent;box-shadow:none;white-space:nowrap}
+.bigbtn svg{width:1.8em;height:1.8em}
+.bigbtn span{font-size:1.3em}
+.app-in .bigbtn.go{background:var(--a-accent);color:var(--a-on-accent)}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.rows{display:flex;flex-direction:column;width:40em;max-width:100%}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:2em;padding:.7em 0;border-bottom:1px solid color-mix(in srgb,var(--a-sub) 28%,transparent)}
+.prow:last-child{border-bottom:0}
+.prow > span{font-size:1.15em}
+.seg{display:flex;gap:.15em;padding:.22em;border-radius:1.15em;background:var(--a-track)}
+.seg button{border-radius:.95em;color:var(--a-sub);height:2.75em;padding:0 1.1em!important;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--a-panel);color:var(--a-fg);box-shadow:0 .06em .2em rgba(0,0,0,.16)}
+[data-look="night"] .app-in .seg button[aria-pressed="true"]{background:var(--a-accent);color:var(--a-on-accent)}
+.app-in #wipeYes{color:#c9241b}
+[data-look="night"] .app-in #wipeYes{color:#ff9d96}
+@property --p{syntax:"<percentage>";inherits:false;initial-value:0%}
+.hold::after{content:"";position:absolute;inset:-.45em;border-radius:50%;--p:0%;background:conic-gradient(var(--a-accent) var(--p),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - .28em),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - .28em),#000 0);pointer-events:none;opacity:0}
+.hold.holding::after{opacity:1;--p:100%;transition:--p 2s linear}
+.rotate{display:none;position:absolute;inset:0;z-index:9;background:var(--a-bg);place-items:center;text-align:center;font-size:7cqw;padding:1em}
+@container (max-aspect-ratio: 1/1){ .rotate{display:grid} }
+@media (prefers-reduced-motion: reduce){ .app,.app-in .stk,.color i{transition:none} .over,.panel{animation:none} }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>小<span>画</span>家</h1>
+    <p class="lede">给四岁孩子做的涂色画画 App。先看了市面上的同类产品，再做出这个可以直接玩的原型。所有画纸都能画，界面里没有锁，也没有价格。</p>
+  </header>
+
+  <section class="doc" id="prototype">
+    <div class="sec-head">
+      <h2>先玩原型</h2>
+      <p>下面这台“iPad”是真的能用的：选一张画纸，点一下填色，或者换画笔自由画。作品会自动存进“我的画册”。外观有白天和夜间两套，默认按时间自动切换，晚上 7 点到早上 7 点是夜间。</p>
+    </div>
+    <div class="playbar">
+      <button class="btn" id="btnFull" type="button">全屏试玩</button>
+      <div class="looks" id="looks" role="group" aria-label="原型外观"><button type="button" data-v="0">自动</button><button type="button" data-v="1">白天</button><button type="button" data-v="2">夜间</button></div>
+      <span class="hint">在 iPad 上打开这个页面，点“全屏试玩”，把 iPad 横过来交给孩子。退出全屏：长按右上角的小锁 2 秒，进家长区。</span>
+    </div>
+
+    <div class="shell" id="shell">
+      <div class="app" id="app" data-look="day">
+        <div class="app-in" id="appIn">
+
+          <!-- 首页：图库 -->
+          <section class="scr home" data-scr="home">
+            <div class="bar">
+              <div>
+                <div class="brand">小画家</div>
+                <div class="title" id="greet">今天想画什么？</div>
+              </div>
+              <div class="acts">
+                <button class="stk navbtn" id="toAlbum" type="button">
+                  <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M4 16l4-4 3.5 3.5 3-3 5.5 5"/></svg>
+                  <span>我的画册</span>
+                </button>
+                <button class="stk round hold" id="lockBtn" type="button" aria-label="家长区，长按两秒进入">
+                  <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="cats" id="cats"></div>
+            <div class="cards" id="cards"></div>
+          </section>
+
+          <!-- 画画页 -->
+          <section class="scr draw" data-scr="draw" hidden>
+            <div class="nav">
+              <button class="stk round" id="backBtn" type="button" aria-label="回首页">
+                <svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M15 5l-7 7 7 7"/></svg>
+              </button>
+              <div class="name" id="pageName"></div>
+              <div class="acts">
+                <button class="stk round" id="undoBtn" type="button" aria-label="撤销一步">
+                  <svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11"/></svg>
+                </button>
+                <button class="stk navbtn ok" id="doneBtn" type="button">
+                  <svg viewBox="0 0 24 24"><path d="M4.5 12.5 10 18 19.5 7"/></svg>
+                  <span>画好了</span>
+                </button>
+              </div>
+            </div>
+            <div class="stage">
+              <div class="sheet">
+                <canvas id="cFill"></canvas>
+                <canvas id="cBrush"></canvas>
+                <canvas id="cLine"></canvas>
+              </div>
+            </div>
+            <div class="tray pal" id="colors"></div>
+            <div class="tray dock">
+              <button class="tool" data-tool="fill" type="button" aria-label="填色"><svg viewBox="0 0 24 24"><path d="M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z" fill="var(--cur)"/></svg></button>
+              <button class="tool" data-tool="pen" type="button" aria-label="画笔"><svg viewBox="0 0 24 24"><path d="M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8ZM14.5 6.1l3.4 3.4"/><path d="M5 19l1.2-4.6 3.4 3.4Z" fill="var(--cur)"/></svg></button>
+              <button class="tool" data-tool="crayon" type="button" aria-label="蜡笔"><svg viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M8.5 2.5h7v13L12 21.5l-3.5-6Z" fill="var(--cur)"/><path d="M8.5 7h7M8.5 10.5h7"/></g></svg></button>
+              <button class="tool" data-tool="rainbow" type="button" aria-label="彩虹笔"><svg viewBox="0 0 24 24" style="stroke-width:2.8"><path d="M3 18a9 9 0 0 1 18 0" stroke="#ff3b30"/><path d="M6.6 18a5.4 5.4 0 0 1 10.8 0" stroke="#ff9f0a"/><path d="M10.1 18a1.9 1.9 0 0 1 3.8 0" stroke="#34c759"/></svg></button>
+              <button class="tool" data-tool="star" type="button" aria-label="星星印章"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z" fill="var(--cur)"/></svg></button>
+              <button class="tool" data-tool="eraser" type="button" aria-label="橡皮"><svg viewBox="0 0 24 24"><path d="M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16"/></svg></button>
+              <div class="sep"></div>
+              <button class="size" data-size="12" type="button" aria-label="细"><i style="width:.65em;height:.65em"></i></button>
+              <button class="size" data-size="26" type="button" aria-label="中"><i style="width:1.2em;height:1.2em"></i></button>
+              <button class="size" data-size="46" type="button" aria-label="粗"><i style="width:1.9em;height:1.9em"></i></button>
+            </div>
+          </section>
+
+          <!-- 我的画册 -->
+          <section class="scr album" data-scr="album" hidden>
+            <div class="bar">
+              <button class="stk round" id="albumBack" type="button" aria-label="回首页">
+                <svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M15 5l-7 7 7 7"/></svg>
+              </button>
+              <div class="title">我的画册</div>
+            </div>
+            <div class="cards" id="albumCards"></div>
+          </section>
+
+          <!-- 完成庆祝 -->
+          <div class="over" id="doneOver" hidden>
+            <div class="panel">
+              <h3>画好啦！</h3>
+              <img id="doneImg" alt="刚画好的作品">
+              <div class="rowbtns">
+                <button class="stk bigbtn" id="keepBtn" type="button"><svg viewBox="0 0 24 24"><path d="M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8Z"/></svg><span>接着画</span></button>
+                <button class="stk bigbtn go" id="nextBtn" type="button"><svg viewBox="0 0 24 24" style="stroke-width:2.8"><path d="M12 5v14M5 12h14"/></svg><span>再画一张</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 家长区 -->
+          <div class="over" id="parentOver" hidden>
+            <div class="panel">
+              <h3>家长区</h3>
+              <div class="rows">
+                <div class="prow"><span>外观</span><div class="seg" data-set="look"><button type="button" data-v="0">自动</button><button type="button" data-v="1">白天</button><button type="button" data-v="2">夜间</button></div></div>
+                <div class="prow"><span>音效</span><div class="seg" data-set="sound"><button type="button" data-v="1">开</button><button type="button" data-v="0">关</button></div></div>
+                <div class="prow"><span>涂色不出线</span><div class="seg" data-set="stay"><button type="button" data-v="1">开</button><button type="button" data-v="0">关</button></div></div>
+                <div class="prow"><span>休息提醒</span><div class="seg" data-set="rest"><button type="button" data-v="0">关</button><button type="button" data-v="10">10 分钟</button><button type="button" data-v="20">20 分钟</button><button type="button" data-v="30">30 分钟</button></div></div>
+                <div class="prow"><span>画册</span><div class="seg" id="wipeSeg"><button type="button" id="wipeBtn">清空全部作品</button></div></div>
+              </div>
+              <div class="rowbtns">
+                <button class="stk bigbtn" id="exitFull" type="button" hidden><span>退出全屏</span></button>
+                <button class="stk bigbtn go" id="parentClose" type="button"><span>回去画画</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 休息提醒 -->
+          <div class="over" id="restOver" hidden>
+            <div class="panel">
+              <h3>让眼睛休息一下</h3>
+              <p>看看窗外，喝点水。家长长按下面的小锁 2 秒可以继续。</p>
+              <button class="stk round hold" id="restLock" type="button" aria-label="家长长按两秒继续">
+                <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <canvas id="confetti"></canvas>
+          <div class="rotate">把 iPad 横过来玩</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="research">
+    <div class="sec-head">
+      <h2>调研：市面上的儿童涂色 App</h2>
+      <p>App Store 里这类 App 有几百款，没法逐个看完。这里挑了四种玩法里有代表性的 9 款细看，另外对照了 KidloLand、Budge 等几款的定价。价格取自 2026 年 12 月的商店页面，会随地区和时间变化。</p>
+    </div>
+    <div class="grid2">
+      <div class="note"><div class="big">约 10%</div><b>免费能画的只是一小部分</b><p>Bimi Boo 有 176 页，免费 16 页。Tap &amp; Fill 有 120 页，免费 14 页。其余都带锁，孩子看得见、点不开。</p></div>
+      <div class="note"><div class="big">¥18 / 月</div><b>订阅是主流收费方式</b><p>宝宝魔力画笔连续包月 ¥18。儿童启蒙画画按周订阅 ¥6，一年约 ¥312。美区多在每月 $4.99 到 $8.99。</p></div>
+      <div class="note"><div class="big">$2.99</div><b>一次买断的很少</b><p>看过的这些里，只有 Tap &amp; Fill 用一次性付费解锁全部画页。小小画家有终身买断，但同时主推订阅。</p></div>
+      <div class="note"><div class="big">2 厘米</div><b>小手需要大按钮</b><p>Nielsen Norman Group 建议给幼儿的触控目标至少 2×2 厘米，约是成人的四倍。5 岁以下尽量用“点”，少用“拖放”。</p></div>
+    </div>
+
+    <h3>逐款对比</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>App</th><th>玩法</th><th>内容</th><th>收费</th><th>值得借鉴</th><th>问题</th></tr></thead>
+        <tbody>
+          <tr><td>宝宝魔力画笔<br><span class="hint">宝宝巴士</span></td><td>自由画 + 填色</td><td>蜡笔、油画笔、魔法笔；沙滩、草地等主题画纸</td><td><span class="pill sub">订阅</span> 连续包月 ¥18，主题包每个 ¥6</td><td>魔法笔；带场景的画纸</td><td>主题包上锁，孩子会反复点</td></tr>
+          <tr><td>Bimi Boo 儿童涂色书</td><td>点击填色</td><td>176 页、11 个主题；离线可用</td><td><span class="pill sub">订阅</span> 美区 $4.99/月、$29.99/年；16 页免费</td><td>点一下就上色，最适合低龄；不用联网</td><td>九成内容上锁；有用户反映买过后无法恢复</td></tr>
+          <tr><td>Crayola Create and Play</td><td>综合创作</td><td>像素画、发光画、描线、美术课、个人画廊、AR</td><td><span class="pill sub">订阅</span> 美区 $6.99/月；年费在不同页面显示为 $34.99 到 $79.99</td><td>个人画廊；玩法多样</td><td>几乎全靠订阅；有家长反映年费自动续了 $80</td></tr>
+          <tr><td>涂鸦填色<br><span class="hint">Kids Coloring Book AR</span></td><td>填色 + 自由画</td><td>400 多页；贴纸、花纹、渐变、互动宠物</td><td><span class="pill sub">订阅</span> 全部画笔、贴纸、花纹要订阅</td><td>贴纸和花纹笔</td><td>连工具都上锁</td></tr>
+          <tr><td>小小画家<br><span class="hint">Toddler Coloring 2+</span></td><td>填色</td><td>面向 2 到 5 岁；无广告</td><td><span class="pill sub">订阅</span> $6.99/月起，另有终身买断</td><td>没有广告；提供买断</td><td>仍要付费解锁</td></tr>
+          <tr><td>儿童启蒙画画</td><td>填色 + 涂鸦</td><td>带家长控制</td><td><span class="pill sub">订阅</span> 按周 ¥6</td><td>家长控制入口</td><td>按周扣费，长期用最贵</td></tr>
+          <tr><td>Coloring for Kids: Tap &amp; Fill</td><td>点击填色</td><td>120 页、14 个主题；工具全部免费</td><td><span class="pill once">买断</span> $2.99 解锁全部；14 页免费</td><td>工具不上锁；定价干净</td><td>免费页之外仍有锁</td></tr>
+          <tr><td>Quiver</td><td>AR 涂色</td><td>先打印纸质涂色页，涂完用摄像头看它变成 3D 动画</td><td><span class="pill other">需打印</span> 完整体验要用它的涂色纸</td><td>作品“活过来”的惊喜</td><td>离不开打印机和大人</td></tr>
+          <tr><td>Drawing Pad</td><td>自由画板</td><td>仿真的蜡笔、马克笔、颜料、贴纸</td><td><span class="pill other">未核实</span> 这次没查到当前价格</td><td>Common Sense Media 称它是平板上最好的画画 App 之一</td><td>偏自由画，没有填色线稿</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>家长在差评里说什么</h3>
+    <div class="grid2">
+      <div class="note"><b>画到一半撞上付费墙</b><p>孩子选好图、开始画，才弹出订阅页。有的 App 在取消订阅后仍然不停提示“去问爸爸妈妈”。</p></div>
+      <div class="note"><b>订阅按钮比功能按钮还显眼</b><p>有家长写道，订阅按钮又大又闪，比画画的按钮更抢眼。</p></div>
+      <div class="note"><b>自动续费</b><p>年费到期自动扣款，忘了取消，退款被拒。</p></div>
+      <div class="note"><b>广告和误触</b><p>一家评论分析网站统计自己的样本，广告约占儿童类 App 一星评价的 35%。孩子一点广告就跳出 App。</p></div>
+    </div>
+    <p class="hint">结论：玩法已经很成熟，可以直接借鉴。真正的问题都出在收费方式上，而自己做一个正好不需要收费。</p>
+  </section>
+
+  <section class="doc" id="decisions">
+    <div class="sec-head">
+      <h2>设计决定</h2>
+      <p>每一条都对应调研里看到的一个问题。</p>
+    </div>
+    <div class="vs">
+      <div class="h">竞品常见做法</div><div class="h us">小画家</div>
+      <div class="them">九成画页带锁</div><div class="us">全部画页直接能画，界面里没有锁和价格</div>
+      <div class="them">订阅入口、广告、外链</div><div class="us">一个都没有，孩子点不出 App</div>
+      <div class="them">工具藏在多层菜单里</div><div class="us">6 种工具和 14 种颜色一屏放完，不翻页、不弹窗</div>
+      <div class="them">按钮按成人尺寸做</div><div class="us">在 10 寸 iPad 上，工具和颜色按钮的可点范围约 1.5 到 1.7 厘米，比 2 厘米的建议值略小</div>
+      <div class="them">涂出线，孩子着急</div><div class="us">默认开“不出线”：从哪一块下笔，颜色就只留在那一块</div>
+      <div class="them">靠文字说明</div><div class="us">图标加颜色就能用，不识字也没关系</div>
+      <div class="them">误触设置或退出</div><div class="us">家长区要长按 2 秒才进；搭配 iPad 的“引导式访问”锁在 App 里</div>
+      <div class="them">作品容易丢</div><div class="us">每画一笔自动保存，回首页也不会丢</div>
+      <div class="them">没有停下来的时候</div><div class="us">家长可设 10、20、30 分钟休息提醒</div>
+      <div class="them">晚上用屏幕刺眼</div><div class="us">晚上 7 点到早上 7 点自动换成夜间外观，按钮位置不变</div>
+    </div>
+  </section>
+
+  <section class="doc" id="flow">
+    <div class="sec-head">
+      <h2>页面结构</h2>
+      <p>孩子能到的只有四个地方，任何一页回首页都只要点一下。</p>
+    </div>
+    <div class="flow">
+      <div class="step"><b>首页图库</b><span>按动物、车和船、大自然、好吃的分类。第一张永远是空白画纸。</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>画画</b><span>右边颜色，下面工具，中间是纸。撤销和“画好了”在右上角。</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>画好啦</b><span>撒彩纸，展示作品。可以接着画，也可以再画一张。</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>我的画册</b><span>所有作品都在这里，点开可以继续画。</span></div>
+    </div>
+    <p class="hint">家长区不在这条线上：长按首页右上角的小锁 2 秒进入，里面是外观、音效、不出线、休息提醒、清空画册。</p>
+  </section>
+
+  <section class="doc" id="roadmap">
+    <div class="sec-head">
+      <h2>功能和版本规划</h2>
+      <p>第一版的内容已经都在上面的原型里。</p>
+    </div>
+    <div class="plan">
+      <div class="note"><span class="tag">第一版 · 原型已实现</span><b>能画、能存、不会点错</b>
+        <ul><li>12 张线稿加 1 张空白画纸</li><li>点击填色，带晕开的动画和音效</li><li>画笔、蜡笔、彩虹笔、星星印章、橡皮，三档粗细</li><li>涂色不出线</li><li>撤销、自动保存、我的画册</li><li>完成庆祝、家长区、休息提醒</li><li>白天和夜间两套外观，自动切换</li></ul></div>
+      <div class="note"><span class="tag later">第二版</span><b>画纸永远不够用的问题</b>
+        <ul><li>导入线稿：家长拍一张纸上的简笔画，或从网上存一张涂色图，自动变成可填色的画纸</li><li>孩子说想画什么，用 AI 生成一张线稿</li><li>把家人、宠物的照片变成线稿</li><li>把作品存到相册、打印出来</li></ul></div>
+      <div class="note"><span class="tag later">以后再说</span><b>锦上添花</b>
+        <ul><li>支持 Apple Pencil 的轻重</li><li>点颜色时读出颜色名</li><li>更多画笔：喷枪、花纹笔、贴纸</li><li>涂完后画面动起来</li><li>按步骤学画简笔画</li></ul></div>
+    </div>
+  </section>
+
+  <section class="doc" id="build">
+    <div class="sec-head">
+      <h2>怎么变成孩子 iPad 上的 App</h2>
+      <p>只给自己孩子用，不上架，有三条路。推荐先走第一条。</p>
+    </div>
+    <div class="plan">
+      <div class="note"><span class="tag">推荐</span><b>网页 App，添加到主屏幕</b><p>把这个原型继续做成一个网页，放到任意静态托管上。在 iPad 的 Safari 里打开，选“分享”里的“添加到主屏幕”，它就有自己的图标，打开是全屏，加上离线缓存后没网也能用。不需要 Mac，不需要开发者账号，不花钱。原型现在用的技术就是这一套。</p></div>
+      <div class="note"><span class="tag later">想要更像原生</span><b>网页外面包一层壳</b><p>用 Capacitor 把同一套网页包成 iOS App，可以存相册、调用打印。需要一台 Mac 和 Xcode。用免费 Apple ID 签名的 App 7 天后要重装，付费开发者账号每年 $99。</p></div>
+      <div class="note"><span class="tag later">投入最大</span><b>原生开发</b><p>用 Swift 和 PencilKit 重写，Apple Pencil 的手感最好。同样需要 Mac 和开发者账号，适合确定要长期做下去的时候再考虑。</p></div>
+    </div>
+    <p class="hint">不管走哪条路，都建议打开 iPad 的“设置 → 辅助功能 → 引导式访问”。连按三下电源键就能把 iPad 锁在这一个 App 里，孩子退不出去。</p>
+  </section>
+
+  <section class="doc" id="sources">
+    <h3>资料来源</h3>
+    <ol class="src">
+      <li><a href="https://apps.apple.com/cn/app/1671132729">宝宝魔力画笔，App Store 中国区</a></li>
+      <li><a href="https://apps.apple.com/app/id6444398254">Bimi Boo Kids Coloring Games，App Store</a></li>
+      <li><a href="https://apps.apple.com/us/app/id1431955703">Crayola Create and Play，App Store</a>；<a href="https://justuseapp.com/en/app/1431955703/crayola-create-and-play/reviews">用户评价汇总</a></li>
+      <li><a href="https://apps.apple.com/app/id1541529218">Kids Coloring Book AR（涂鸦填色），App Store</a></li>
+      <li><a href="https://apps.apple.com/app/id6677028292">Toddler Coloring: Kids Game 2+（小小画家），App Store</a></li>
+      <li><a href="https://apps.apple.com/cn/app/id1488406677">儿童启蒙画画，App Store 中国区</a></li>
+      <li><a href="https://apps.apple.com/us/app/-/id6779222220">Coloring for Kids: Tap &amp; Fill，App Store</a></li>
+      <li><a href="https://apps.apple.com/us/app/id650645305">Quiver 3D Coloring App，App Store</a></li>
+      <li><a href="https://www.commonsensemedia.org/app-reviews/drawing-pad">Common Sense Media：Drawing Pad 评测</a></li>
+      <li><a href="https://www.nngroup.com/articles/children-ux-physical-development/">Nielsen Norman Group：儿童的身体发育与界面设计</a></li>
+      <li><a href="https://unstar.app/de/blog/kids-parenting-app-reviews-what-parents-complain-about-2026">Unstar：家长在儿童 App 评价里抱怨什么（2026）</a></li>
+      <li><a href="https://www.revenuecat.com/blog/growth/whats-the-best-way-to-monetize-kids-apps.md">RevenueCat：儿童 App 的收费方式</a></li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+const W=800,H=600,S=1.25,HS=2,INK='#1c1c1e';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const f1=n=>+n.toFixed(1);
+
+/* ---------- 路径小工具：所有线稿都由这些基本形状拼出来 ---------- */
+const C=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const E=(x,y,rx,ry,rot=0)=>{const a=rot*Math.PI/180,dx=f1(rx*Math.cos(a)),dy=f1(rx*Math.sin(a));
+  return `M${x-dx} ${y-dy}A${rx} ${ry} ${rot} 1 0 ${x+dx} ${y+dy}A${rx} ${ry} ${rot} 1 0 ${x-dx} ${y-dy}Z`};
+const R=(x,y,w,h,r=0)=>r?`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`:`M${x} ${y}h${w}v${h}h${-w}Z`;
+const P=(...p)=>'M'+p.map(q=>q[0]+' '+q[1]).join('L')+'Z';
+const star=(cx,cy,r1,r2=r1*.45,n=5,rot=-90)=>{const p=[];for(let i=0;i<n*2;i++){const r=i%2?r2:r1,a=(rot+i*180/n)*Math.PI/180;p.push([f1(cx+r*Math.cos(a)),f1(cy+r*Math.sin(a))])}return P(...p)};
+const cloud=(x,y,s=1)=>`M${x-60*s} ${y+25*s}A${30*s} ${30*s} 0 0 1 ${x-45*s} ${y-25*s}A${42*s} ${42*s} 0 0 1 ${x+30*s} ${y-35*s}A${36*s} ${36*s} 0 0 1 ${x+65*s} ${y+25*s}Z`;
+const rays=(x,y,r)=>{let d='';for(let k=0;k<8;k++){const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a);d+=`M${f1(x+c*(r+14))} ${f1(y+s*(r+14))}L${f1(x+c*(r+34))} ${f1(y+s*(r+34))}`}return d};
+const ground=y=>`M-20 ${y}Q400 ${y-40} 820 ${y}V620H-20Z`;
+const frost=(x0,x1,y,r,drop,n)=>{const w=(x1-x0)/n;let d=`M${x0} ${y+r}Q${x0} ${y} ${x0+r} ${y}H${x1-r}Q${x1} ${y} ${x1} ${y+r}V${y+drop}`;for(let i=0;i<n;i++)d+=`Q${f1(x1-w*(i+.5))} ${y+drop+32} ${f1(x1-w*(i+1))} ${y+drop}`;return d+'Z'};
+const half=(r,cy)=>`M${400-r} ${cy}A${r} ${r} 0 0 1 ${400+r} ${cy}Z`;
+const petals=(cx,cy,d,r)=>[0,60,120,180,240,300].map(a=>C(f1(cx+d*Math.cos(a*Math.PI/180)),f1(cy+d*Math.sin(a*Math.PI/180)),r));
+const candle=x=>[R(x-13,150,26,92,6),`M${x} 98Q${x+24} 134 ${x} 150Q${x-24} 134 ${x} 98Z`];
+const waves=()=>{let d='M-20 445H0';for(let i=0;i<8;i++)d+=`Q${i*100+50} ${i%2?472:418} ${(i+1)*100} 445`;return d+'H820V620H-20Z'};
+
+/* ---------- 画纸：regions 从后往前叠，lines 是不可填色的装饰线，ink 是实心小点 ---------- */
+const PAGES=[
+ {id:'blank',name:'空白画纸',cat:'all',regions:[],lines:[],ink:[]},
+ {id:'cat',name:'小猫',cat:'animal',
+  regions:[P([250,235],[262,95],[372,165]),P([550,235],[538,95],[428,165]),P([278,205],[284,135],[340,172]),P([522,205],[516,135],[460,172]),
+   E(400,330,190,165),E(330,300,28,36),E(470,300,28,36),C(285,385,28),C(515,385,28),E(400,362,22,15),
+   P([400,505],[325,465],[325,545]),P([400,505],[475,465],[475,545]),C(400,505,20)],
+  lines:['M400 377Q400 402 374 404M400 377Q400 402 426 404','M250 352L165 336M250 372L165 384M550 352L635 336M550 372L635 384'],
+  ink:[C(330,306,13),C(470,306,13)]},
+ {id:'bear',name:'小熊',cat:'animal',
+  regions:[C(265,175,62),C(535,175,62),C(265,175,34),C(535,175,34),C(400,325,195),E(400,395,85,62),C(262,385,26),C(538,385,26)],
+  lines:['M400 384V404M400 404Q385 424 368 411M400 404Q415 424 432 411'],
+  ink:[C(330,290,15),C(470,290,15),E(400,368,24,16)]},
+ {id:'fish',name:'小鱼',cat:'animal',
+  regions:[C(140,200,22),C(108,128,16),C(160,82,12),'M330 185Q400 75 470 190Z','M350 418Q400 505 450 416Z',P([570,300],[710,195],[685,300],[710,405]),
+   E(380,300,210,130),C(425,268,30),C(485,340,26),C(395,362,22),E(350,318,44,24,20),C(258,268,30),ground(575)],
+  lines:['M183 335Q210 350 232 330'],ink:[C(252,270,13)]},
+ {id:'butterfly',name:'蝴蝶',cat:'animal',
+  regions:[E(275,235,135,105,-25),E(525,235,135,105,25),E(305,405,95,80,25),E(495,405,95,80,-25),C(268,230,46),C(532,230,46),C(305,405,32),C(495,405,32),E(400,315,28,130),C(400,168,38)],
+  lines:['M386 136Q362 82 332 76M414 136Q438 82 468 76','M387 176Q400 189 413 176'],
+  ink:[C(332,76,8),C(468,76,8),C(388,160,5),C(412,160,5)]},
+ {id:'car',name:'小汽车',cat:'go',
+  regions:['M-20 520H820V620H-20Z',C(660,105,46),cloud(170,115,1),'M240 302Q265 165 380 165H485Q570 165 605 302Z','M288 290Q300 198 380 198H402V290Z','M428 198H482Q540 202 562 290H428Z',
+   R(110,300,580,155,55),E(672,360,14,24),E(128,360,12,20),C(255,455,68),C(545,455,68),C(255,455,28),C(545,455,28)],
+  lines:[rays(660,105,46),'M435 340H475'],ink:[]},
+ {id:'rocket',name:'火箭',cat:'go',
+  regions:[star(130,130,42),star(665,175,36),star(650,440,28),star(140,410,30),'M345 465Q400 620 455 465Z','M372 468Q400 560 428 468Z','M322 360L235 475L330 455Z','M478 360L565 475L470 455Z',
+   'M318 205Q400 10 482 205Z',R(320,180,160,290,24),R(320,390,160,34),C(400,280,44),C(400,280,27)],
+  lines:[],ink:[]},
+ {id:'boat',name:'小帆船',cat:'go',
+  regions:[C(660,105,46),cloud(165,120,1),R(392,110,16,275,4),P([382,150],[382,352],[215,352]),P([418,185],[418,352],[565,352]),P([408,114],[470,136],[408,158]),'M170 380H630L560 500H240Z',waves()],
+  lines:[rays(660,105,46),'M540 240q15 -16 30 0q15 -16 30 0M470 80q12 -13 24 0q12 -13 24 0'],ink:[]},
+ {id:'flower',name:'花朵',cat:'nature',
+  regions:[C(125,110,48),cloud(650,125,1),R(389,300,22,250,8),'M400 470Q320 400 270 440Q320 500 400 470Z','M400 420Q480 350 530 390Q480 450 400 420Z',ground(560),...petals(400,215,88,60),C(400,215,56)],
+  lines:[rays(125,110,48),'M382 226Q400 244 418 226'],ink:[C(385,205,6),C(415,205,6)]},
+ {id:'rainbow',name:'彩虹',cat:'nature',
+  regions:[C(665,100,46),half(270,480),half(225,480),half(180,480),half(135,480),half(90,480),'M-20 478Q400 452 820 478V620H-20Z',cloud(150,470,1.4),cloud(650,470,1.4)],
+  lines:[rays(665,100,46)],ink:[]},
+ {id:'tree',name:'苹果树',cat:'nature',
+  regions:[C(125,105,46),cloud(660,110,1),'M355 560L372 350H428L445 560Z',ground(555),C(295,285,95),C(505,285,95),C(400,215,135),C(345,205,22),C(455,185,22),C(405,280,22),C(285,300,20),C(515,300,20)],
+  lines:[rays(125,105,46)],ink:[]},
+ {id:'icecream',name:'冰淇淋',cat:'food',
+  regions:[star(150,160,36),star(655,210,30),star(620,470,24),P([300,300],[500,300],[400,575]),C(345,270,75),C(455,270,75),C(400,180,80),C(400,85,28)],
+  lines:['M331 380H469M352 440H448M374 500H426','M400 58Q410 28 440 24'],ink:[]},
+ {id:'cake',name:'生日蛋糕',cat:'food',
+  regions:[E(400,525,290,34),...candle(330),...candle(400),...candle(470),R(250,230,300,140,20),frost(250,550,230,20,45,6),R(180,360,440,165,20),frost(180,620,360,20,45,8),C(260,475,20),C(400,475,20),C(540,475,20)],
+  lines:[],ink:[]}
+];
+const CATS=[{id:'all',name:'全部'},{id:'animal',name:'动物'},{id:'go',name:'车和船'},{id:'nature',name:'大自然'},{id:'food',name:'好吃的'}];
+const PALETTE=[['红','#ff3b30'],['橙','#ff9f0a'],['黄','#ffd60a'],['草绿','#8fd14f'],['绿','#34c759'],['天蓝','#5ac8fa'],['蓝','#0a84ff'],['紫','#a259e6'],['粉','#ff8fa3'],['肤色','#ffd9b8'],['棕','#a2845e'],['灰','#8e8e93'],['黑','#1c1c1e'],['白','#ffffff']];
+const COLORS=PALETTE.map(p=>p[1]);
+PAGES.forEach(p=>{
+  p.paths=p.regions.map(d=>new Path2D(d));
+  p.excl=p.regions.map(d=>{const q=new Path2D();q.rect(0,0,W,H);q.addPath(new Path2D(d));return q});
+  p.linePath=new Path2D(p.lines.join(''));p.inkPath=new Path2D(p.ink.join(''));
+});
+const pageById=id=>PAGES.find(p=>p.id===id)||PAGES[0];
+
+/* 线稿层：逐块先擦掉下面的线再描边，被挡住的线就不会透出来 */
+function drawLines(ctx,p,k,lw=5){
+  ctx.save();ctx.setTransform(k,0,0,k,0,0);ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.lineWidth=lw;
+  p.paths.forEach(q=>{ctx.globalCompositeOperation='destination-out';ctx.fill(q);ctx.globalCompositeOperation='source-over';ctx.stroke(q)});
+  ctx.stroke(p.linePath);ctx.fill(p.inkPath);ctx.restore();
+}
+
+/* ---------- 存储：只是这台设备浏览器里的便利存档 ---------- */
+const store={
+  get(k,d){try{const v=localStorage.getItem('xhj.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('xhj.'+k,JSON.stringify(v));return true}catch(e){return false}}
+};
+let settings=Object.assign({sound:1,stay:1,rest:0,look:0},store.get('settings',{}));
+let arts=store.get('arts',[]);if(!Array.isArray(arts))arts=[];
+function persistArts(keepId){
+  arts.sort((a,b)=>b.t-a.t);
+  while(arts.length>24)arts.pop();
+  while(!store.set('arts',arts)&&arts.length>1){
+    let i=arts.length-1;if(arts[i].id===keepId)i--;if(i<0)break;arts.splice(i,1);
+  }
+}
+
+/* ---------- 声音 ---------- */
+let ac=null;
+function tone(f,d=.12,v=.16,slide){
+  if(!settings.sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,.18),i*120));
+
+/* ---------- 界面状态 ---------- */
+const shell=$('#shell'),appIn=$('#appIn');
+const cFill=$('#cFill'),cBrush=$('#cBrush'),cLine=$('#cLine');
+/* 填色和线稿用高清画布；笔迹要存进浏览器，用小一点的尺寸省空间 */
+[cFill,cLine].forEach(c=>{c.width=W*HS;c.height=H*HS});cBrush.width=W*S;cBrush.height=H*S;
+const fctx=cFill.getContext('2d'),bctx=cBrush.getContext('2d'),lctx=cLine.getContext('2d');
+const hctx=document.createElement('canvas').getContext('2d');
+let view='home',cat='all',art=null,page=PAGES[0],tool='fill',color=COLORS[0],size=26,undo=[],loadToken=0,loading=false,saveTimer=0,playMs=0;
+
+function show(v){view=v;$$('.scr',appIn).forEach(s=>s.hidden=s.dataset.scr!==v);if(v==='home')renderHome();if(v==='album')renderAlbum();if(v!=='draw')applyLook()}
+
+/* 外观：0 自动，1 白天，2 夜间。自动时晚上 7 点到早上 7 点用夜间；画到一半不换，回到首页再换 */
+const app=$('#app');
+function applyLook(){
+  const h=new Date().getHours(),night=settings.look?settings.look===2:(h>=19||h<7);
+  app.dataset.look=night?'night':'day';
+  $('#greet').textContent=night?'晚上想画什么？':'今天想画什么？';
+  $$('#looks button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===settings.look));
+}
+$('#looks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.look=+b.dataset.v;store.set('settings',settings);applyLook();syncParent()});
+setInterval(()=>{if(view!=='draw')applyLook()},60000);
+
+/* 首页 */
+function renderCats(){
+  $('#cats').innerHTML=CATS.map(c=>`<button class="cat" type="button" data-cat="${c.id}" aria-pressed="${c.id===cat}"><span>${c.name}</span></button>`).join('');
+}
+function renderHome(){
+  renderCats();
+  const list=PAGES.filter(p=>cat==='all'||p.cat===cat||p.id==='blank');
+  const box=$('#cards');
+  box.innerHTML=list.map(p=>`<button class="stk pcard" type="button" data-page="${p.id}" aria-label="${p.name}">${p.id==='blank'?'<div class="new"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></div>':'<canvas width="640" height="480"></canvas>'}<span>${p.name}</span></button>`).join('');
+  $$('canvas',box).forEach(c=>drawLines(c.getContext('2d'),pageById(c.parentNode.dataset.page),.8,8));
+  box.scrollTop=0;
+}
+function renderAlbum(){
+  const box=$('#albumCards');
+  if(!arts.length){box.innerHTML='<div class="empty"><p>画册还是空的，先去画一张吧</p><button class="stk bigbtn go" type="button" id="emptyGo"><span>去画画</span></button></div>';return}
+  box.innerHTML=arts.map(a=>`<button class="stk pcard" type="button" data-art="${a.id}" aria-label="继续画${pageById(a.page).name}"><img src="${a.thumb}" alt=""><span>${pageById(a.page).name}</span></button>`).join('');
+}
+
+/* 画画页 */
+function renderFills(anim){
+  fctx.setTransform(HS,0,0,HS,0,0);fctx.clearRect(0,0,W,H);
+  const paint=(key,fn)=>{
+    const now=art.fills[key]||'#ffffff';
+    if(anim&&anim.key===key){fctx.fillStyle=anim.prev||'#ffffff';fn();fctx.save();fctx.beginPath();fctx.arc(anim.x,anim.y,anim.r,0,7);fctx.clip();fctx.fillStyle=now;fn();fctx.restore()}
+    else{fctx.fillStyle=now;fn()}
+  };
+  paint('bg',()=>fctx.fillRect(0,0,W,H));
+  page.paths.forEach((q,i)=>paint(i,()=>fctx.fill(q)));
+}
+let raf=0;
+function animateFill(key,prev,x,y){
+  cancelAnimationFrame(raf);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){renderFills();return}
+  const t0=performance.now(),max=key==='bg'?1000:520;
+  const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/300)),e=Math.max(0,1-Math.pow(1-k,2));renderFills({key,prev,x,y,r:e*max});if(k<1)raf=requestAnimationFrame(step);else renderFills()};
+  raf=requestAnimationFrame(step);
+}
+function hit(x,y){for(let i=page.paths.length-1;i>=0;i--)if(hctx.isPointInPath(page.paths[i],x,y))return i;return -1}
+function openArt(a){
+  art=a;page=pageById(a.page);undo=[];const token=++loadToken;
+  cancelAnimationFrame(raf);
+  bctx.setTransform(1,0,0,1,0,0);bctx.clearRect(0,0,cBrush.width,cBrush.height);
+  lctx.setTransform(1,0,0,1,0,0);lctx.clearRect(0,0,cLine.width,cLine.height);
+  renderFills();drawLines(lctx,page,HS);$('#pageName').textContent=page.name;
+  loading=false;
+  if(a.brush){loading=true;const im=new Image();
+    im.onload=()=>{if(token===loadToken){bctx.setTransform(1,0,0,1,0,0);bctx.drawImage(im,0,0,cBrush.width,cBrush.height);loading=false}};
+    im.onerror=()=>{if(token===loadToken)loading=false};im.src=a.brush}
+  show('draw');
+}
+function newArt(pid){openArt({id:'a'+Date.now().toString(36),page:pid,fills:{},brush:null,hasBrush:false,thumb:'',t:Date.now()})}
+function compose(w){
+  const c=document.createElement('canvas');c.width=w;c.height=w*.75;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);[cFill,cBrush,cLine].forEach(l=>x.drawImage(l,0,0,c.width,c.height));
+  return c.toDataURL('image/jpeg',.82);
+}
+function saveNow(){
+  clearTimeout(saveTimer);saveTimer=0;
+  if(loading||!art||!(Object.keys(art.fills).length||art.hasBrush))return;
+  cancelAnimationFrame(raf);renderFills();
+  try{art.brush=art.hasBrush?cBrush.toDataURL('image/png'):null;art.thumb=compose(440)}catch(e){return}
+  art.t=Date.now();
+  const i=arts.findIndex(a=>a.id===art.id);if(i>=0)arts[i]=art;else arts.push(art);
+  persistArts(art.id);
+}
+const touch=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,900)};
+function pushUndo(u){undo.push(u);if(undo.length>12)undo.shift()}
+function snap(){const c=document.createElement('canvas');c.width=cBrush.width;c.height=cBrush.height;c.getContext('2d').drawImage(cBrush,0,0);return c}
+function doUndo(){
+  if(stroke)return;const u=undo.pop();if(!u){tone(180,.1,.1);return}
+  cancelAnimationFrame(raf);
+  if(u.k==='fill'){if(u.prev)art.fills[u.key]=u.prev;else delete art.fills[u.key];renderFills()}
+  else{bctx.setTransform(1,0,0,1,0,0);bctx.globalCompositeOperation='source-over';bctx.clearRect(0,0,cBrush.width,cBrush.height);bctx.drawImage(u.snap,0,0)}
+  tone(440,.1,.12,300);touch();
+}
+function setFill(key,c,x,y){
+  const prev=art.fills[key];if((prev||'#ffffff')===c){tone(300,.06,.08);return}
+  pushUndo({k:'fill',key,prev});
+  if(c==='#ffffff'&&key!=='bg')delete art.fills[key];else art.fills[key]=c;
+  animateFill(key,prev,x,y);tone(520,.16,.16,900);touch();
+}
+
+/* 画笔 */
+let stroke=null;
+const pos=e=>{const r=cLine.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+function crayon(x0,y0,x1,y1){
+  const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/(size/5)));bctx.fillStyle=color;
+  for(let k=0;k<=n;k++){const t=k/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;
+    for(let m=0;m<size*.9;m++){const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*size/2;bctx.globalAlpha=.35+Math.random()*.45;bctx.fillRect(x+Math.cos(a)*rr,y+Math.sin(a)*rr,2.4,2.4)}}
+  bctx.globalAlpha=1;
+}
+function stamp(x,y){
+  const r=size*(.8+Math.random()*.5);const q=new Path2D(star(x,y,r,r*.45,5,Math.random()*72-90));
+  bctx.fillStyle=color;bctx.fill(q);bctx.lineWidth=2.5;bctx.strokeStyle=INK;bctx.lineJoin='round';bctx.stroke(q);
+}
+function seg(x0,y0,x1,y1){
+  const d=Math.hypot(x1-x0,y1-y0);stroke.dist+=d;
+  if(tool==='crayon'){crayon(x0,y0,x1,y1);return}
+  if(tool==='star'){stroke.acc+=d;if(stroke.acc>size*2.2){stroke.acc=0;stamp(x1,y1)}return}
+  bctx.lineCap=bctx.lineJoin='round';
+  if(tool==='eraser'){bctx.lineWidth=size*1.5;bctx.strokeStyle='#000'}
+  else{bctx.lineWidth=size;bctx.strokeStyle=tool==='rainbow'?`hsl(${(stroke.hue+stroke.dist*.9)%360} 92% 56%)`:color}
+  bctx.beginPath();bctx.moveTo(x0,y0);bctx.lineTo(x1,y1);bctx.stroke();
+}
+cLine.addEventListener('pointerdown',e=>{
+  if(stroke||!art||loading)return;e.preventDefault();
+  const [x,y]=pos(e);const i=hit(x,y),key=i<0?'bg':i;
+  if(tool==='fill'){setFill(key,color,x,y);return}
+  try{cLine.setPointerCapture(e.pointerId)}catch(_){}
+  stroke={id:e.pointerId,x,y,x0:x,y0:y,dist:0,acc:0,hue:Math.random()*360,key};
+  pushUndo({k:'brush',snap:snap()});
+  bctx.save();bctx.setTransform(S,0,0,S,0,0);
+  if(tool==='eraser')bctx.globalCompositeOperation='destination-out';
+  else if(settings.stay&&page.paths.length){
+    if(i>=0)bctx.clip(page.paths[i]);
+    for(let j=i+1;j<page.paths.length;j++)bctx.clip(page.excl[j],'evenodd');
+  }
+  if(tool==='star')stamp(x,y);else seg(x,y,x+.01,y+.01);
+  tone(tool==='eraser'?260:620,.05,.07);
+});
+cLine.addEventListener('pointermove',e=>{
+  if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  (evs.length?evs:[e]).forEach(ev=>{const [x,y]=pos(ev);seg(stroke.x,stroke.y,x,y);stroke.x=x;stroke.y=y});
+});
+function endStroke(e){
+  if(!stroke||e.pointerId!==stroke.id)return;
+  bctx.restore();const s=stroke;stroke=null;
+  if(tool==='eraser'&&s.dist<8&&art.fills[s.key]){const prev=art.fills[s.key];pushUndo({k:'fill',key:s.key,prev});delete art.fills[s.key];renderFills()}
+  art.hasBrush=true;touch();
+}
+cLine.addEventListener('pointerup',endStroke);cLine.addEventListener('pointercancel',endStroke);
+cLine.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* 工具栏和颜色 */
+function syncTools(){
+  appIn.style.setProperty('--cur',color);
+  $$('.tool',appIn).forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool));
+  $$('.size',appIn).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===size));
+  $$('.color',appIn).forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===color));
+}
+$('#colors').innerHTML=PALETTE.map(([n,c])=>`<button class="color" type="button" data-c="${c}" aria-label="${n}" style="--c:${c}"><i></i></button>`).join('');
+/* 工具、颜色、粗细、撤销：手指一按下就生效。孩子点按时手指常会滑动，等 click 会漏掉 */
+function press(b){
+  if(stroke)return;
+  if(b.dataset.tool){tool=b.dataset.tool;syncTools();tone(700,.06,.1)}
+  else if(b.dataset.size){size=+b.dataset.size;syncTools();tone(500+size*6,.06,.1)}
+  else if(b.dataset.c){color=b.dataset.c;if(tool==='eraser')tool='fill';syncTools();tone(400+COLORS.indexOf(color)*45,.09,.12)}
+  else if(b.id==='undoBtn')doUndo();
+}
+$$('.tool,.size,.color,#undoBtn',appIn).forEach(b=>{
+  b.addEventListener('pointerdown',e=>{if(e.button===0)press(b)});
+  b.addEventListener('click',e=>{if(e.detail===0)press(b)}); /* 键盘操作 */
+});
+appIn.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cat){cat=b.dataset.cat;renderHome();tone(600,.06,.1)}
+  else if(b.dataset.page){tone(660,.1,.14,990);newArt(b.dataset.page)}
+  else if(b.dataset.art){const a=arts.find(x=>x.id===b.dataset.art);if(a){tone(660,.1,.14,990);openArt(JSON.parse(JSON.stringify(a)))}}
+  else if(b.id==='emptyGo'||b.id==='albumBack'){show('home')}
+});
+$('#toAlbum').onclick=()=>{tone(600,.06,.1);show('album')};
+$('#backBtn').onclick=()=>{saveNow();tone(500,.08,.1);show('home')};
+
+/* 完成庆祝 */
+const conf=$('#confetti');let confRaf=0;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=appIn.getBoundingClientRect();conf.width=r.width;conf.height=r.height;const x=conf.getContext('2d');
+  const ps=Array.from({length:90},()=>({x:Math.random()*r.width,y:-20-Math.random()*r.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*10,a:Math.random()*6,c:COLORS[Math.floor(Math.random()*9)]}));
+  const t0=performance.now();cancelAnimationFrame(confRaf);
+  const step=t=>{x.clearRect(0,0,conf.width,conf.height);if(t-t0>2600)return;
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.a+=.12;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);x.restore()});
+    confRaf=requestAnimationFrame(step)};
+  confRaf=requestAnimationFrame(step);
+}
+$('#doneBtn').onclick=()=>{
+  saveNow();cancelAnimationFrame(raf);renderFills();
+  $('#doneImg').src=compose(1000);$('#doneOver').hidden=false;fanfare();confetti();
+};
+$('#keepBtn').onclick=()=>{$('#doneOver').hidden=true};
+$('#nextBtn').onclick=()=>{$('#doneOver').hidden=true;show('home')};
+
+/* 家长区：长按 2 秒 */
+function hold(el,cb){
+  let t=0;const stop=()=>{clearTimeout(t);t=0;el.classList.remove('holding')};
+  el.addEventListener('pointerdown',()=>{stop();el.classList.add('holding');t=setTimeout(()=>{stop();cb()},2000)});
+  ['pointerup','pointerleave','pointercancel'].forEach(n=>el.addEventListener(n,stop));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function syncParent(){
+  $$('.seg[data-set]',appIn).forEach(s=>$$('button',s).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===+settings[s.dataset.set])));
+  $('#exitFull').hidden=!shell.classList.contains('full');
+  $('#wipeSeg').innerHTML='<button type="button" id="wipeBtn">清空全部作品</button>';
+}
+hold($('#lockBtn'),()=>{syncParent();$('#parentOver').hidden=false});
+hold($('#restLock'),()=>{playMs=0;$('#restOver').hidden=true});
+$('#parentOver').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const seg=b.closest('.seg[data-set]');
+  if(seg){settings[seg.dataset.set]=+b.dataset.v;store.set('settings',settings);if(seg.dataset.set==='rest')playMs=0;if(seg.dataset.set==='look')applyLook();syncParent();tone(600,.06,.1)}
+  else if(b.id==='wipeBtn'){$('#wipeSeg').innerHTML='<button type="button" id="wipeYes">确定清空</button><button type="button" id="wipeNo">不清了</button>'}
+  else if(b.id==='wipeYes'){arts=[];store.set('arts',arts);syncParent();if(view==='album')renderAlbum()}
+  else if(b.id==='wipeNo'){syncParent()}
+  else if(b.id==='parentClose'){$('#parentOver').hidden=true}
+  else if(b.id==='exitFull'){$('#parentOver').hidden=true;setFull(false)}
+});
+setInterval(()=>{
+  if(view!=='draw'||document.hidden||!settings.rest||!$('#restOver').hidden)return;
+  playMs+=5000;if(playMs>=settings.rest*60000){saveNow();$('#restOver').hidden=false}
+},5000);
+
+/* 全屏试玩：用 #play 记住，链接可以直接发到 iPad 上 */
+function applyFull(on){shell.classList.toggle('full',on);document.documentElement.classList.toggle('playing',on)}
+function setFull(on){applyFull(on);try{if(on)location.hash='play';else if(location.hash==='#play')location.hash='prototype'}catch(e){}}
+$('#btnFull').onclick=()=>setFull(true);
+addEventListener('hashchange',()=>applyFull(location.hash==='#play'));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('full'))setFull(false)});
+addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();else if(view!=='draw')applyLook()});
+
+/* 启动；页面被更新时把正在画的那张带过去 */
+function start(d){
+  syncTools();applyLook();applyFull(location.hash==='#play'||!!(d&&d.full));
+  if(d&&d.art){const a=arts.find(x=>x.id===d.art);if(a){openArt(JSON.parse(JSON.stringify(a)));return}}
+  show('home');
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>{saveNow();return {full:shell.classList.contains('full'),art:view==='draw'&&art?art.id:null}});
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+})();
+</script>
+</body>
+</html>

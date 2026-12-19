@@ -1,0 +1,250 @@
+import SwiftUI
+
+struct Panel<Content: View>: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.unit) private var u
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 38 * u, style: .continuous)
+        VStack(spacing: 22 * u) {
+            Text(title).font(.round(34 * u))
+            content()
+        }
+        .padding(.horizontal, 38 * u)
+        .padding(.vertical, 32 * u)
+        .background(
+            shape.fill(theme.panel)
+                .overlay(shape.strokeBorder(theme.edge, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.28), radius: 32 * u, y: 20 * u))
+    }
+}
+
+struct PillButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.unit) private var u
+    let title: String
+    var icon: String?
+    var isMain = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10 * u) {
+                if let icon { Icon(name: icon, size: 29 * u) }
+                Text(title).font(.round(21 * u))
+            }
+            .foregroundColor(isMain ? theme.onAccent : theme.text)
+            .padding(.horizontal, 30 * u)
+            .frame(height: 72 * u)
+            .background(Capsule().fill(isMain ? theme.accent : theme.track))
+        }
+        .buttonStyle(SquishStyle())
+    }
+}
+
+struct DoneView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.unit) private var u
+
+    var body: some View {
+        Panel(title: "画好啦！") {
+            if let image = model.finished {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: 496 * u, height: 372 * u)
+                    .clipShape(RoundedRectangle(cornerRadius: 22 * u, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
+                    .rotationEffect(.degrees(-1.5))
+                    .accessibilityLabel("刚画好的作品")
+            }
+            HStack(spacing: 16 * u) {
+                PillButton(title: "接着画", icon: "pen") { model.overlay = nil }
+                PillButton(title: "再画一张", icon: "plus", isMain: true) {
+                    model.overlay = nil
+                    model.go(.home)
+                }
+            }
+        }
+    }
+}
+
+struct RestView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.theme) private var theme
+    @Environment(\.unit) private var u
+
+    var body: some View {
+        Panel(title: "让眼睛休息一下") {
+            Text("看看窗外，喝点水。家长按住下面的小锁 2 秒可以继续。")
+                .font(.system(size: 19 * u))
+                .foregroundColor(theme.secondary)
+            HoldButton(name: "家长按住两秒继续", action: { model.endRest() }) {
+                Icon(name: "lock", size: 27 * u)
+                    .frame(width: 64 * u, height: 64 * u)
+                    .background(Circle().fill(theme.track))
+            }
+        }
+    }
+}
+
+struct ParentView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.theme) private var theme
+    @Environment(\.unit) private var u
+    @State private var confirmClear = false
+
+    var body: some View {
+        Panel(title: "家长区") {
+            VStack(spacing: 0) {
+                row("外观") { Segments(options: LookSetting.allCases.map { Choice($0, $0.name) }, value: $model.look) }
+                line
+                row("音效") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.soundOn) }
+                line
+                row("涂色不出线") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.stayInside) }
+                line
+                row("休息提醒") {
+                    Segments(options: [Choice(0, "关"), Choice(10, "10 分钟"), Choice(20, "20 分钟"), Choice(30, "30 分钟")],
+                             value: $model.restMinutes)
+                }
+                line
+                row("画册") { clearControl }
+            }
+            .frame(width: 640 * u)
+            PillButton(title: "回去画画", isMain: true) { model.overlay = nil }
+        }
+    }
+
+    @ViewBuilder private var clearControl: some View {
+        if confirmClear {
+            HStack(spacing: 8 * u) {
+                small("确定清空", color: .hex(theme.isNight ? "#ff9d96" : "#c9241b")) {
+                    model.clearAlbum()
+                    confirmClear = false
+                }
+                small("不清了", color: theme.text) { confirmClear = false }
+            }
+        } else {
+            small("清空全部作品", color: theme.secondary) { confirmClear = true }
+        }
+    }
+
+    private var line: some View {
+        Rectangle().fill(theme.secondary.opacity(0.28)).frame(height: 1)
+    }
+
+    private func row<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
+        HStack {
+            Text(title).font(.round(18.5 * u))
+            Spacer()
+            control()
+        }
+        .frame(height: 74 * u)
+    }
+
+    private func small(_ title: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.round(16 * u))
+                .foregroundColor(color)
+                .padding(.horizontal, 20 * u)
+                .frame(height: 50 * u)
+                .background(RoundedRectangle(cornerRadius: 18 * u, style: .continuous).fill(theme.track))
+        }
+        .buttonStyle(SquishStyle())
+    }
+}
+
+struct Choice<Value: Hashable>: Identifiable {
+    let value: Value
+    let title: String
+    var id: Value { value }
+
+    init(_ value: Value, _ title: String) {
+        self.value = value
+        self.title = title
+    }
+}
+
+private struct Segments<Value: Hashable>: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.unit) private var u
+    let options: [Choice<Value>]
+    @Binding var value: Value
+
+    var body: some View {
+        HStack(spacing: 2 * u) {
+            ForEach(options) { option in
+                let on = option.value == value
+                Button {
+                    value = option.value
+                } label: {
+                    Text(option.title)
+                        .font(.round(16 * u))
+                        .foregroundColor(textColor(on))
+                        .padding(.horizontal, 18 * u)
+                        .frame(height: 44 * u)
+                        .background(
+                            RoundedRectangle(cornerRadius: 15 * u, style: .continuous)
+                                .fill(chipColor(on))
+                                .shadow(color: Color.black.opacity(on ? 0.14 : 0), radius: 2 * u, y: 1 * u))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(4 * u)
+        .background(RoundedRectangle(cornerRadius: 18 * u, style: .continuous).fill(theme.track))
+    }
+
+    private func textColor(_ on: Bool) -> Color {
+        guard on else { return theme.secondary }
+        return theme.isNight ? theme.onAccent : theme.text
+    }
+
+    private func chipColor(_ on: Bool) -> Color {
+        guard on else { return .clear }
+        return theme.isNight ? theme.accent : theme.panel
+    }
+}
+
+/// 画好后撒的彩纸，约 2.6 秒。系统开了“减弱动态效果”就不撒。
+struct Confetti: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var start = Date()
+    @State private var pieces = (0..<90).map { _ in Piece() }
+
+    private struct Piece {
+        let x = CGFloat.random(in: 0...1)
+        let y = CGFloat.random(in: -0.45 ... -0.03)
+        let drift = CGFloat.random(in: -90...90)
+        let speed = CGFloat.random(in: 120...360)
+        let size = CGFloat.random(in: 7...16)
+        let spin = CGFloat.random(in: 0...6)
+        let color = Color.hex(PaintColor.all[Int.random(in: 0..<9)].hex)
+    }
+
+    var body: some View {
+        if !reduceMotion {
+            TimelineView(.animation) { timeline in
+                let t = CGFloat(timeline.date.timeIntervalSince(start))
+                Canvas { context, size in
+                    guard t < 2.6 else { return }
+                    for p in pieces {
+                        var c = context
+                        c.opacity = Double(min(1, (2.6 - t) / 0.4))
+                        c.translateBy(x: p.x * size.width + p.drift * t,
+                                      y: p.y * size.height + p.speed * t + 110 * t * t)
+                        c.rotate(by: .radians(Double(p.spin + t * 7)))
+                        let box = CGRect(x: -p.size / 2, y: -p.size / 3, width: p.size, height: p.size * 0.66)
+                        c.fill(Path(box), with: .color(p.color))
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}

@@ -1,0 +1,106 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</head><body>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; padding: 40px 44px; display: flex; flex-direction: column; gap: 24px; background: #F2F2F7; color: #1C1C1E; font-family: Nunito, 'SF Pro Rounded', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <div style="display: flex; align-items: flex-end; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 15px; font-weight: 700; color: #6A6A70; letter-spacing: 2px">小画家</div>
+      <h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15">今天想画什么？</h1>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center">
+      <button style="height: 52px; padding: 0 22px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0064D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v14h-17ZM3.5 16l4.5-4.5 3.5 3.5 3-3 6 5.5"></path></svg>
+        我的画册
+      </button>
+      <button aria-label="家长区，长按进入" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.06); display: grid; place-items: center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6A6A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5h14v10H5ZM8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div style="display: flex; align-self: flex-start; gap: 2px; padding: 4px; border-radius: 16px; background: #E3E3E9">
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-size: 16px; font-weight: 700">全部</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">动物</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">车和船</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">大自然</button>
+    <button style="height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: transparent; font-size: 16px; font-weight: 600; color: #4A4A50">好吃的</button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+    <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+      <div style="width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center">
+        <div style="width: 68px; height: 68px; border-radius: 34px; background: #E6F0FF; display: grid; place-items: center">
+          <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0064D6" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </div>
+      </div>
+      <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">空白画纸</div>
+    </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M250 235L262 95L372 165Z" fill="#FFFFFF"></path><path d="M550 235L538 95L428 165Z" fill="#FFFFFF"></path><path d="M278 205L284 135L340 172Z" fill="#FFFFFF"></path><path d="M522 205L516 135L460 172Z" fill="#FFFFFF"></path><path d="M210 330a190 165 0 1 0 380 0a190 165 0 1 0 -380 0Z" fill="#FFFFFF"></path><path d="M302 300a28 36 0 1 0 56 0a28 36 0 1 0 -56 0Z" fill="#FFFFFF"></path><path d="M442 300a28 36 0 1 0 56 0a28 36 0 1 0 -56 0Z" fill="#FFFFFF"></path><path d="M257 385a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" fill="#FFFFFF"></path><path d="M487 385a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" fill="#FFFFFF"></path><path d="M378 362a22 15 0 1 0 44 0a22 15 0 1 0 -44 0Z" fill="#FFFFFF"></path><path d="M400 505L325 465L325 545Z" fill="#FFFFFF"></path><path d="M400 505L475 465L475 545Z" fill="#FFFFFF"></path><path d="M380 505a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z" fill="#FFFFFF"></path>
+          <path d="M400 377Q400 402 374 404M400 377Q400 402 426 404M250 352L165 336M250 372L165 384M550 352L635 336M550 372L635 384" fill="none"></path>
+          <path d="M317 306a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM457 306a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">小猫</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M203 175a62 62 0 1 0 124 0a62 62 0 1 0 -124 0Z" fill="#FFFFFF"></path><path d="M473 175a62 62 0 1 0 124 0a62 62 0 1 0 -124 0Z" fill="#FFFFFF"></path><path d="M231 175a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z" fill="#FFFFFF"></path><path d="M501 175a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z" fill="#FFFFFF"></path><path d="M205 325a195 195 0 1 0 390 0a195 195 0 1 0 -390 0Z" fill="#FFFFFF"></path><path d="M315 395a85 62 0 1 0 170 0a85 62 0 1 0 -170 0Z" fill="#FFFFFF"></path><path d="M236 385a26 26 0 1 0 52 0a26 26 0 1 0 -52 0Z" fill="#FFFFFF"></path><path d="M512 385a26 26 0 1 0 52 0a26 26 0 1 0 -52 0Z" fill="#FFFFFF"></path>
+          <path d="M400 384V404M400 404Q385 424 368 411M400 404Q415 424 432 411" fill="none"></path>
+          <path d="M315 290a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM455 290a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM376 368a24 16 0 1 0 48 0a24 16 0 1 0 -48 0Z" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">小熊</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M118 200a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#FFFFFF"></path><path d="M92 128a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z" fill="#FFFFFF"></path><path d="M330 185Q400 75 470 190Z" fill="#FFFFFF"></path><path d="M350 418Q400 505 450 416Z" fill="#FFFFFF"></path><path d="M570 300L710 195L685 300L710 405Z" fill="#FFFFFF"></path><path d="M170 300a210 130 0 1 0 420 0a210 130 0 1 0 -420 0Z" fill="#FFFFFF"></path><path d="M395 268a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z" fill="#FFFFFF"></path><path d="M459 340a26 26 0 1 0 52 0a26 26 0 1 0 -52 0Z" fill="#FFFFFF"></path><path d="M373 362a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#FFFFFF"></path><path d="M228 268a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z" fill="#FFFFFF"></path>
+          <path d="M183 335Q210 350 232 330" fill="none"></path>
+          <path d="M239 270a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">小鱼</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M130 88L141 115L170 117L148 136L155 164L130 149L105 164L112 136L90 117L119 115Z" fill="#FFFFFF"></path><path d="M665 139L675 162L699 164L680 180L686 204L665 191L644 204L650 180L631 164L655 162Z" fill="#FFFFFF"></path><path d="M650 412L657 430L677 431L662 444L666 463L650 453L634 463L638 444L623 431L643 430Z" fill="#FFFFFF"></path><path d="M140 380L148 399L169 401L153 414L158 434L140 424L122 434L127 414L111 401L132 399Z" fill="#FFFFFF"></path><path d="M345 465Q400 620 455 465Z" fill="#FFFFFF"></path><path d="M372 468Q400 560 428 468Z" fill="#FFFFFF"></path><path d="M322 360L235 475L330 455Z" fill="#FFFFFF"></path><path d="M478 360L565 475L470 455Z" fill="#FFFFFF"></path><path d="M318 205Q400 10 482 205Z" fill="#FFFFFF"></path><path d="M344 180h112a24 24 0 0 1 24 24v242a24 24 0 0 1 -24 24h-112a24 24 0 0 1 -24 -24v-242a24 24 0 0 1 24 -24Z" fill="#FFFFFF"></path><path d="M320 390h160a0 0 0 0 1 0 0v34a0 0 0 0 1 0 0h-160a0 0 0 0 1 0 0v-34a0 0 0 0 1 0 0Z" fill="#FFFFFF"></path><path d="M356 280a44 44 0 1 0 88 0a44 44 0 1 0 -88 0Z" fill="#FFFFFF"></path><path d="M373 280a27 27 0 1 0 54 0a27 27 0 1 0 -54 0Z" fill="#FFFFFF"></path>
+          <path d="" fill="none"></path>
+          <path d="" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">火箭</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M0 520H800V600H0Z" fill="#FFFFFF"></path><path d="M614 105a46 46 0 1 0 92 0a46 46 0 1 0 -92 0Z" fill="#FFFFFF"></path><path d="M240 302Q265 165 380 165H485Q570 165 605 302Z" fill="#FFFFFF"></path><path d="M288 290Q300 198 380 198H402V290Z" fill="#FFFFFF"></path><path d="M428 198H482Q540 202 562 290H428Z" fill="#FFFFFF"></path><path d="M165 300h470a55 55 0 0 1 55 55v45a55 55 0 0 1 -55 55h-470a55 55 0 0 1 -55 -55v-45a55 55 0 0 1 55 -55Z" fill="#FFFFFF"></path><path d="M658 360a14 24 0 1 0 28 0a14 24 0 1 0 -28 0Z" fill="#FFFFFF"></path><path d="M187 455a68 68 0 1 0 136 0a68 68 0 1 0 -136 0Z" fill="#FFFFFF"></path><path d="M477 455a68 68 0 1 0 136 0a68 68 0 1 0 -136 0Z" fill="#FFFFFF"></path><path d="M227 455a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" fill="#FFFFFF"></path><path d="M517 455a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" fill="#FFFFFF"></path>
+          <path d="M435 340H475" fill="none"></path>
+          <path d="" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">小汽车</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M77 110a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z" fill="#FFFFFF"></path><path d="M397 300h6a8 8 0 0 1 8 8v234a8 8 0 0 1 -8 8h-6a8 8 0 0 1 -8 -8v-234a8 8 0 0 1 8 -8Z" fill="#FFFFFF"></path><path d="M400 470Q320 400 270 440Q320 500 400 470Z" fill="#FFFFFF"></path><path d="M400 420Q480 350 530 390Q480 450 400 420Z" fill="#FFFFFF"></path><path d="M0 560Q400 520 800 560V600H0Z" fill="#FFFFFF"></path><path d="M428 215a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M384 291a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M296 291a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M252 215a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M296 139a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M384 139a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z" fill="#FFFFFF"></path><path d="M344 215a56 56 0 1 0 112 0a56 56 0 1 0 -112 0Z" fill="#FFFFFF"></path>
+          <path d="M382 226Q400 244 418 226" fill="none"></path>
+          <path d="M379 205a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM409 205a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">花朵</div>
+      </button>
+    
+      <button style="padding: 0; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 10px 28px rgba(0,0,0,0.06); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#1C1C1E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M150 124L160 147L184 149L165 165L171 189L150 176L129 189L135 165L116 149L140 147Z" fill="#FFFFFF"></path><path d="M655 180L663 199L684 201L668 214L673 234L655 224L637 234L642 214L626 201L647 199Z" fill="#FFFFFF"></path><path d="M300 300L500 300L400 575Z" fill="#FFFFFF"></path><path d="M270 270a75 75 0 1 0 150 0a75 75 0 1 0 -150 0Z" fill="#FFFFFF"></path><path d="M380 270a75 75 0 1 0 150 0a75 75 0 1 0 -150 0Z" fill="#FFFFFF"></path><path d="M320 180a80 80 0 1 0 160 0a80 80 0 1 0 -160 0Z" fill="#FFFFFF"></path><path d="M372 85a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" fill="#FFFFFF"></path>
+          <path d="M331 380H469M352 440H448M374 500H426M400 58Q410 28 440 24" fill="none"></path>
+          <path d="" fill="#1C1C1E" stroke="none"></path>
+        </svg>
+        <div style="padding: 0 20px 18px; font-size: 17px; font-weight: 700">冰淇淋</div>
+      </button>
+    
+  </div>
+</div>
+</body></html>

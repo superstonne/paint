@@ -1,0 +1,46 @@
+# 工程描述。云端或 Mac 上运行 `xcodegen` 生成 XiaoHuaJia.xcodeproj，工程文件本身不提交。
+name: XiaoHuaJia
+options:
+  bundleIdPrefix: com.xiaohuajia
+  deploymentTarget: {iOS: "16.0"}
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "2"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  XiaoHuaJia:
+    type: application
+    platform: iOS
+    sources: [XiaoHuaJia]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xiaohuajia.paint
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 小画家
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+  XiaoHuaJiaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [XiaoHuaJiaTests]
+    dependencies: [{target: XiaoHuaJia}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  XiaoHuaJia:
+    build:
+      targets: {XiaoHuaJia: all, XiaoHuaJiaTests: [test]}
+    test:
+      targets: [XiaoHuaJiaTests]

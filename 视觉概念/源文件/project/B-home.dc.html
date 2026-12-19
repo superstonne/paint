@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>B 糖果 首页</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; padding: 36px 40px; display: flex; flex-direction: column; gap: 26px; background: #E9E5FF; color: #2D2466; font-family: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="#FFC83D" stroke="#2D2466" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z"></path></svg>
+      <h1 style="margin: 0; font-size: 50px; font-weight: 400; letter-spacing: 2px; line-height: 1">小画家</h1>
+    </div>
+    <div style="display: flex; gap: 14px; align-items: center">
+      <button style="height: 60px; padding: 0 26px 0 20px; border: 0; border-radius: 30px; background: #FFC83D; box-shadow: 0 6px 0 #D99A00, inset 0 3px 0 rgba(255,255,255,0.45); display: flex; align-items: center; gap: 10px; font-size: 24px">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v14h-17ZM3.5 16l4.5-4.5 3.5 3.5 3-3 6 5.5"></path></svg>
+        我的画册
+      </button>
+      <button aria-label="家长区，长按进入" style="width: 60px; height: 60px; border: 0; border-radius: 30px; background: #FFFFFF; box-shadow: 0 6px 0 #C4BAF2; display: grid; place-items: center">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5h14v10H5ZM8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div style="display: flex; gap: 14px">
+    <button style="height: 52px; padding: 0 28px; border: 0; border-radius: 26px; background: #6A48F2; color: #FFFFFF; box-shadow: 0 5px 0 #4B2FC4, inset 0 3px 0 rgba(255,255,255,0.25); font-size: 23px">全部</button>
+    <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 5px 0 #C4BAF2; font-size: 23px; display: flex; align-items: center; gap: 10px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #FF9A3D"></span>动物</button>
+    <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 5px 0 #C4BAF2; font-size: 23px; display: flex; align-items: center; gap: 10px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #5B8CFF"></span>车和船</button>
+    <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 5px 0 #C4BAF2; font-size: 23px; display: flex; align-items: center; gap: 10px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #3DD6B0"></span>大自然</button>
+    <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 5px 0 #C4BAF2; font-size: 23px; display: flex; align-items: center; gap: 10px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #FF7DA8"></span>好吃的</button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 22px">
+    <button style="padding: 10px 10px 0; border: 0; border-radius: 30px; background: #FFFFFF; box-shadow: 0 7px 0 #C4BAF2; display: flex; flex-direction: column">
+      <div style="width: 100%; aspect-ratio: 4 / 3; border-radius: 22px; background: #F3F0FF; display: grid; place-items: center">
+        <div style="width: 72px; height: 72px; border-radius: 36px; background: #6A48F2; box-shadow: 0 5px 0 #4B2FC4; display: grid; place-items: center">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </div>
+      </div>
+      <div style="height: 52px; display: grid; place-items: center; font-size: 25px">空白画纸</div>
+    </button>
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="7">
+      <button style="padding: 10px 10px 0; border: 0; border-radius: 30px; background: {{item.tint}}; box-shadow: 0 7px 0 {{item.edge}}; display: flex; flex-direction: column">
+        <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block; border-radius: 22px; background: #FFFFFF" stroke="#2D2466" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+          <sc-for list="{{item.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+          <path d="{{item.l}}" fill="none"></path>
+          <path d="{{item.k}}" fill="#2D2466" stroke="none"></path>
+        </svg>
+        <div style="height: 52px; display: grid; place-items: center; font-size: 25px">{{item.n}}</div>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+const C=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const E=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
+const R=(x,y,w,h,r)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+const P=(...p)=>'M'+p.map(q=>q.join(' ')).join('L')+'Z';
+const S=(cx,cy,r)=>{const p=[];for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=(i*36-90)*Math.PI/180;p.push([Math.round(cx+q*Math.cos(a)),Math.round(cy+q*Math.sin(a))])}return P(...p)};
+const PT=[0,60,120,180,240,300].map(a=>C(Math.round(400+88*Math.cos(a*Math.PI/180)),Math.round(215+88*Math.sin(a*Math.PI/180)),60));
+const ART={
+cat:{n:'小猫',r:[P([250,235],[262,95],[372,165]),P([550,235],[538,95],[428,165]),P([278,205],[284,135],[340,172]),P([522,205],[516,135],[460,172]),E(400,330,190,165),E(330,300,28,36),E(470,300,28,36),C(285,385,28),C(515,385,28),E(400,362,22,15),P([400,505],[325,465],[325,545]),P([400,505],[475,465],[475,545]),C(400,505,20)],l:'M400 377Q400 402 374 404M400 377Q400 402 426 404M250 352L165 336M250 372L165 384M550 352L635 336M550 372L635 384',k:C(330,306,13)+C(470,306,13)},
+bear:{n:'小熊',r:[C(265,175,62),C(535,175,62),C(265,175,34),C(535,175,34),C(400,325,195),E(400,395,85,62),C(262,385,26),C(538,385,26)],l:'M400 384V404M400 404Q385 424 368 411M400 404Q415 424 432 411',k:C(330,290,15)+C(470,290,15)+E(400,368,24,16)},
+fish:{n:'小鱼',r:[C(140,200,22),C(108,128,16),'M330 185Q400 75 470 190Z','M350 418Q400 505 450 416Z',P([570,300],[710,195],[685,300],[710,405]),E(380,300,210,130),C(425,268,30),C(485,340,26),C(395,362,22),C(258,268,30)],l:'M183 335Q210 350 232 330',k:C(252,270,13)},
+rocket:{n:'火箭',r:[S(130,130,42),S(665,175,36),S(650,440,28),S(140,410,30),'M345 465Q400 620 455 465Z','M372 468Q400 560 428 468Z','M322 360L235 475L330 455Z','M478 360L565 475L470 455Z','M318 205Q400 10 482 205Z',R(320,180,160,290,24),R(320,390,160,34,0),C(400,280,44),C(400,280,27)],l:'',k:''},
+car:{n:'小汽车',r:['M0 520H800V600H0Z',C(660,105,46),'M240 302Q265 165 380 165H485Q570 165 605 302Z','M288 290Q300 198 380 198H402V290Z','M428 198H482Q540 202 562 290H428Z',R(110,300,580,155,55),E(672,360,14,24),C(255,455,68),C(545,455,68),C(255,455,28),C(545,455,28)],l:'M435 340H475',k:''},
+flower:{n:'花朵',r:[C(125,110,48),R(389,300,22,250,8),'M400 470Q320 400 270 440Q320 500 400 470Z','M400 420Q480 350 530 390Q480 450 400 420Z','M0 560Q400 520 800 560V600H0Z',...PT,C(400,215,56)],l:'M382 226Q400 244 418 226',k:C(385,205,6)+C(415,205,6)},
+ice:{n:'冰淇淋',r:[S(150,160,36),S(655,210,30),P([300,300],[500,300],[400,575]),C(345,270,75),C(455,270,75),C(400,180,80),C(400,85,28)],l:'M331 380H469M352 440H448M374 500H426M400 58Q410 28 440 24',k:''}
+};
+return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const tints=[['#FFE27A','#DDB534'],['#FFC2D4','#E58CA9'],['#B5EBDD','#78C7B3'],['#C4D7FF','#93B0EE']];
+const items=['cat','bear','fish','rocket','car','flower','ice'].map((id,i)=>{const a=ART[id],t=tints[i%4];return {n:a.n,l:a.l,k:a.k,tint:t[0],edge:t[1],shapes:a.r.map(d=>({d,f:'#FFFFFF'}))}});
+return { items };
+}
+}
+</script>
+</body>
+</html>

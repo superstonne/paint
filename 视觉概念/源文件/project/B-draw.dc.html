@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>B 糖果 画画</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; display: flex; background: #E9E5FF; color: #2D2466; font-family: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <div style="width: 128px; padding: 20px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px">
+    <button aria-label="回首页" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #FFFFFF; box-shadow: 0 6px 0 #C4BAF2; display: grid; place-items: center; margin-bottom: 6px">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4l8.5 7.5V20H15v-5H9v5H3.5Z"></path></svg>
+    </button>
+    <sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+      <button onClick="{{t.pick}}" style="width: 88px; height: 76px; border: 0; border-radius: 24px; background: {{t.bg}}; color: {{t.fg}}; box-shadow: 0 6px 0 {{t.edge}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 17px">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{t.fg}}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>
+        {{t.n}}
+      </button>
+    </sc-for>
+    <div style="display: flex; gap: 4px; margin-top: 6px">
+      <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+        <button aria-label="{{z.n}}" onClick="{{z.pick}}" style="width: 36px; height: 48px; border: 0; border-radius: 16px; background: {{z.bg}}; display: grid; place-items: center">
+          <span style="display: block; width: {{z.px}}px; height: {{z.px}}px; border-radius: 50%; background: #2D2466"></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex: 1; display: grid; place-items: center">
+    <div style="width: 704px; height: 528px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 40px; background: #FFFFFF; box-shadow: 0 10px 0 #C4BAF2; overflow: hidden">
+      <svg role="img" aria-label="正在涂色的小猫" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#2D2466" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <sc-for list="{{cat.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+        <path d="{{cat.l}}" fill="none"></path>
+        <path d="{{cat.k}}" fill="#2D2466" stroke="none"></path>
+      </svg>
+    </div>
+  </div>
+  <div style="width: 176px; padding: 20px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 22px">
+    <div style="display: flex; gap: 14px">
+      <button aria-label="撤销一步" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #FFFFFF; box-shadow: 0 6px 0 #C4BAF2; display: grid; place-items: center">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2D2466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11"></path></svg>
+      </button>
+      <button aria-label="画好了" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: #14A886; box-shadow: 0 6px 0 #0C7F63, inset 0 3px 0 rgba(255,255,255,0.3); display: grid; place-items: center">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 7"></path></svg>
+      </button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="14">
+        <button aria-label="{{c.n}}" onClick="{{c.pick}}" style="width: 64px; height: 64px; border: 0; border-radius: 32px; background: {{c.c}}; box-shadow: {{c.sh}}; transform: {{c.tf}}"></button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+const C=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const E=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
+const R=(x,y,w,h,r)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+const P=(...p)=>'M'+p.map(q=>q.join(' ')).join('L')+'Z';
+const S=(cx,cy,r)=>{const p=[];for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=(i*36-90)*Math.PI/180;p.push([Math.round(cx+q*Math.cos(a)),Math.round(cy+q*Math.sin(a))])}return P(...p)};
+const PT=[0,60,120,180,240,300].map(a=>C(Math.round(400+88*Math.cos(a*Math.PI/180)),Math.round(215+88*Math.sin(a*Math.PI/180)),60));
+const ART={
+cat:{n:'小猫',r:[P([250,235],[262,95],[372,165]),P([550,235],[538,95],[428,165]),P([278,205],[284,135],[340,172]),P([522,205],[516,135],[460,172]),E(400,330,190,165),E(330,300,28,36),E(470,300,28,36),C(285,385,28),C(515,385,28),E(400,362,22,15),P([400,505],[325,465],[325,545]),P([400,505],[475,465],[475,545]),C(400,505,20)],l:'M400 377Q400 402 374 404M400 377Q400 402 426 404M250 352L165 336M250 372L165 384M550 352L635 336M550 372L635 384',k:C(330,306,13)+C(470,306,13)},
+bear:{n:'小熊',r:[C(265,175,62),C(535,175,62),C(265,175,34),C(535,175,34),C(400,325,195),E(400,395,85,62),C(262,385,26),C(538,385,26)],l:'M400 384V404M400 404Q385 424 368 411M400 404Q415 424 432 411',k:C(330,290,15)+C(470,290,15)+E(400,368,24,16)},
+fish:{n:'小鱼',r:[C(140,200,22),C(108,128,16),'M330 185Q400 75 470 190Z','M350 418Q400 505 450 416Z',P([570,300],[710,195],[685,300],[710,405]),E(380,300,210,130),C(425,268,30),C(485,340,26),C(395,362,22),C(258,268,30)],l:'M183 335Q210 350 232 330',k:C(252,270,13)},
+rocket:{n:'火箭',r:[S(130,130,42),S(665,175,36),S(650,440,28),S(140,410,30),'M345 465Q400 620 455 465Z','M372 468Q400 560 428 468Z','M322 360L235 475L330 455Z','M478 360L565 475L470 455Z','M318 205Q400 10 482 205Z',R(320,180,160,290,24),R(320,390,160,34,0),C(400,280,44),C(400,280,27)],l:'',k:''},
+car:{n:'小汽车',r:['M0 520H800V600H0Z',C(660,105,46),'M240 302Q265 165 380 165H485Q570 165 605 302Z','M288 290Q300 198 380 198H402V290Z','M428 198H482Q540 202 562 290H428Z',R(110,300,580,155,55),E(672,360,14,24),C(255,455,68),C(545,455,68),C(255,455,28),C(545,455,28)],l:'M435 340H475',k:''},
+flower:{n:'花朵',r:[C(125,110,48),R(389,300,22,250,8),'M400 470Q320 400 270 440Q320 500 400 470Z','M400 420Q480 350 530 390Q480 450 400 420Z','M0 560Q400 520 800 560V600H0Z',...PT,C(400,215,56)],l:'M382 226Q400 244 418 226',k:C(385,205,6)+C(415,205,6)},
+ice:{n:'冰淇淋',r:[S(150,160,36),S(655,210,30),P([300,300],[500,300],[400,575]),C(345,270,75),C(455,270,75),C(400,180,80),C(400,85,28)],l:'M331 380H469M352 440H448M374 500H426M400 58Q410 28 440 24',k:''}
+};
+return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const st=this.state||{};const tool=st.tool||'fill',color=st.color||'#FFC83D',size=st.size||16;
+const fills=['#FF9BB5','#FF9BB5','#FFFFFF','#FFFFFF','#FFC83D','#FFFFFF','#FFFFFF','#FF7DA8','#FF7DA8','#6A48F2','#3DD6B0','#3DD6B0','#FFFFFF'];
+const cat={l:ART.cat.l,k:ART.cat.k,shapes:ART.cat.r.map((d,i)=>({d,f:fills[i]}))};
+const T=[['fill','填色','M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z'],['pen','画笔','M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8ZM14.5 6.1l3.4 3.4'],['crayon','蜡笔','M9 3h6v12l-3 5-3-5ZM9 7h6M9 10h6'],['rainbow','彩虹笔','M3 18a9 9 0 0 1 18 0M6.6 18a5.4 5.4 0 0 1 10.8 0M10.1 18a1.9 1.9 0 0 1 3.8 0'],['star','星星','M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z'],['eraser','橡皮','M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16']];
+const tools=T.map(([id,n,d])=>({n,d,bg:id===tool?'#6A48F2':'#FFFFFF',fg:id===tool?'#FFFFFF':'#2D2466',edge:id===tool?'#4B2FC4':'#C4BAF2',pick:()=>this.setState({tool:id})}));
+const sizes=[['细',8],['中',16],['粗',26]].map(([n,px])=>({n,px,bg:px===size?'#FFFFFF':'transparent',pick:()=>this.setState({size:px})}));
+const CS=[['红','#FF5C7A'],['橙','#FF9A3D'],['黄','#FFC83D'],['草绿','#A6E05A'],['薄荷绿','#3DD6B0'],['天蓝','#5CC8FF'],['蓝','#5B8CFF'],['紫','#6A48F2'],['粉紫','#C56BFF'],['粉','#FF7DA8'],['肤色','#FFD9C2'],['棕','#B07A52'],['深蓝','#2D2466'],['白','#FFFFFF']];
+const candy='0 5px 0 rgba(45,36,102,0.22), inset 0 -6px 0 rgba(0,0,0,0.10), inset 0 5px 0 rgba(255,255,255,0.40)';
+const colors=CS.map(([n,c])=>({n,c,sh:c===color?candy+', 0 0 0 4px #E9E5FF, 0 0 0 8px #2D2466':candy,tf:c===color?'scale(1.06)':'none',pick:()=>this.setState({color:c})}));
+return { cat, tools, sizes, colors };
+}
+}
+</script>
+</body>
+</html>

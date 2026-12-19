@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D 积木 首页</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1024px; height: 768px; box-sizing: border-box; display: flex; background: #FFFFFF; color: #141414; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <div style="width: 232px; box-sizing: border-box; padding: 32px 24px 28px; background: #1F5FD9; color: #FFFFFF; border-right: 4px solid #141414; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; font-size: 58px; line-height: 1; white-space: nowrap">小画家</div>
+      <svg aria-hidden="true" width="120" height="32" viewBox="0 0 120 32"><circle cx="16" cy="16" r="14" fill="#D42A21" stroke="#141414" stroke-width="3"></circle><rect x="46" y="2" width="28" height="28" fill="#FFC400" stroke="#141414" stroke-width="3"></rect><path d="M104 2 119 30H89Z" fill="#FFFFFF" stroke="#141414" stroke-width="3" stroke-linejoin="round"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button style="height: 54px; padding: 0 18px; border: 3px solid #141414; background: #FFC400; color: #141414; font-size: 20px; font-weight: 900; text-align: left">全部</button>
+      <button style="height: 54px; padding: 0 18px; border: 3px solid rgba(255,255,255,0.7); background: transparent; color: #FFFFFF; font-size: 20px; font-weight: 700; text-align: left">动物</button>
+      <button style="height: 54px; padding: 0 18px; border: 3px solid rgba(255,255,255,0.7); background: transparent; color: #FFFFFF; font-size: 20px; font-weight: 700; text-align: left">车和船</button>
+      <button style="height: 54px; padding: 0 18px; border: 3px solid rgba(255,255,255,0.7); background: transparent; color: #FFFFFF; font-size: 20px; font-weight: 700; text-align: left">大自然</button>
+      <button style="height: 54px; padding: 0 18px; border: 3px solid rgba(255,255,255,0.7); background: transparent; color: #FFFFFF; font-size: 20px; font-weight: 700; text-align: left">好吃的</button>
+    </div>
+    <div style="margin-top: auto; display: flex; gap: 8px">
+      <button style="flex: 1; height: 54px; border: 3px solid #141414; background: #FFFFFF; color: #141414; font-size: 18px; font-weight: 900">我的画册</button>
+      <button aria-label="家长区，长按进入" style="width: 54px; height: 54px; border: 3px solid #141414; background: #141414; display: grid; place-items: center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="square"><path d="M5 10.5h14v10H5ZM8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div style="flex: 1; box-sizing: border-box; padding: 32px 36px; display: flex; flex-direction: column; gap: 24px; background: #F4F2EC">
+    <h1 style="margin: 0; font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: 1px">选一张，开始画</h1>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <button style="padding: 0; border: 4px solid #141414; background: #FFFFFF; display: flex; flex-direction: column; text-align: left">
+        <div style="width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center">
+          <svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="square"><path d="M12 4v16M4 12h16"></path></svg>
+        </div>
+        <div style="height: 48px; padding: 0 16px; border-top: 4px solid #141414; background: #141414; color: #FFFFFF; display: flex; align-items: center; font-size: 20px; font-weight: 900">空白画纸</div>
+      </button>
+      <sc-for list="{{items}}" as="item" hint-placeholder-count="5">
+        <button style="padding: 0; border: 4px solid #141414; background: #FFFFFF; display: flex; flex-direction: column; text-align: left">
+          <svg aria-hidden="true" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#141414" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+            <sc-for list="{{item.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+            <path d="{{item.l}}" fill="none"></path>
+            <path d="{{item.k}}" fill="#141414" stroke="none"></path>
+          </svg>
+          <div style="height: 48px; padding: 0 16px; border-top: 4px solid #141414; background: {{item.bg}}; color: {{item.fg}}; display: flex; align-items: center; font-size: 20px; font-weight: 900">{{item.n}}</div>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+/*ART*/return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const strip=[['#D42A21','#FFFFFF'],['#FFC400','#141414'],['#1F5FD9','#FFFFFF'],['#15824B','#FFFFFF'],['#D42A21','#FFFFFF']];
+const items=['cat','fish','rocket','car','flower'].map((id,i)=>{const a=ART[id];return {n:a.n,l:a.l,k:a.k,bg:strip[i][0],fg:strip[i][1],shapes:a.r.map(d=>({d,f:'#FFFFFF'}))}});
+return { items };
+}
+}
+</script>
+</body>
+</html>

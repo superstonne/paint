@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>C 夜空 画画</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 768px; box-sizing: border-box; display: flex; flex-direction: column; background: #10143A; color: #F4F5FF; font-family: Nunito, 'SF Pro Rounded', 'PingFang SC', 'Noto Sans SC', sans-serif; overflow: hidden">
+  <svg aria-hidden="true" viewBox="0 0 1024 768" style="position: absolute; inset: 0; width: 100%; height: 100%" fill="#FFFFFF">
+    <circle cx="300" cy="30" r="2.2" opacity="0.6"></circle><circle cx="600" cy="50" r="1.6" opacity="0.5"></circle><circle cx="18" cy="250" r="2" opacity="0.5"></circle><circle cx="14" cy="560" r="1.8" opacity="0.5"></circle><circle cx="120" cy="720" r="2.2" opacity="0.5"></circle><circle cx="930" cy="730" r="1.8" opacity="0.5"></circle><circle cx="1004" cy="120" r="2" opacity="0.5"></circle>
+  </svg>
+  <div style="position: relative; height: 76px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between">
+    <button aria-label="回首页" style="width: 52px; height: 52px; border: 1px solid rgba(255,255,255,0.18); border-radius: 26px; background: rgba(255,255,255,0.10); display: grid; place-items: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <div style="font-size: 17px; font-weight: 700; color: #B9BEEA">小猫</div>
+    <div style="display: flex; gap: 12px">
+      <button aria-label="撤销一步" style="width: 52px; height: 52px; border: 1px solid rgba(255,255,255,0.18); border-radius: 26px; background: rgba(255,255,255,0.10); display: grid; place-items: center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 4.5 10.5 9 15M5 10.5h9.5a4.5 4.5 0 0 1 0 9H11"></path></svg>
+      </button>
+      <button style="height: 52px; padding: 0 24px 0 18px; border: 0; border-radius: 26px; background: #FFD45E; color: #10143A; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10143A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 7"></path></svg>
+        画好了
+      </button>
+    </div>
+  </div>
+  <div style="position: relative; height: 584px; display: flex; align-items: center">
+    <div style="flex: 1; display: grid; place-items: center; padding-left: 28px">
+      <div style="width: 760px; height: 570px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(255,255,255,0.25), 0 0 60px rgba(140,150,255,0.28), 0 24px 60px rgba(0,0,0,0.5); overflow: hidden">
+        <svg role="img" aria-label="正在涂色的小猫" viewBox="0 0 800 600" style="width: 100%; display: block" stroke="#10143A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <sc-for list="{{cat.shapes}}" as="s" hint-placeholder-count="0"><path d="{{s.d}}" fill="{{s.f}}"></path></sc-for>
+          <path d="{{cat.l}}" fill="none"></path>
+          <path d="{{cat.k}}" fill="#10143A" stroke="none"></path>
+        </svg>
+      </div>
+    </div>
+    <div style="width: 168px; display: grid; place-items: center">
+      <div style="padding: 14px; border: 1px solid rgba(255,255,255,0.18); border-radius: 36px; background: rgba(255,255,255,0.10); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+        <sc-for list="{{colors}}" as="c" hint-placeholder-count="14">
+          <button aria-label="{{c.n}}" onClick="{{c.pick}}" style="width: 46px; height: 46px; border: 0; border-radius: 23px; background: {{c.c}}; box-shadow: {{c.sh}}; transform: {{c.tf}}"></button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="position: relative; height: 108px; display: flex; justify-content: center; align-items: flex-start; padding-top: 12px; box-sizing: border-box">
+    <div style="padding: 8px; border: 1px solid rgba(255,255,255,0.18); border-radius: 36px; background: rgba(255,255,255,0.10); display: flex; align-items: center; gap: 6px">
+      <sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+        <button aria-label="{{t.n}}" onClick="{{t.pick}}" style="width: 64px; height: 64px; border: 0; border-radius: 28px; background: {{t.bg}}; display: grid; place-items: center">
+          <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{t.fg}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>
+        </button>
+      </sc-for>
+      <div style="width: 1px; height: 36px; margin: 0 8px; background: rgba(255,255,255,0.25)"></div>
+      <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+        <button aria-label="{{z.n}}" onClick="{{z.pick}}" style="width: 52px; height: 64px; border: 0; border-radius: 26px; background: {{z.bg}}; display: grid; place-items: center">
+          <span style="display: block; width: {{z.px}}px; height: {{z.px}}px; border-radius: 50%; background: {{z.fg}}"></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+art() {
+/*ART*/return ART;
+}
+renderVals() {
+const ART=this._art||(this._art=this.art());
+const st=this.state||{};const tool=st.tool||'fill',color=st.color||'#FFD60A',size=st.size||18;
+const fills=['#FFD45E','#FFD45E','#FF9EC4','#FF9EC4','#FFD45E','#FFFFFF','#FFFFFF','#FF9EC4','#FF9EC4','#FF6B9A','#5AC8FA','#FFFFFF','#FFFFFF'];
+const cat={l:ART.cat.l,k:ART.cat.k,shapes:ART.cat.r.map((d,i)=>({d,f:fills[i]}))};
+const T=[['fill','填色','M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z'],['pen','画笔','M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8ZM14.5 6.1l3.4 3.4'],['crayon','蜡笔','M9 3h6v12l-3 5-3-5ZM9 7h6M9 10h6'],['rainbow','彩虹笔','M3 18a9 9 0 0 1 18 0M6.6 18a5.4 5.4 0 0 1 10.8 0M10.1 18a1.9 1.9 0 0 1 3.8 0'],['star','星星印章','M12 2.5l2.8 6.4 6.9.7-5.2 4.6L18 21l-6-3.5L6 21l1.5-6.8-5.2-4.6 6.9-.7Z'],['eraser','橡皮','M4 15.5 13 6.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L13 19.5H8ZM9.5 10l6 6M4 19.5h16']];
+const tools=T.map(([id,n,d])=>({n,d,bg:id===tool?'#FFD45E':'transparent',fg:id===tool?'#10143A':'#F4F5FF',pick:()=>this.setState({tool:id})}));
+const sizes=[['细',10],['中',18],['粗',28]].map(([n,px])=>({n,px,bg:px===size?'rgba(255,255,255,0.18)':'transparent',fg:px===size?'#FFD45E':'#F4F5FF',pick:()=>this.setState({size:px})}));
+const CS=[['红','#FF453A'],['橙','#FF9F0A'],['黄','#FFD60A'],['草绿','#A4E05E'],['绿','#30D158'],['天蓝','#64D2FF'],['蓝','#0A84FF'],['靛','#7D7AFF'],['紫','#BF5AF2'],['粉','#FF9EC4'],['肤色','#FFD9B8'],['棕','#B08A62'],['黑','#1C1C1E'],['白','#FFFFFF']];
+const colors=CS.map(([n,c])=>({n,c,sh:(c===color?'0 0 0 3px #10143A, 0 0 0 6px #FFD45E, ':'')+(c==='#1C1C1E'?'inset 0 0 0 1.5px rgba(255,255,255,0.45)':'0 0 16px '+c+'88'),tf:c===color?'scale(1.08)':'none',pick:()=>this.setState({color:c})}));
+return { cat, tools, sizes, colors };
+}
+}
+</script>
+</body>
+</html>

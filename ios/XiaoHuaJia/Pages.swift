@@ -1,0 +1,131 @@
+import UIKit
+
+/// 解析 tools/export-pages.js 输出的路径：只含绝对坐标的 M L Q C Z，用空格分隔。
+enum PathParser {
+    static func parse(_ text: String) -> CGPath {
+        let path = CGMutablePath()
+        let tokens = text.split(separator: " ")
+        var i = 0
+        func point() -> CGPoint {
+            guard i + 1 < tokens.count, let x = Double(tokens[i]), let y = Double(tokens[i + 1]) else {
+                i += 2
+                return .zero
+            }
+            i += 2
+            return CGPoint(x: x, y: y)
+        }
+        while i < tokens.count {
+            let command = tokens[i]
+            i += 1
+            switch command {
+            case "M":
+                path.move(to: point())
+            case "L":
+                path.addLine(to: point())
+            case "Q":
+                let control = point()
+                let end = point()
+                path.addQuadCurve(to: end, control: control)
+            case "C":
+                let c1 = point()
+                let c2 = point()
+                let end = point()
+                path.addCurve(to: end, control1: c1, control2: c2)
+            case "Z":
+                path.closeSubpath()
+            default:
+                assertionFailure("不认识的路径命令 \(command)")
+            }
+        }
+        return path
+    }
+}
+
+/// 一张画纸。regions 从后往前叠，每一块都能单独填色。
+final class Page: Identifiable {
+    let id: String
+    let name: String
+    let category: String
+    let regions: [CGPath]
+    let lines: CGPath
+    let ink: CGPath
+
+    private struct Raw: Decodable {
+        let id, name, cat: String
+        let regions: [String]
+        let lines, ink: String
+    }
+
+    private init(_ raw: Raw) {
+        id = raw.id
+        name = raw.name
+        category = raw.cat
+        regions = raw.regions.map(PathParser.parse)
+        lines = PathParser.parse(raw.lines)
+        ink = PathParser.parse(raw.ink)
+    }
+
+    static let all: [Page] = {
+        guard let url = Bundle.main.url(forResource: "pages", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let raw = try? JSONDecoder().decode([Raw].self, from: data)
+        else { fatalError("缺少 pages.json") }
+        return raw.map(Page.init)
+    }()
+
+    static func find(_ id: String) -> Page { all.first { $0.id == id } ?? all[0] }
+
+    /// 手指落在最上面的哪一块；落在背景上返回 nil。
+    func hit(_ p: CGPoint) -> Int? {
+        regions.lastIndex { $0.contains(p, using: .winding) }
+    }
+
+    /// 首页卡片用的缩略图，线条比画纸上粗一些。
+    @MainActor lazy var thumbnail: UIImage? = {
+        guard let context = Paper.makeContext(scale: 0.8) else { return nil }
+        Paper.drawLines(self, in: context, scale: 0.8, width: 8)
+        return context.makeImage().map { UIImage(cgImage: $0) }
+    }()
+}
+
+enum PageCategory: String, CaseIterable, Identifiable {
+    case all, animal, go, nature, food
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .all: return "全部"
+        case .animal: return "动物"
+        case .go: return "车和船"
+        case .nature: return "大自然"
+        case .food: return "好吃的"
+        }
+    }
+    /// 空白画纸在每个分类里都排第一。
+    var pages: [Page] {
+        Page.all.filter { self == .all || $0.category == rawValue || $0.id == "blank" }
+    }
+}
+
+struct PaintColor: Identifiable {
+    let name: String
+    let hex: String
+    var id: String { hex }
+
+    static let all: [PaintColor] = [
+        .init(name: "红", hex: "#ff3b30"), .init(name: "橙", hex: "#ff9f0a"),
+        .init(name: "黄", hex: "#ffd60a"), .init(name: "草绿", hex: "#8fd14f"),
+        .init(name: "绿", hex: "#34c759"), .init(name: "天蓝", hex: "#5ac8fa"),
+        .init(name: "蓝", hex: "#0a84ff"), .init(name: "紫", hex: "#a259e6"),
+        .init(name: "粉", hex: "#ff8fa3"), .init(name: "肤色", hex: "#ffd9b8"),
+        .init(name: "棕", hex: "#a2845e"), .init(name: "灰", hex: "#8e8e93"),
+        .init(name: "黑", hex: "#1c1c1e"), .init(name: "白", hex: "#ffffff"),
+    ]
+}
+
+extension UIColor {
+    convenience init(hex: String) {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        self.init(red: CGFloat(value >> 16 & 0xff) / 255, green: CGFloat(value >> 8 & 0xff) / 255,
+                  blue: CGFloat(value & 0xff) / 255, alpha: 1)
+    }
+}

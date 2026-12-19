@@ -1,0 +1,221 @@
+import SwiftUI
+
+enum Screen: Equatable { case home, draw, album }
+enum Overlay: Equatable { case done, parent, rest }
+
+enum LookSetting: Int, CaseIterable {
+    case auto, day, night
+
+    var name: String {
+        switch self {
+        case .auto: return "自动"
+        case .day: return "白天"
+        case .night: return "夜间"
+        }
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var screen = Screen.home
+    @Published var overlay: Overlay?
+    @Published var category = PageCategory.all
+    @Published private(set) var theme = Theme.day
+    @Published private(set) var engine: PaperEngine?
+    @Published private(set) var finished: UIImage?
+    @Published private(set) var tool = Tool.fill
+    @Published private(set) var color = PaintColor.all[0].hex
+    @Published private(set) var size: CGFloat = 26
+
+    // 家长区的设置
+    @Published var look: LookSetting {
+        didSet {
+            defaults.set(look.rawValue, forKey: "look")
+            updateLook()
+        }
+    }
+    @Published var soundOn: Bool {
+        didSet {
+            defaults.set(soundOn, forKey: "sound")
+            sound.enabled = soundOn
+        }
+    }
+    @Published var stayInside: Bool {
+        didSet {
+            defaults.set(stayInside, forKey: "stay")
+            engine?.stayInside = stayInside
+        }
+    }
+    /// 休息提醒，单位分钟，0 表示关。
+    @Published var restMinutes: Int {
+        didSet {
+            defaults.set(restMinutes, forKey: "rest")
+            drawnSeconds = 0
+        }
+    }
+
+    let store: ArtStore
+    let sound = Sound()
+    private let defaults: UserDefaults
+    private var drawnSeconds = 0
+    private var pendingSave: Task<Void, Never>?
+
+    init(store: ArtStore? = nil, defaults: UserDefaults = .standard) {
+        defaults.register(defaults: ["sound": true, "stay": true])
+        self.store = store ?? ArtStore()
+        self.defaults = defaults
+        look = LookSetting(rawValue: defaults.integer(forKey: "look")) ?? .auto
+        soundOn = defaults.bool(forKey: "sound")
+        stayInside = defaults.bool(forKey: "stay")
+        restMinutes = defaults.integer(forKey: "rest")
+        sound.enabled = soundOn
+        updateLook()
+    }
+
+    // MARK: 外观
+
+    /// 自动时，晚上 7 点到早上 7 点是夜间。
+    nonisolated static func isNight(hour: Int) -> Bool { hour >= 19 || hour < 7 }
+
+    func updateLook(now: Date = Date()) {
+        let target: Theme
+        switch look {
+        case .day: target = .day
+        case .night: target = .night
+        case .auto: target = Self.isNight(hour: Calendar.current.component(.hour, from: now)) ? .night : .day
+        }
+        if theme != target { theme = target }
+    }
+
+    // MARK: 页面
+
+    func go(_ target: Screen) {
+        saveNow()
+        screen = target
+        updateLook()
+    }
+
+    func start(_ page: Page) {
+        sound.tone(660, 0.1, volume: 0.14, slide: 990)
+        open(PaperEngine(artID: UUID().uuidString, page: page))
+    }
+
+    func resume(_ art: Art) {
+        sound.tone(660, 0.1, volume: 0.14, slide: 990)
+        open(store.open(art))
+    }
+
+    private func open(_ engine: PaperEngine) {
+        engine.tool = tool
+        engine.color = color
+        engine.size = size
+        engine.stayInside = stayInside
+        engine.onEdit = { [weak self] in self?.saveSoon() }
+        self.engine = engine
+        screen = .draw
+    }
+
+    func finish() {
+        guard let engine, !engine.isDrawing else { return }
+        saveNow()
+        finished = engine.composed(scale: 1.6)
+        overlay = .done
+        sound.fanfare()
+    }
+
+    // MARK: 画画。正在画的一笔没结束时，不理会工具和颜色按钮
+
+    func pick(tool: Tool) {
+        guard engine?.isDrawing != true else { return }
+        self.tool = tool
+        engine?.tool = tool
+        sound.tone(700, 0.06, volume: 0.1)
+    }
+
+    func pick(size: CGFloat) {
+        guard engine?.isDrawing != true else { return }
+        self.size = size
+        engine?.size = size
+        sound.tone(500 + Double(size) * 6, 0.06, volume: 0.1)
+    }
+
+    func pick(color: String) {
+        guard engine?.isDrawing != true else { return }
+        self.color = color
+        engine?.color = color
+        if tool == .eraser {
+            tool = .fill
+            engine?.tool = .fill
+        }
+        let index = PaintColor.all.firstIndex { $0.hex == color } ?? 0
+        sound.tone(400 + Double(index) * 45, 0.09, volume: 0.12)
+    }
+
+    func undo() {
+        guard let engine, !engine.isDrawing else { return }
+        if engine.undo() {
+            sound.tone(440, 0.1, volume: 0.12, slide: 300)
+        } else {
+            sound.tone(180, 0.1, volume: 0.1)
+        }
+    }
+
+    func touched(tool: Tool, changed: Bool) {
+        switch tool {
+        case .fill:
+            if changed {
+                sound.tone(520, 0.16, slide: 900)
+            } else {
+                sound.tone(300, 0.06, volume: 0.08)
+            }
+        case .eraser:
+            sound.tone(260, 0.05, volume: 0.07)
+        default:
+            sound.tone(620, 0.05, volume: 0.07)
+        }
+    }
+
+    // MARK: 保存和休息
+
+    private func saveSoon() {
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    /// 没有新改动时什么也不做；正在画时等这一笔结束，end() 会再触发一次保存。
+    func saveNow() {
+        guard pendingSave != nil, let engine, !engine.isDrawing else { return }
+        pendingSave?.cancel()
+        pendingSave = nil
+        store.save(engine)
+    }
+
+    func enterBackground() {
+        saveNow()
+        store.flush()
+    }
+
+    func tick(seconds: Int) {
+        guard screen == .draw else {
+            updateLook()
+            return
+        }
+        guard restMinutes > 0, overlay == nil else { return }
+        drawnSeconds += seconds
+        if drawnSeconds >= restMinutes * 60 {
+            saveNow()
+            overlay = .rest
+        }
+    }
+
+    func endRest() {
+        drawnSeconds = 0
+        overlay = nil
+    }
+
+    func clearAlbum() { store.removeAll() }
+}
