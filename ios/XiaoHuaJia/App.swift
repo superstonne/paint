@@ -81,7 +81,7 @@ struct RootView: View {
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -138,10 +138,27 @@ enum Demo {
             }
             model.category = target == "again" ? .all : .dino
             if target == "again" { model.tap(Page.find("cat")) }
+        case "stickers":
+            for (i, kind) in StickerKind.all.prefix(6).enumerated() {
+                engine(model, sticks: kind.id, color: ColorBox.all[1].colors[i + 5].hex,
+                       at: CGPoint(x: 90 + CGFloat(i) * 120, y: i.isMultiple(of: 2) ? 70 : 170))
+            }
+            model.pick(colorBox: 1)
+            model.pick(color: "#ff6fae")
+            model.pick(tool: .star)
         case "scene": model.start(Page.find("trex"))
         default: model.pick(color: "#34c759")
         }
         return model
+    }
+
+    private static func engine(_ model: AppModel, sticks kind: String, color: String, at p: CGPoint) {
+        guard let engine = model.engine else { return }
+        engine.tool = .star
+        engine.stickerKind = kind
+        engine.color = color
+        engine.begin(at: p)
+        engine.end()
     }
 
     /// 模拟用相机拍一张纸上的线稿：发黄的纸，一角有阴影。

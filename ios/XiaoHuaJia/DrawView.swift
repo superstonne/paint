@@ -13,6 +13,15 @@ struct DrawView: View {
             HStack(spacing: 20 * u) {
                 VStack(spacing: 0) {
                     paper.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay(alignment: .bottom) {
+                            if model.isPickingSticker {
+                                StickerPicker()
+                                    .padding(.bottom, 4 * u)
+                                    .transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
+                            }
+                        }
+                        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: model.isPickingSticker)
+                        .zIndex(1)
                     Dock().frame(height: 112 * u)
                 }
                 Palette()
@@ -86,7 +95,13 @@ private struct Dock: View {
             ForEach(Tool.allCases) { tool in
                 let on = model.tool == tool
                 PressButton(name: tool.name, isSelected: on, action: { model.pick(tool: tool) }) {
-                    Icon(name: tool.rawValue, size: 37 * u, fill: .hex(model.color))
+                    Group {
+                        if tool == .star {
+                            StickerIcon(kind: model.sticker, color: model.color, size: 50 * u)
+                        } else {
+                            Icon(name: tool.rawValue, size: 37 * u, fill: .hex(model.color))
+                        }
+                    }
                         .foregroundColor(on ? theme.onSelected : theme.text)
                         .frame(width: 84 * u, height: 78 * u)
                         .background(chip(on, radius: 32 * u))
@@ -116,23 +131,52 @@ private struct Dock: View {
     }
 }
 
-/// 两列颜色。可点范围 84×84，比看到的圆大一圈。
+/// 两列颜色，最下面换一盒。可点范围 84×84，比看到的圆大一圈。
 private struct Palette: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.unit) private var u
 
     var body: some View {
+        let colors = ColorBox.all[model.colorBox].colors
         VStack(spacing: 0) {
-            ForEach(0..<(PaintColor.all.count / 2), id: \.self) { row in
+            ForEach(0..<(colors.count / 2), id: \.self) { row in
                 HStack(spacing: 0) {
-                    swatch(PaintColor.all[row * 2])
-                    swatch(PaintColor.all[row * 2 + 1])
+                    swatch(colors[row * 2])
+                    swatch(colors[row * 2 + 1])
+                }
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(ColorBox.all.enumerated()), id: \.element.id) { index, box in
+                    boxButton(index, box)
                 }
             }
         }
         .padding(8 * u)
         .surface(RoundedRectangle(cornerRadius: 38 * u, style: .continuous))
+    }
+
+    /// 用盒子里的四种颜色当图标，不识字也知道换的是什么。
+    private func boxButton(_ index: Int, _ box: ColorBox) -> some View {
+        let on = model.colorBox == index
+        return PressButton(name: box.name + "的颜色", isSelected: on, action: { model.pick(colorBox: index) }) {
+            VStack(spacing: 2 * u) {
+                ForEach(0..<2, id: \.self) { row in
+                    HStack(spacing: 2 * u) {
+                        ForEach(0..<2, id: \.self) { column in
+                            Circle().fill(Color.hex(box.colors[[0, 2, 4, 6][row * 2 + column]].hex))
+                                .frame(width: 14 * u, height: 14 * u)
+                        }
+                    }
+                }
+            }
+            .frame(width: 50 * u, height: 50 * u)
+            .background(RoundedRectangle(cornerRadius: 16 * u, style: .continuous)
+                .fill(on ? theme.track : Color.clear))
+            .overlay(RoundedRectangle(cornerRadius: 16 * u, style: .continuous)
+                .strokeBorder(on ? theme.ring : Color.clear, lineWidth: 2.5 * u))
+            .frame(width: 56 * u, height: 62 * u)
+        }
     }
 
     private func swatch(_ item: PaintColor) -> some View {
@@ -153,7 +197,7 @@ private struct Palette: View {
     /// 白色在白底上、黑色在夜空里需要描边才看得清。
     private func outline(_ item: PaintColor) -> Color {
         if item.hex == Paper.white { return .hex("#c7c7cc") }
-        if theme.isNight && item.hex == "#1c1c1e" { return Color.white.opacity(0.5) }
+        if theme.isNight && ["#1c1c1e", "#4b2e83", "#4a4a4f"].contains(item.hex) { return Color.white.opacity(0.5) }
         return .clear
     }
 }

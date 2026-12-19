@@ -96,7 +96,7 @@ final class PaintTests: XCTestCase {
     }
 
     func testEveryBrushLeavesMarks() throws {
-        for tool in Tool.allCases where tool != .fill && tool != .eraser {
+        for tool in [Tool.pen, .crayon, .rainbow] {
             let engine = PaperEngine(artID: "a", page: .find("blank"))
             engine.tool = tool
             stroke(engine, from: CGPoint(x: 100, y: 300), to: CGPoint(x: 500, y: 300))
@@ -159,7 +159,7 @@ final class PaintTests: XCTestCase {
 
     /// 重叠的笔迹：撤销上面一笔，下面那笔原样露出来。大范围的笔和粗蜡笔也要清干净。
     func testUndoRestoresOverlappedStroke() throws {
-        for tool in Tool.allCases where tool != .fill {
+        for tool in [Tool.pen, .crayon, .rainbow, .eraser] {
             let engine = PaperEngine(artID: "a", page: .find("blank"))
             engine.tool = .pen
             engine.color = "#ff3b30"
@@ -306,6 +306,66 @@ final class PaintTests: XCTestCase {
             print("每次移动 \(tool.name)：\(String(format: "%.1f", each)) 毫秒")
             XCTAssertLessThan(each, 40)
         }
+    }
+
+    // MARK: 颜色和贴纸
+
+    func testColorsAndStickersAreComplete() {
+        XCTAssertEqual(ColorBox.all.map(\.colors.count), [14, 14, 14])
+        XCTAssertEqual(Set(ColorBox.all.flatMap(\.colors).map(\.hex)).count, 42, "没有重复的颜色")
+        XCTAssertEqual(StickerKind.all.count, 24)
+        XCTAssertEqual(Set(StickerKind.all.map(\.id)).count, 24)
+    }
+
+    /// 贴在脸和背景的交界处也是完整的一张；能撤销，能用橡皮揭掉，填色不受影响。
+    func testStickerIsWholeAndRemovable() throws {
+        let engine = cat()
+        engine.fill(at: face)
+        let edge = CGPoint(x: 590, y: 330) // 脸的最右边
+        engine.tool = .star
+        engine.stickerKind = "smile"
+        engine.color = "#0a84ff"
+        engine.begin(at: edge)
+        engine.end()
+        XCTAssertNil(engine.brushImage(), "贴纸不画在笔迹层")
+        for dx in [-18.0, 18] { // 笑脸两侧，一边在脸上一边在脸外
+            assertColor(try color(engine.stickerImage(), CGPoint(x: edge.x + dx, y: edge.y - 18)), 10, 132, 255)
+        }
+        assertColor(try color(engine.composed(scale: 2)?.cgImage, CGPoint(x: edge.x, y: edge.y - 28)), 10, 132, 255)
+
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.stickers.isEmpty)
+        engine.begin(at: edge)
+        engine.end()
+        let inside = CGPoint(x: 560, y: 330)
+        engine.begin(at: inside)
+        engine.end()
+        engine.tool = .eraser
+        engine.begin(at: inside)
+        engine.end()
+        XCTAssertTrue(engine.stickers.isEmpty)
+        XCTAssertNotNil(engine.fills["4"], "揭贴纸时不清填色")
+        XCTAssertTrue(engine.undo())
+        XCTAssertEqual(engine.stickers.count, 2)
+    }
+
+    func testStickersAreSaved() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engine = cat()
+        engine.tool = .star
+        for kind in StickerKind.all {
+            engine.stickerKind = kind.id
+            engine.begin(at: face)
+            engine.end()
+        }
+        XCTAssertFalse(engine.isBlank)
+        let store = ArtStore(root: folder)
+        store.save(engine)
+        store.flush()
+        let again = ArtStore(root: folder)
+        XCTAssertEqual(again.open(again.arts[0]).stickers, engine.stickers)
+        XCTAssertNotNil(again.progress["cat"])
     }
 
     // MARK: 进度

@@ -14,6 +14,8 @@ final class PaperView: UIView {
     var onTouch: (Tool, Bool) -> Void
     private let engine: PaperEngine
     private let fillLayer = CALayer(), revealLayer = CALayer(), brushLayer = CALayer(), lineLayer = CALayer()
+    private let stickerLayer = CALayer()
+    private var layers: [CALayer] { [fillLayer, revealLayer, brushLayer, lineLayer, stickerLayer] }
     private var active: UITouch?
     private var revealCount = 0
 
@@ -26,12 +28,16 @@ final class PaperView: UIView {
         isAccessibilityElement = true
         accessibilityLabel = "画纸，\(engine.page.name)"
         accessibilityTraits = .allowsDirectInteraction
-        for item in [fillLayer, revealLayer, brushLayer, lineLayer] { layer.addSublayer(item) }
+        for item in layers { layer.addSublayer(item) }
         fillLayer.contents = engine.fillImage()
         brushLayer.contents = engine.brushImage()
         lineLayer.contents = engine.lineImage()
+        stickerLayer.contents = engine.stickerImage()
         engine.onFill = { [weak self] point in self?.showFill(from: point) }
         engine.onBrush = { [weak self] in self?.showBrush() }
+        engine.onStickers = { [weak self] in
+            self?.withoutAnimation { self?.stickerLayer.contents = self?.engine.stickerImage() }
+        }
     }
 
     @available(*, unavailable)
@@ -40,7 +46,7 @@ final class PaperView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         withoutAnimation {
-            for item in [fillLayer, revealLayer, brushLayer, lineLayer] { item.frame = bounds }
+            for item in layers { item.frame = bounds }
         }
     }
 

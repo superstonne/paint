@@ -58,7 +58,10 @@ const I={
   album:[{d:rr(3.5,5,17,14,3)+'M4 16l4-4 3.5 3.5 3-3 5.5 5'}],lock:[{d:rr(5,10.5,14,10,2.5)+'M8 10.5V8a4 4 0 0 1 8 0v2.5'}]
 };
 const icons=Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.map(({d,turn:t,...r})=>({d:norm(d,t?turn(t):undefined),...r}))]));
+const stickers=require('./stickers.js').map(k=>({...k,parts:k.parts.map(q=>({...q,d:norm(q.d)}))}));
+fs.writeFileSync(path.join(out,'stickers.json'),JSON.stringify(stickers,null,1));
 fs.writeFileSync(path.join(out,'pages.json'),JSON.stringify(pages,null,1));
 fs.writeFileSync(path.join(out,'icons.json'),JSON.stringify(icons,null,1));
 module.exports={PAGES,pages,icons,I,norm};
+if(require.main===module)console.log('贴纸',stickers.length,'种');
 if(require.main===module)console.log('画纸',pages.length,'张；可填色块',pages.map(p=>p.name+p.regions.length).join(' '));

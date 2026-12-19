@@ -65,16 +65,4 @@ enum Paper {
         }
         context.restoreGState()
     }
-
-    static func star(center: CGPoint, radius: CGFloat, turn: CGFloat) -> CGPath {
-        let path = CGMutablePath()
-        for i in 0..<10 {
-            let r = i.isMultiple(of: 2) ? radius : radius * 0.45
-            let angle = (turn + CGFloat(i) * 36 - 90) * .pi / 180
-            let p = CGPoint(x: center.x + r * cos(angle), y: center.y + r * sin(angle))
-            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-        }
-        path.closeSubpath()
-        return path
-    }
 }

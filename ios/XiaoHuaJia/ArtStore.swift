@@ -6,11 +6,12 @@ struct Art: Codable, Identifiable, Equatable {
     var fills: [String: String]
     var hasBrush: Bool
     var updated: Date
-    // 后加的两项，旧作品里没有
+    // 后加的几项，旧作品里没有
     var painted: [String]?
     var isDone: Bool?
+    var stickers: [Sticker]?
 
-    var isBlank: Bool { fills.isEmpty && !hasBrush }
+    var isBlank: Bool { fills.isEmpty && !hasBrush && (stickers ?? []).isEmpty }
 }
 
 /// 一张画纸画到哪了，图库里用来显示。
@@ -69,7 +70,8 @@ final class ArtStore: ObservableObject {
         guard !engine.isDrawing, known || !engine.isBlank else { return }
         let art = Art(id: engine.artID, page: engine.page.id, fills: engine.fills,
                       hasBrush: engine.hasBrush, updated: Date(),
-                      painted: engine.painted.sorted(), isDone: engine.isDone)
+                      painted: engine.painted.sorted(), isDone: engine.isDone,
+                      stickers: engine.stickers)
         let brush = engine.brushImage(), thumb = engine.composed(scale: 0.8), folder = folder(art.id)
         // 先更新列表，图库马上就能看到；写盘在后台慢慢来
         fresh[art.id] = thumb
@@ -105,7 +107,8 @@ final class ArtStore: ObservableObject {
         let brush = art.hasBrush
             ? UIImage(contentsOfFile: folder(art.id).appendingPathComponent("brush.png").path)?.cgImage : nil
         return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush, history: history,
-                           painted: art.painted ?? Array(art.fills.keys), isDone: art.isDone ?? false)
+                           painted: art.painted ?? Array(art.fills.keys), isDone: art.isDone ?? false,
+                           stickers: art.stickers ?? [])
     }
 
     func thumbnail(_ art: Art) -> UIImage? {

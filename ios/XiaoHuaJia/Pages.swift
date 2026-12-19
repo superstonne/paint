@@ -148,14 +148,44 @@ struct PaintColor: Identifiable {
     let hex: String
     var id: String { hex }
 
-    static let all: [PaintColor] = [
-        .init(name: "红", hex: "#ff3b30"), .init(name: "橙", hex: "#ff9f0a"),
-        .init(name: "黄", hex: "#ffd60a"), .init(name: "草绿", hex: "#8fd14f"),
-        .init(name: "绿", hex: "#34c759"), .init(name: "天蓝", hex: "#5ac8fa"),
-        .init(name: "蓝", hex: "#0a84ff"), .init(name: "紫", hex: "#a259e6"),
-        .init(name: "粉", hex: "#ff8fa3"), .init(name: "肤色", hex: "#ffd9b8"),
-        .init(name: "棕", hex: "#a2845e"), .init(name: "灰", hex: "#8e8e93"),
-        .init(name: "黑", hex: "#1c1c1e"), .init(name: "白", hex: "#ffffff"),
+    /// 打开就看到的那一盒。
+    static var all: [PaintColor] { ColorBox.all[0].colors }
+}
+
+/// 一盒 14 种颜色。一次只显示一盒，按钮就不用变小。
+struct ColorBox: Identifiable {
+    let id: String
+    let name: String
+    let colors: [PaintColor]
+
+    static let all: [ColorBox] = [
+        .init(id: "vivid", name: "鲜艳", colors: [
+            .init(name: "红", hex: "#ff3b30"), .init(name: "橙", hex: "#ff9f0a"),
+            .init(name: "黄", hex: "#ffd60a"), .init(name: "草绿", hex: "#8fd14f"),
+            .init(name: "绿", hex: "#34c759"), .init(name: "天蓝", hex: "#5ac8fa"),
+            .init(name: "蓝", hex: "#0a84ff"), .init(name: "紫", hex: "#a259e6"),
+            .init(name: "粉", hex: "#ff8fa3"), .init(name: "肤色", hex: "#ffd9b8"),
+            .init(name: "棕", hex: "#a2845e"), .init(name: "灰", hex: "#8e8e93"),
+            .init(name: "黑", hex: "#1c1c1e"), .init(name: "白", hex: "#ffffff"),
+        ]),
+        .init(id: "candy", name: "糖果", colors: [
+            .init(name: "浅红", hex: "#ffb3ba"), .init(name: "蜜桃", hex: "#ffcba4"),
+            .init(name: "奶油黄", hex: "#fff3a3"), .init(name: "嫩绿", hex: "#d4f0a5"),
+            .init(name: "薄荷", hex: "#a8e6cf"), .init(name: "冰蓝", hex: "#b5e8f7"),
+            .init(name: "雾蓝", hex: "#a9c9ff"), .init(name: "淡紫", hex: "#c9b6f2"),
+            .init(name: "泡泡糖", hex: "#f5b8e8"), .init(name: "桃红", hex: "#ff6fae"),
+            .init(name: "珊瑚", hex: "#ff7f6b"), .init(name: "湖绿", hex: "#40d0c2"),
+            .init(name: "蓝紫", hex: "#7f7bff"), .init(name: "奶茶", hex: "#e4d4c0"),
+        ]),
+        .init(id: "nature", name: "自然", colors: [
+            .init(name: "深红", hex: "#b3261e"), .init(name: "南瓜", hex: "#d9601a"),
+            .init(name: "芥末黄", hex: "#e0a800"), .init(name: "橄榄", hex: "#7a8f2a"),
+            .init(name: "森林绿", hex: "#1e7a3c"), .init(name: "孔雀绿", hex: "#0f6e78"),
+            .init(name: "深蓝", hex: "#1d4e9e"), .init(name: "葡萄紫", hex: "#4b2e83"),
+            .init(name: "酒红", hex: "#8e2a5b"), .init(name: "驼色", hex: "#c98f5a"),
+            .init(name: "咖啡", hex: "#6b4226"), .init(name: "沙色", hex: "#f2c9a1"),
+            .init(name: "深灰", hex: "#4a4a4f"), .init(name: "银灰", hex: "#c9ced6"),
+        ]),
     ]
 }
 

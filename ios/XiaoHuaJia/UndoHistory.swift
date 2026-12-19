@@ -9,6 +9,8 @@ final class UndoHistory {
         var brush: (patch: BrushPatch, hadBrush: Bool)?
         /// 这一步之前碰过的块。
         var painted: Set<String> = []
+        /// 贴纸有变化时，记下之前的全部贴纸。
+        var stickers: [Sticker]?
     }
 
     static let keptInMemory = 20

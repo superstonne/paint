@@ -28,6 +28,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var tool = Tool.fill
     @Published private(set) var color = PaintColor.all[0].hex
     @Published private(set) var size: CGFloat = 26
+    @Published private(set) var sticker = StickerKind.all[0].id
+    @Published private(set) var isPickingSticker = false
+    /// 颜色栏现在显示第几盒。
+    @Published private(set) var colorBox = 0
 
     // 家长区的设置
     @Published var look: LookSetting {
@@ -131,6 +135,8 @@ final class AppModel: ObservableObject {
         engine.tool = tool
         engine.color = color
         engine.size = size
+        engine.stickerKind = sticker
+        isPickingSticker = false
         engine.stayInside = stayInside
         engine.onEdit = { [weak self] in self?.saveSoon() }
         histories[engine.artID] = engine.history
@@ -155,9 +161,25 @@ final class AppModel: ObservableObject {
 
     func pick(tool: Tool) {
         guard engine?.isDrawing != true else { return }
+        // 再点一次贴纸按钮可以收起来
+        isPickingSticker = tool == .star && !(self.tool == .star && isPickingSticker)
         self.tool = tool
         engine?.tool = tool
         sound.tone(700, 0.06, volume: 0.1)
+    }
+
+    func pick(sticker: String) {
+        guard engine?.isDrawing != true else { return }
+        self.sticker = sticker
+        engine?.stickerKind = sticker
+        isPickingSticker = false
+        sound.tone(760, 0.08, volume: 0.12, slide: 980)
+    }
+
+    func pick(colorBox: Int) {
+        guard engine?.isDrawing != true else { return }
+        self.colorBox = colorBox
+        sound.tone(480 + Double(colorBox) * 120, 0.08, volume: 0.1)
     }
 
     func pick(size: CGFloat) {
@@ -175,7 +197,7 @@ final class AppModel: ObservableObject {
             tool = .fill
             engine?.tool = .fill
         }
-        let index = PaintColor.all.firstIndex { $0.hex == color } ?? 0
+        let index = ColorBox.all[colorBox].colors.firstIndex { $0.hex == color } ?? 0
         sound.tone(400 + Double(index) * 45, 0.09, volume: 0.12)
     }
 
@@ -189,6 +211,7 @@ final class AppModel: ObservableObject {
     }
 
     func touched(tool: Tool, changed: Bool) {
+        if isPickingSticker { isPickingSticker = false }
         switch tool {
         case .fill:
             if changed {
