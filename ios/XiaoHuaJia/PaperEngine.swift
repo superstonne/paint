@@ -22,6 +22,7 @@ final class PaperEngine {
 
     let artID: String
     let page: Page
+    private let trace: TracedArt?
     var tool: Tool = .fill
     var color = PaintColor.all[0].hex
     var size: CGFloat = 26
@@ -58,6 +59,7 @@ final class PaperEngine {
          history: UndoHistory? = nil) {
         self.artID = artID
         self.page = page
+        trace = page.loadTrace()
         self.fills = fills
         hasBrush = brushImage != nil
         self.history = history ?? UndoHistory()
@@ -68,6 +70,7 @@ final class PaperEngine {
     // MARK: 图像
 
     func fillImage() -> CGImage? {
+        if let trace { return trace.fillImage(fills) }
         guard let context = Paper.makeContext(scale: Self.scale) else { return nil }
         Paper.drawFills(page, fills: fills, in: context, scale: Self.scale)
         return context.makeImage()
@@ -76,6 +79,7 @@ final class PaperEngine {
     func brushImage() -> CGImage? { hasBrush || isDrawing ? brush?.makeImage() : nil }
 
     func lineImage() -> CGImage? {
+        if let trace { return trace.lines }
         guard let context = Paper.makeContext(scale: Self.scale) else { return nil }
         Paper.drawLines(page, in: context, scale: Self.scale)
         return context.makeImage()
@@ -91,12 +95,14 @@ final class PaperEngine {
         return context.makeImage().map { UIImage(cgImage: $0) }
     }
 
+    private func hit(_ p: CGPoint) -> Int? { trace?.region(at: p) ?? page.hit(p) }
+
     // MARK: 填色
 
     /// 返回是否真的改变了颜色。
     @discardableResult
     func fill(at p: CGPoint) -> Bool {
-        let key = page.hit(p).map(String.init) ?? "bg"
+        let key = hit(p).map(String.init) ?? "bg"
         let previous = fills[key]
         guard (previous ?? Paper.white) != color else { return false }
         history.push(.init(fill: (key, previous)))
@@ -110,15 +116,18 @@ final class PaperEngine {
 
     func begin(at p: CGPoint, width: CGFloat = 1) {
         guard stroke == nil, tool != .fill, let brush else { return }
-        let hit = page.hit(p)
+        let hit = self.hit(p)
         stroke = Stroke(key: hit.map(String.init) ?? "bg", before: hasBrush ? brush.makeImage() : nil,
                         touched: reach(p), last: p, mid: p)
 
         brush.saveGState()
+        if let trace, let hit, stayInside, tool != .eraser, let mask = trace.mask(hit) {
+            brush.clip(to: Paper.bounds(brush), mask: mask)
+        }
         Paper.usePaperSpace(brush, scale: Self.scale)
         if tool == .eraser {
             brush.setBlendMode(.clear)
-        } else if stayInside {
+        } else if stayInside, trace == nil {
             // 只留在下笔的那一块里，再挖掉叠在它上面的小块
             if let hit {
                 brush.addPath(page.regions[hit])

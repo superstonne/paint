@@ -41,7 +41,7 @@ enum PathParser {
     }
 }
 
-/// 一张画纸。regions 从后往前叠，每一块都能单独填色。
+/// 一张画纸。内置的由形状拼成，regions 从后往前叠；家长加的来自图片，存在 folder 里。
 final class Page: Identifiable {
     let id: String
     let name: String
@@ -49,6 +49,7 @@ final class Page: Identifiable {
     let regions: [CGPath]
     let lines: CGPath
     let ink: CGPath
+    private let folder: URL?
 
     private struct Raw: Decodable {
         let id, name, cat: String
@@ -63,7 +64,21 @@ final class Page: Identifiable {
         regions = raw.regions.map(PathParser.parse)
         lines = PathParser.parse(raw.lines)
         ink = PathParser.parse(raw.ink)
+        folder = nil
     }
+
+    init(id: String, name: String, folder: URL) {
+        self.id = id
+        self.name = name
+        self.folder = folder
+        category = PageCategory.mine.rawValue
+        regions = []
+        lines = CGMutablePath()
+        ink = CGMutablePath()
+    }
+
+    /// 图片画纸的线条和分块，打开时才读。内置画纸返回 nil。
+    func loadTrace() -> TracedArt? { folder.flatMap(TracedArt.read) }
 
     static let all: [Page] = {
         guard let url = Bundle.main.url(forResource: "pages", withExtension: "json"),
@@ -73,7 +88,12 @@ final class Page: Identifiable {
         return raw.map(Page.init)
     }()
 
-    static func find(_ id: String) -> Page { all.first { $0.id == id } ?? all[0] }
+    /// 家长加的画纸，包括已经从图库里藏起来、但画册里还在用的。
+    @MainActor static var imported: [Page] = []
+
+    @MainActor static func find(_ id: String) -> Page {
+        all.first { $0.id == id } ?? imported.first { $0.id == id } ?? all[0]
+    }
 
     /// 手指落在最上面的哪一块；落在背景上返回 nil。
     func hit(_ p: CGPoint) -> Int? {
@@ -83,17 +103,24 @@ final class Page: Identifiable {
     /// 首页卡片用的缩略图，线条比画纸上粗一些。
     @MainActor lazy var thumbnail: UIImage? = {
         guard let context = Paper.makeContext(scale: 0.8) else { return nil }
-        Paper.drawLines(self, in: context, scale: 0.8, width: 8)
+        if let folder {
+            guard let lines = UIImage(contentsOfFile: folder.appendingPathComponent("lines.png").path)?.cgImage else { return nil }
+            context.interpolationQuality = .high
+            context.draw(lines, in: Paper.bounds(context))
+        } else {
+            Paper.drawLines(self, in: context, scale: 0.8, width: 8)
+        }
         return context.makeImage().map { UIImage(cgImage: $0) }
     }()
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, animal, go, nature, food
+    case all, mine, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
         case .all: return "全部"
+        case .mine: return "我的图"
         case .animal: return "动物"
         case .go: return "车和船"
         case .nature: return "大自然"
@@ -101,8 +128,10 @@ enum PageCategory: String, CaseIterable, Identifiable {
         }
     }
     /// 空白画纸在每个分类里都排第一。
-    var pages: [Page] {
-        Page.all.filter { self == .all || $0.category == rawValue || $0.id == "blank" }
+    func pages(mine: [Page]) -> [Page] {
+        let builtIn = Page.all.filter { self == .all || $0.category == rawValue || $0.id == "blank" }
+        guard self == .all || self == .mine else { return builtIn }
+        return Array(builtIn.prefix(1)) + mine + Array(builtIn.dropFirst())
     }
 }
 

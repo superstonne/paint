@@ -98,6 +98,8 @@ struct ParentView: View {
     var body: some View {
         Panel(title: "家长区") {
             VStack(spacing: 0) {
+                row("画纸") { small("加画纸", color: theme.text) { model.overlay = .pages } }
+                line
                 row("外观") { Segments(options: LookSetting.allCases.map { Choice($0, $0.name) }, value: $model.look) }
                 line
                 row("音效") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.soundOn) }
@@ -140,7 +142,7 @@ struct ParentView: View {
             Spacer()
             control()
         }
-        .frame(height: 74 * u)
+        .frame(height: 70 * u)
     }
 
     private func small(_ title: String, color: Color, action: @escaping () -> Void) -> some View {

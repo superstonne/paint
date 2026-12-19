@@ -9,6 +9,7 @@ struct XiaoHuaJiaApp: App {
             RootView()
                 .environmentObject(model)
                 .environmentObject(model.store)
+                .environmentObject(model.library)
         }
     }
 }
@@ -72,11 +73,12 @@ struct RootView: View {
         case .done: DoneView()
         case .parent: ParentView()
         case .rest: RestView()
+        case .pages: PagesView()
         }
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -86,12 +88,26 @@ enum Demo {
         guard let target = args.string(forKey: "demo") else { return AppModel() }
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("demo-" + UUID().uuidString, isDirectory: true)
-        let model = AppModel(store: ArtStore(root: folder), defaults: UserDefaults(suiteName: "demo") ?? .standard)
+        let model = AppModel(store: ArtStore(root: folder.appendingPathComponent("arts", isDirectory: true)),
+                             library: PageLibrary(root: folder.appendingPathComponent("pages", isDirectory: true)),
+                             defaults: UserDefaults(suiteName: "demo") ?? .standard)
         model.soundOn = false
         model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
         if target == "home" { return model }
         if target == "parent" {
             model.overlay = .parent
+            return model
+        }
+        if target == "pages" || target == "photo" {
+            Task {
+                for id in ["rocket", "bear"] { _ = await model.library.add(snapshot(of: Page.find(id))) }
+                if target == "pages" {
+                    model.overlay = .pages
+                } else if let page = model.library.pages.first {
+                    model.start(page)
+                    if let engine = model.engine { paint(engine) }
+                }
+            }
             return model
         }
         model.start(Page.find("cat"))
@@ -103,6 +119,20 @@ enum Demo {
         default: model.pick(color: "#34c759")
         }
         return model
+    }
+
+    /// 模拟用相机拍一张纸上的线稿：发黄的纸，一角有阴影。
+    static func snapshot(of page: Page) -> UIImage {
+        let size = CGSize(width: 1200, height: 900), box = CGRect(origin: .zero, size: size)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            UIColor(red: 0.93, green: 0.9, blue: 0.82, alpha: 1).setFill()
+            context.fill(box)
+            page.thumbnail?.draw(in: box)
+            let colors = [UIColor.black.withAlphaComponent(0.45).cgColor, UIColor.clear.cgColor] as CFArray
+            if let shade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(shade, start: CGPoint(x: 1200, y: 900), end: CGPoint(x: 300, y: 200), options: [])
+            }
+        }
     }
 
     /// 给小猫涂色，每种工具都用一遍。

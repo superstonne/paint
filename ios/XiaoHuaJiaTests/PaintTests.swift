@@ -38,7 +38,7 @@ final class PaintTests: XCTestCase {
             XCTAssertFalse(page.regions.contains { $0.isEmpty }, page.name)
             XCTAssertNotNil(page.thumbnail)
         }
-        XCTAssertEqual(PageCategory.animal.pages.map(\.id), ["blank", "cat", "bear", "fish", "butterfly"])
+        XCTAssertEqual(PageCategory.animal.pages(mine: []).map(\.id), ["blank", "cat", "bear", "fish", "butterfly"])
     }
 
     func testHitFindsTopRegion() {
@@ -226,6 +226,82 @@ final class PaintTests: XCTestCase {
         assertColor(try color(again.brushImage(), CGPoint(x: 110, y: 60)), 255, 59, 48)
         reopened.removeAll()
         XCTAssertTrue(ArtStore(root: folder).arts.isEmpty)
+    }
+
+    // MARK: 图片变画纸
+
+    /// 发黄、有阴影的照片：线条认得出来，阴影不变成线，每一块能单独填色。
+    func testPhotoBecomesPage() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = PageLibrary(root: folder)
+        let added = await library.add(Demo.snapshot(of: .find("bear")))
+        XCTAssertTrue(added)
+        let page = try XCTUnwrap(library.pages.first)
+        XCTAssertEqual(PageCategory.all.pages(mine: library.pages)[1].id, page.id)
+
+        let engine = PaperEngine(artID: "a", page: page)
+        let face = CGPoint(x: 400, y: 200), corner = CGPoint(x: 740, y: 560), ear = CGPoint(x: 268, y: 175)
+        engine.color = "#ff9f0a"
+        XCTAssertTrue(engine.fill(at: face))
+        assertColor(try color(engine.fillImage(), face), 255, 159, 10)
+        assertColor(try color(engine.fillImage(), corner), 255, 255, 255)
+        assertColor(try color(engine.fillImage(), ear), 255, 255, 255)
+        XCTAssertEqual(try color(engine.lineImage(), corner)[3], 0, "阴影不能变成线")
+
+        engine.tool = .pen
+        engine.size = 46
+        engine.color = "#0a84ff"
+        stroke(engine, from: face, to: CGPoint(x: 780, y: 200))
+        XCTAssertEqual(try color(engine.brushImage(), CGPoint(x: 440, y: 200))[3], 255)
+        XCTAssertEqual(try color(engine.brushImage(), CGPoint(x: 700, y: 200))[3], 0, "不出线")
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.isBlank)
+
+        // 重新启动后还在；有作品在用时只藏起来
+        Page.imported = []
+        let again = PageLibrary(root: folder)
+        XCTAssertEqual(again.pages.map(\.id), [page.id])
+        XCTAssertEqual(PaperEngine(artID: "b", page: .find(page.id)).page.id, page.id)
+        again.remove(again.pages[0], isUsed: true)
+        XCTAssertTrue(again.pages.isEmpty)
+        XCTAssertEqual(Page.find(page.id).id, page.id)
+        XCTAssertNotNil(Page.find(page.id).loadTrace())
+    }
+
+    func testRejectsPicturesWithoutLines() {
+        func flat(_ color: UIColor) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300)).image { context in
+                color.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+            }
+        }
+        XCTAssertNil(TracedArt.trace(flat(.white)))
+        XCTAssertNil(TracedArt.trace(flat(.black)))
+    }
+
+    /// 在图片画纸上画一笔不能太慢。
+    func testStrokeSpeedOnPhotoPage() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = PageLibrary(root: folder)
+        _ = await library.add(Demo.snapshot(of: .find("bear")))
+        let engine = PaperEngine(artID: "a", page: try XCTUnwrap(library.pages.first))
+        engine.size = 46
+        for tool in [Tool.pen, .crayon] {
+            engine.tool = tool
+            engine.begin(at: CGPoint(x: 300, y: 250))
+            let start = Date()
+            for i in 1...60 {
+                engine.move(to: CGPoint(x: 300 + i * 3, y: 250))
+                engine.flush()
+            }
+            let each = Date().timeIntervalSince(start) / 60 * 1000
+            engine.end()
+            print("每次移动 \(tool.name)：\(String(format: "%.1f", each)) 毫秒")
+            XCTAssertLessThan(each, 40)
+        }
     }
 
     func testNightHours() {

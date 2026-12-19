@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var library: PageLibrary
     @Environment(\.theme) private var theme
     @Environment(\.unit) private var u
 
@@ -11,7 +12,7 @@ struct HomeView: View {
             CategoryBar().padding(.horizontal, 44 * u)
             ScrollView(showsIndicators: false) {
                 CardGrid {
-                    ForEach(model.category.pages) { page in
+                    ForEach(model.category.pages(mine: library.pages)) { page in
                         Card(name: page.name) {
                             model.start(page)
                         } picture: {
@@ -59,12 +60,13 @@ struct HomeView: View {
 /// 白天是一条分段控件，夜间是一排描边胶囊。
 private struct CategoryBar: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var library: PageLibrary
     @Environment(\.theme) private var theme
     @Environment(\.unit) private var u
 
     var body: some View {
         HStack(spacing: (theme.isNight ? 10 : 2) * u) {
-            ForEach(PageCategory.allCases) { category in
+            ForEach(PageCategory.allCases.filter { $0 != .mine || !library.pages.isEmpty }) { category in
                 let on = model.category == category
                 Button {
                     model.category = category

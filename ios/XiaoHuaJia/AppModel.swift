@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Screen: Equatable { case home, draw, album }
-enum Overlay: Equatable { case done, parent, rest }
+enum Overlay: Equatable { case done, parent, rest, pages }
 
 enum LookSetting: Int, CaseIterable {
     case auto, day, night
@@ -55,6 +55,7 @@ final class AppModel: ObservableObject {
     }
 
     let store: ArtStore
+    let library: PageLibrary
     let sound = Sound()
     private let defaults: UserDefaults
     /// 这次打开 App 以来画过的每张画的撤销记录，从画册重新打开时接着用。
@@ -62,8 +63,9 @@ final class AppModel: ObservableObject {
     private var drawnSeconds = 0
     private var pendingSave: Task<Void, Never>?
 
-    init(store: ArtStore? = nil, defaults: UserDefaults = .standard) {
+    init(store: ArtStore? = nil, library: PageLibrary? = nil, defaults: UserDefaults = .standard) {
         defaults.register(defaults: ["sound": true, "stay": true])
+        self.library = library ?? PageLibrary()
         self.store = store ?? ArtStore()
         self.defaults = defaults
         look = LookSetting(rawValue: defaults.integer(forKey: "look")) ?? .auto
