@@ -81,7 +81,7 @@ struct RootView: View {
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world|play -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -100,6 +100,21 @@ enum Demo {
         if target == "home" { return model }
         if target == "parent" {
             model.overlay = .parent
+            return model
+        }
+        if target == "play" { // 一直循环，方便截图看动作
+            model.start(Page.find(args.string(forKey: "demoPage") ?? "trex"))
+            if let engine = model.engine {
+                engine.color = "#bfe6ff"
+                engine.fill(at: CGPoint(x: 790, y: 300))
+                for (i, region) in engine.page.regions.enumerated() {
+                    engine.color = PaintColor.all[(i * 3 + 1) % 10].hex
+                    let box = region.boundingBoxOfPath
+                    engine.fill(at: CGPoint(x: box.midX, y: box.midY))
+                }
+            }
+            model.finish()
+            model.stage?.loops = true
             return model
         }
         if target == "pages" || target == "photo" {

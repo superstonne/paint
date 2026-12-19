@@ -7,6 +7,16 @@ struct Sticker: Codable, Equatable {
     let x, y: CGFloat
     /// 半径和旋转角度（弧度）。
     let radius, turn: CGFloat
+
+    /// context 要先换成画纸坐标。
+    func draw(in context: CGContext) {
+        context.saveGState()
+        context.translateBy(x: x, y: y)
+        context.rotate(by: turn)
+        context.scaleBy(x: radius / 50, y: radius / 50)
+        StickerKind.find(kind).draw(in: context, color: color)
+        context.restoreGState()
+    }
 }
 
 /// 贴纸图案，数据在 stickers.json，由 tools/stickers.js 导出。画在 100×100 的格子里。

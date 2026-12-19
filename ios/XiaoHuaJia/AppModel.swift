@@ -18,7 +18,11 @@ enum LookSetting: Int, CaseIterable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.home
-    @Published var overlay: Overlay?
+    @Published var overlay: Overlay? {
+        didSet { if overlay != .done { stage = nil } }
+    }
+    /// 画好后会动的舞台。系统开了“减弱动态效果”时没有，只显示图片。
+    @Published private(set) var stage: PlayScene?
     @Published var category = PageCategory.all
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
@@ -177,9 +181,16 @@ final class AppModel: ObservableObject {
             store.save(engine)
         }
         finished = engine.composed(scale: 1.6)
+        let page = engine.page
+        stage = UIAccessibility.isReduceMotionEnabled ? nil : Performance(engine).map { PlayScene($0) }
         overlay = .done
         sound.fanfare()
-        let page = engine.page
+        if let stage, page.kind == "count" {
+            // 跳一个念一个，数完再夸
+            stage.onCount = { [weak self] n in self?.speech.say(Speech.numbers[min(n, 10) - 1]) }
+            stage.onFinish = { [weak self] in self?.speech.praise(page) }
+            return
+        }
         Task { [weak self] in // 等音乐响完再夸
             try? await Task.sleep(nanoseconds: 700_000_000)
             guard let self, self.overlay == .done else { return }

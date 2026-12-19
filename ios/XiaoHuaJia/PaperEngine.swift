@@ -101,14 +101,7 @@ final class PaperEngine {
     func stickerImage() -> CGImage? {
         guard !stickers.isEmpty, let context = Paper.makeContext(scale: Self.scale) else { return nil }
         Paper.usePaperSpace(context, scale: Self.scale)
-        for sticker in stickers {
-            context.saveGState()
-            context.translateBy(x: sticker.x, y: sticker.y)
-            context.rotate(by: sticker.turn)
-            context.scaleBy(x: sticker.radius / 50, y: sticker.radius / 50)
-            StickerKind.find(sticker.kind).draw(in: context, color: sticker.color)
-            context.restoreGState()
-        }
+        for sticker in stickers { sticker.draw(in: context) }
         return context.makeImage()
     }
 

@@ -535,7 +535,7 @@ const spikes=(cx,cy,rx,ry,len,list)=>list.map(a=>{const t=a*Math.PI/180,u=.17,q=
 const el=(x,y,a,b=a)=>{const k=.5523,u=f1(a*k),v=f1(b*k);return `M${f1(x-a)} ${y}C${f1(x-a)} ${f1(y-v)} ${f1(x-u)} ${f1(y-b)} ${x} ${f1(y-b)}C${f1(x+u)} ${f1(y-b)} ${f1(x+a)} ${f1(y-v)} ${f1(x+a)} ${y}C${f1(x+a)} ${f1(y+v)} ${f1(x+u)} ${f1(y+b)} ${x} ${f1(y+b)}C${f1(x-u)} ${f1(y+b)} ${f1(x-a)} ${f1(y+v)} ${f1(x-a)} ${y}Z`};
 const move=(d,s,dx,dy,flip)=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,x,y)=>`${f1((flip?800-x:+x)*s+dx)} ${f1(y*s+dy)}`);
 const put=(a,s,dx,dy,flip)=>({regions:a.regions.map(d=>move(d,s,dx,dy,flip)),lines:(a.lines||[]).map(d=>move(d,s,dx,dy,flip)),ink:(a.ink||[]).map(d=>move(d,s,dx,dy,flip))});
-const scene=(id,name,cat,...layers)=>({id,name,cat,regions:layers.flatMap(l=>typeof l==='string'?[l]:l.regions||[]),lines:layers.flatMap(l=>l.lines||[]),ink:layers.flatMap(l=>l.ink||[])});
+const scene=(id,name,cat,...layers)=>({id,name,cat,layers,regions:layers.flatMap(l=>typeof l==='string'?[l]:l.regions||[]),lines:layers.flatMap(l=>l.lines||[]),ink:layers.flatMap(l=>l.ink||[])});
 const leg=(x,y,w,h)=>`M${x} ${y}L${x+4} ${y+h-16}Q${x-14} ${y+h-12} ${x-12} ${y+h}L${x+w} ${y+h}L${x+w} ${y}Z`;
 const tri=(x,y,w,h)=>`M${x} ${y}L${x+w} ${y}L${x+w/2} ${y+h}Z`;
 const sun=(x,y,r=44)=>({regions:[C(x,y,r)],lines:[rays(x,y,r)]});

@@ -314,6 +314,71 @@ final class PaintTests: XCTestCase {
         }
     }
 
+    // MARK: 动起来
+
+    func testEveryPageHasActors() {
+        let kinds: Set = ["wobble", "fly", "drive", "sail", "swim", "flutter", "planet", "mill", "count", "bounce"]
+        for page in Page.all where page.id != "blank" {
+            XCTAssertTrue(kinds.contains(page.kind), page.name)
+            XCTAssertEqual(page.parts.flatMap(\.regions).sorted(), Array(page.regions.indices), page.name)
+            XCTAssertTrue(page.parts.contains { $0.role == "body" || $0.role == "item" }, page.name)
+        }
+        XCTAssertEqual(Page.find("count7").parts.filter { $0.role == "item" }.count, 7)
+    }
+
+    /// 动的是孩子画好的样子：颜色、笔迹、贴纸跟着主角走，天上的留在背景，主角走开后不留影子。
+    func testActorCarriesChildsWork() throws {
+        let engine = PaperEngine(artID: "a", page: .find("trex"))
+        let head = CGPoint(x: 180, y: 150), sky = CGPoint(x: 560, y: 120), cheek = CGPoint(x: 300, y: 180)
+        engine.color = "#34c759"
+        engine.fill(at: head)
+        engine.color = "#5ac8fa"
+        engine.fill(at: sky)
+        engine.tool = .pen
+        engine.color = "#ff3b30"
+        engine.size = 12
+        engine.begin(at: cheek)
+        engine.end()
+        engine.begin(at: CGPoint(x: 560, y: 200))
+        engine.end()
+        engine.tool = .star
+        engine.color = "#a259e6"
+        for p in [CGPoint(x: 180, y: 190), CGPoint(x: 480, y: 120)] {
+            engine.begin(at: p)
+            engine.end()
+        }
+        let show = try XCTUnwrap(Performance(engine))
+        XCTAssertEqual(show.actors.count, 1)
+        let body = show.actors[0].image
+        assertColor(try color(body, head), 52, 199, 89)
+        assertColor(try color(body, cheek), 255, 59, 48)
+        assertColor(try color(body, CGPoint(x: 180, y: 190)), 162, 89, 230)
+        XCTAssertEqual(try color(body, sky)[3], 0)
+        for p in [head, cheek, CGPoint(x: 180, y: 190)] { assertColor(try color(show.back, p), 90, 200, 250) }
+        assertColor(try color(show.back, CGPoint(x: 560, y: 200)), 255, 59, 48)
+        assertColor(try color(show.back, CGPoint(x: 480, y: 120)), 162, 89, 230)
+    }
+
+    /// 每张画纸都从头演到尾，数数的要刚好数完，结束时回到原位。
+    func testEveryPagePlaysThrough() throws {
+        for page in Page.all {
+            let engine = PaperEngine(artID: "a", page: page)
+            let scene = PlayScene(try XCTUnwrap(Performance(engine), page.name))
+            var counted: [Int] = [], finished = 0
+            scene.onCount = { counted.append($0) }
+            scene.onFinish = { finished += 1 }
+            let before = scene.children.map(\.position)
+            for i in 0...120 { scene.update(100 + Double(i) * 0.1) }
+            XCTAssertEqual(finished, 1, page.name)
+            let items = page.parts.filter { $0.role == "item" }.count
+            XCTAssertEqual(counted, items > 0 ? Array(1...items) : [], page.name)
+            for (a, b) in zip(before, scene.children.map(\.position)).prefix(1 + page.parts.count) {
+                XCTAssertEqual(a.x, b.x, accuracy: 0.01, page.name)
+                XCTAssertEqual(a.y, b.y, accuracy: 0.01, page.name)
+            }
+        }
+    }
+
     // MARK: 朗读
 
     func testSpokenNames() {

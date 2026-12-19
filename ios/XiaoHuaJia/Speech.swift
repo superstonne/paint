@@ -34,6 +34,7 @@ final class Speech {
         synthesizer.speak(utterance)
     }
 
+    static let numbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
     private static let praises = ["真漂亮！", "你真棒！", "太好看了！", "颜色选得真好！", "好厉害呀！", "我好喜欢！"]
 
     func praise(_ page: Page) {

@@ -49,12 +49,27 @@ final class Page: Identifiable {
     let regions: [CGPath]
     let lines: CGPath
     let ink: CGPath
+    /// 画好后怎么动，以及哪些块是背景、主角、前景。由 tools/parts.js 分好。
+    let kind: String
+    let parts: [Part]
     private let folder: URL?
 
+    struct Part {
+        let role: String
+        let regions: [Int]
+        let lines, ink: CGPath
+    }
+
     private struct Raw: Decodable {
-        let id, name, cat: String
+        struct Part: Decodable {
+            let role: String
+            let regions: [Int]
+            let lines, ink: String
+        }
+        let id, name, cat, kind: String
         let regions: [String]
         let lines, ink: String
+        let parts: [Part]
     }
 
     private init(_ raw: Raw) {
@@ -64,6 +79,10 @@ final class Page: Identifiable {
         regions = raw.regions.map(PathParser.parse)
         lines = PathParser.parse(raw.lines)
         ink = PathParser.parse(raw.ink)
+        kind = raw.kind
+        parts = raw.parts.map {
+            Part(role: $0.role, regions: $0.regions, lines: PathParser.parse($0.lines), ink: PathParser.parse($0.ink))
+        }
         folder = nil
     }
 
@@ -76,6 +95,8 @@ final class Page: Identifiable {
         regions = []
         lines = CGMutablePath()
         ink = CGMutablePath()
+        kind = "bounce"
+        parts = []
     }
 
     /// 能填色的块数，用来算进度。图片画纸在导入时数好。

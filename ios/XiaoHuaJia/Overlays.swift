@@ -1,3 +1,4 @@
+import SpriteKit
 import SwiftUI
 
 struct Panel<Content: View>: View {
@@ -51,9 +52,15 @@ struct DoneView: View {
     var body: some View {
         Panel(title: "画好啦！") {
             if let image = model.finished {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: 496 * u, height: 372 * u)
+                Group {
+                    if let stage = model.stage {
+                        SpriteView(scene: stage, preferredFramesPerSecond: 60)
+                            .onTapGesture { stage.replay() }
+                    } else {
+                        Image(uiImage: image).resizable()
+                    }
+                }
+                    .frame(width: 560 * u, height: 420 * u)
                     .clipShape(RoundedRectangle(cornerRadius: 22 * u, style: .continuous))
                     .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
                     .rotationEffect(.degrees(-1.5))

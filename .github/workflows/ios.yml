@@ -68,6 +68,14 @@ jobs:
             done
           done
 
+      - name: 动画截图
+        run: |
+          for page in trex rocket count3 windmill earth castle mosa ptera; do
+            xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo play -demoPage $page -demoLook day
+            sleep 4
+            for n in 1 2 3; do xcrun simctl io "$UDID" screenshot "shots/play-$page-$n.png"; done
+          done
+
       - name: 打未签名的安装包
         run: |
           xcodebuild build -project XiaoHuaJia.xcodeproj -scheme XiaoHuaJia -configuration Release \
