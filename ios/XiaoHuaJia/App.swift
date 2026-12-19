@@ -65,6 +65,8 @@ struct RootView: View {
             HomeView()
         case .album:
             AlbumView()
+        case .story:
+            StoryView()
         case .draw:
             if let engine = model.engine { DrawView(engine: engine).id(engine.artID) }
         }
@@ -98,6 +100,14 @@ enum Demo {
         model.speech.enabled = false // 只关声音，界面照常显示朗读按钮
         model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
         if target == "home" { return model }
+        if target.hasPrefix("story") { // storymake 捏自己，storypaint 涂爷爷，storyplay 讲故事
+            let step = String(target.dropFirst(5))
+            let done = ["girl", "grandpa", "turnip", "grandma", "dog", "cat", "mouse"].map { "\"\($0)\":true" }.joined(separator: ",")
+            let paint = ##""girl":{"hair":"#a2704a","skin":"#ffe0c8","top":"#ff8fc0","hem":"#a259e6"},"grandpa":{"hat":"#ffd60a","band":"#ff5a4d","skin":"#ffe0c8","shirt":"#5ac8fa","pants":"#2f7bf6"},"turnip":{"root":"#ffe0c8","top":"#a259e6","leaf1":"#8fd14f","leaf2":"#34c759","leaf3":"#8fd14f"}"##
+            StoryPack.save(step == "make" ? #"{"demo":"make"}"# : "{\"demo\":\"\(step)\",\"me\":{\"face\":0,\"hair\":1,\"eyes\":0,\"clothes\":0,\"extra\":0},\"done\":{\(done)},\"paint\":{\(paint)}}")
+            model.go(.story)
+            return model
+        }
         if target == "parent" {
             model.overlay = .parent
             return model

@@ -19,8 +19,11 @@ targets:
     platform: iOS
     sources:
       - path: XiaoHuaJia
-        excludes: ["Resources/raster"]
+        excludes: ["Resources/raster", "Resources/stories"]
       - path: XiaoHuaJia/Resources/raster
+        type: folder
+        buildPhase: resources
+      - path: XiaoHuaJia/Resources/stories
         type: folder
         buildPhase: resources
     settings:

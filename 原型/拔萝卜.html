@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>会动的故事书：拔萝卜</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:none}
 body{background:#efe6d6;font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Microsoft YaHei",system-ui,sans-serif;display:grid;place-items:center;overflow:hidden;user-select:none;-webkit-user-select:none;color:#2b2a33}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 #app{position:relative;width:min(100vw,calc(100vh*4/3));aspect-ratio:4/3;font-size:min(1vw,calc(100vh*4/300));background:#f7f0e2;border-radius:2em;overflow:hidden;box-shadow:0 1em 4em #6b553033}
@@ -30,6 +30,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </style>
 <div id="app">
   <section class="screen on" id="shelf"><h1>听故事</h1><div class="books"><button class="cover" data-lang="zh" aria-label="拔萝卜"><svg viewBox="0 0 600 740"></svg></button><button class="cover" data-lang="en" aria-label="The Big Turnip"><svg viewBox="0 0 600 740"></svg></button></div><div class="plank"></div>
+    <button class="round" id="out" style="left:2.2em;top:2.2em;display:none" aria-label="回小画家"><svg viewBox="0 0 24 24" fill="none" stroke="#7d7461" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg></button>
     <button class="round" id="mirror" aria-label="换个样子"><svg viewBox="240 70 320 320"></svg></button></section>
   <section class="screen" id="make"><svg id="self" viewBox="170 10 460 580"></svg><div id="steps"></div><div id="choices"></div><button class="icon go" id="onward" aria-label="下一步"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg></button></section>
   <section class="screen" id="read"><svg id="pic" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"></svg><div class="strip"><p id="text"></p></div>
@@ -62,7 +63,7 @@ function tube(pts,w){
 
 /* ================= 声音 ================= */
 let audio;const wake=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};
-function tone(a,len=.14,b=a,vol=.1,type='sine',wait=0){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+wait;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0007,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len+.03)}
+function tone(a,len=.14,b=a,vol=.1,type='sine',wait=0){if(!audio||MUTE.sound)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+wait;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0007,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len+.03)}
 const SFX={plop:()=>tone(rnd(300,520),.13,rnd(900,1300)),giggle:()=>[0,.1,.2,.3].forEach((w,i)=>tone(i%2?620:500,.12,i%2?480:700,.08,'triangle',w)),page:()=>{tone(900,.22,240,.05,'triangle')},
   splash:()=>{tone(520,.5,90,.14,'triangle');[.1,.2,.32,.45].forEach(w=>tone(rnd(400,700),.14,rnd(1000,1500),.06,'sine',w))},knock:()=>{tone(190,.12,120,.25,'triangle');tone(380,.06,240,.12,'square')},
   snap:()=>[0,.16,.32].forEach(w=>{tone(1300,.05,700,.08,'square',w)}),sob:()=>tone(520,.5,330,.07,'triangle'),shine:()=>[784,988,1175,1568,1976].forEach((n,i)=>tone(n,.5,n,.07,'sine',i*.09)),
@@ -95,8 +96,10 @@ function makeFace(parent,{x=400,y=262,k=1,eyes=null,cheek='#ff5f6d',mouth=58,bro
 /* ================= 故事文字：中文、英文各一份。who 决定谁的嘴在动、用谁的声音 ================= */
 let gidc=0;
 const SET0={me:null,paint:{},done:{},lang:'zh'};
-let CAST={...SET0};try{CAST={...SET0,...JSON.parse(localStorage.getItem('turnip3')||'{}')}}catch(e){}
-const save=()=>{try{localStorage.setItem('turnip3',JSON.stringify(CAST))}catch(e){}};
+/* 在小画家里打开时，存档、返回和静音都由 App 管；在浏览器里打开就存在本地 */
+const APP=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.story,MUTE=window.MUTE||{};
+let CAST={...SET0};try{CAST={...SET0,...JSON.parse((APP?window.SAVED:localStorage.getItem('turnip3'))||'{}')}}catch(e){}
+const save=()=>{if(APP){APP.postMessage({save:JSON.stringify(CAST)});return}try{localStorage.setItem('turnip3',JSON.stringify(CAST))}catch(e){}};
 const L={
   s1:['narr','爷爷种下了一颗小小的萝卜。','Grandpa planted a little turnip.'],
   s2:['grandpa','“快快长，快快长，长得大大的！”','“Grow, grow, grow big!”'],
@@ -201,10 +204,15 @@ function pickVoice(lang,who){const man=who==='grandpa'||who==='dog',vs=speechSyn
 const PITCH={narr:1.05,grandpa:.75,grandma:.95,girl:1.4,dog:1.05,cat:1.5,mouse:1.85,all:1.2};
 async function voice(key,text,lang,who,onlen){
   hush();/* 一次只有一个声音 */
+  if(MUTE.speech)return false;
   const b64=PACK[key];
-  if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer),src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
+  if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer),src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();const late=()=>setTimeout(()=>resting?late():r(),buf.duration*1000+1500);late();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
   if(audio&&'speechSynthesis'in window){const v=pickVoice(lang,who);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,''));u.voice=v;u.lang=v.lang;u.rate=lang==='en'?.8:.9;u.pitch=/natural/i.test(v.name)?1+(PITCH[who]-1)*.4:PITCH[who];await Promise.race([new Promise(r=>{u.onend=u.onerror=r;voice.stop=r;speechSynthesis.speak(u)}),wait(text.length*(lang==='en'?130:420)+2500)]);return true}}
   return false}
+let resting=false;
+/* 休息提醒弹出来、切到后台时停住，回来接着讲 */
+window.nap=on=>{resting=on;if(audio)on?audio.suspend():audio.resume()};
+document.addEventListener('visibilitychange',()=>nap(document.hidden));addEventListener('pointerdown',()=>{if(audio&&!resting&&audio.state!=='running')audio.resume()},true);
 function hush(){voice.stop&&voice.stop();if('speechSynthesis'in window)speechSynthesis.cancel();meter.on=false}
 const langNow=()=>CAST.lang;
 async function say(id){
@@ -359,6 +367,9 @@ function covers(){document.querySelectorAll('.cover').forEach(b=>{const v=b.firs
 const begin=()=>{show2('read');story()};
 document.querySelectorAll('.cover').forEach(b=>b.onclick=()=>{wake();if('speechSynthesis'in window)speechSynthesis.getVoices();CAST.lang=b.dataset.lang;save();SFX.shine();CAST.done.girl?begin():makeMe(begin)});
 $('mirror').onclick=()=>{wake();makeMe(()=>show('shelf'))};$('away').innerHTML=$('back').innerHTML;
+if(APP){$('out').style.display='';$('out').onclick=()=>{hush();APP.postMessage({exit:true})}}
 covers();requestAnimationFrame(frame);
+/* 截图用：直接打开某一步 */
+if(CAST.demo){const d=CAST.demo;delete CAST.demo;if(d==='make')makeMe(begin);if(d==='paint')paint('grandpa');if(d==='play')begin()}
 </script>
 </html>

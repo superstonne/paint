@@ -1,6 +1,6 @@
 // 电脑端的同步程序：把最新的画纸给家里的 iPad。
 // 用法：双击项目文件夹里的“开始同步.bat”，或运行 node ios/tools/serve.js
-// 只给画纸：content.json，和图片画纸的 labels.bin、lines.png。只理会家里网络来的请求，别的一概不给。
+// 只给画纸和故事：content.json，图片画纸的 labels.bin、lines.png，stories 里清单上的文件。只理会家里网络来的请求，别的一概不给。
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const ROOT=path.join(__dirname,'..','XiaoHuaJia','Resources'),FILE=path.join(ROOT,'content.json');
 // 图片画纸的清单。还没用 trace-raster.py 处理过的不给
@@ -19,6 +19,9 @@ const server=http.createServer((req,res)=>{
   try{
     if(req.url==='/content.json'){const data=fs.readFileSync(FILE);send(data);console.log(`${now()}  ${ip} 来取画纸，共 ${JSON.parse(data).pages.length-1} 张`);return}
     if(req.url==='/raster-pages.json')return send(Buffer.from(JSON.stringify(pictures())));
+    if(req.url==='/stories.json')return send(fs.readFileSync(path.join(ROOT,'stories','stories.json')));
+    const b=/^\/stories\/([a-z0-9-]+\.(?:html|js))$/.exec(req.url);
+    if(b&&JSON.parse(fs.readFileSync(path.join(ROOT,'stories','stories.json'))).files.some(f=>f.name===b[1])){send(fs.readFileSync(path.join(ROOT,'stories',b[1])));if(b[1]==='index.html')console.log(`${now()}  ${ip} 取走了故事`);return}
     const m=/^\/raster\/([a-z0-9-]+)\/(labels\.bin|lines\.png)$/.exec(req.url);
     if(m&&pictures().some(p=>p.id===m[1])){send(fs.readFileSync(path.join(ROOT,'raster',m[1],m[2])));if(m[2]==='lines.png')console.log(`${now()}  ${ip} 取走了图片画纸 ${m[1]}`);return}
     no(404,'没有这个文件');

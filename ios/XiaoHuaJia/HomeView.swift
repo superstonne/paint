@@ -51,6 +51,22 @@ struct HomeView: View {
         .padding(.top, 38 * u)
     }
 
+    private func door(_ title: String, icon: String, to screen: Screen) -> some View {
+        Button {
+            model.sound.tone(600, 0.06, volume: 0.1)
+            model.go(screen)
+        } label: {
+            HStack(spacing: 10 * u) {
+                Icon(name: icon, size: 28 * u, fill: icon == "book" ? .hex("#ffd60a") : .clear).foregroundColor(theme.accent)
+                Text(title).font(.round(18 * u))
+            }
+            .padding(.horizontal, 20 * u)
+            .frame(height: 64 * u)
+            .surface(Capsule())
+        }
+        .buttonStyle(SquishStyle())
+    }
+
     private func hint(_ progress: PageProgress?) -> String {
         guard let progress else { return "还没画过" }
         return progress.isDone ? "画好了" : "画到一半，\(Int(progress.fraction * 100))%"
@@ -79,19 +95,8 @@ struct HomeView: View {
             }
             Spacer()
             tally
-            Button {
-                model.sound.tone(600, 0.06, volume: 0.1)
-                model.go(.album)
-            } label: {
-                HStack(spacing: 10 * u) {
-                    Icon(name: "album", size: 28 * u).foregroundColor(theme.accent)
-                    Text("我的画册").font(.round(18 * u))
-                }
-                .padding(.horizontal, 22 * u)
-                .frame(height: 64 * u)
-                .surface(Capsule())
-            }
-            .buttonStyle(SquishStyle())
+            door("听故事", icon: "book", to: .story)
+            door("我的画册", icon: "album", to: .album)
             HoldButton(name: "家长区，按住两秒进入") {
                 model.overlay = .parent
             } label: {

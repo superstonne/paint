@@ -1,3 +1,4 @@
+import CryptoKit
 import Network
 import XCTest
 @testable import XiaoHuaJia
@@ -532,7 +533,11 @@ final class PaintTests: XCTestCase {
         let before = Page.all.count, data = try edited { root in self.addPage(&root) }
         XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "test" })
 
-        let computer: ContentSync.Fetch = { path in path == "/content.json" ? data : Data("[]".utf8) }
+        let stories = try Data(contentsOf: StoryPack.bundledFolder.appendingPathComponent("stories.json"))
+        let computer: ContentSync.Fetch = { path in
+            if path == "/content.json" { return data }
+            return path == "/stories.json" ? stories : Data("[]".utf8)
+        }
         await model.sync { computer }
         XCTAssertEqual(model.syncMessage, "来了 1 张新画纸")
         XCTAssertEqual(Page.all.count, before + 1)
@@ -587,6 +592,80 @@ final class PaintTests: XCTestCase {
         }
         XCTAssertEqual(Page.bundled.count, before + 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("bad-one").path))
+    }
+
+    // MARK: 听故事
+
+    private func storyPage(_ save: URL, folder: URL = StoryPack.bundledFolder, onExit: @escaping () -> Void = {}) async throws -> StoryPage {
+        let page = StoryPage(folder: folder, saveFile: save, mute: .init(sound: true, speech: true), onExit: onExit)
+        page.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
+        for _ in 0..<100 {
+            if try await page.web.evaluateJavaScript("typeof covers==='function'&&document.readyState==='complete'") as? Bool == true { return page }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTFail("故事书没有打开")
+        return page
+    }
+
+    /// App 里打开的故事书：两本书、有配音、能存档，重开还在；返回按钮能回小画家。
+    func testStoryBookOpensAndSaves() async throws {
+        let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: save) }
+        let left = expectation(description: "返回")
+        let page = try await storyPage(save) { left.fulfill() }
+        func ask(_ code: String, _ page: StoryPage) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
+        let books = try await ask("document.querySelectorAll('.cover').length", page) as? Int
+        XCTAssertEqual(books, 2)
+        let missing = try await ask("Object.keys(L).flatMap(k=>['zh:'+k,'en:'+k]).filter(k=>!PACK[k]).join()", page) as? String
+        XCTAssertEqual(missing, "", "每句话都要有配音")
+        _ = try await ask("CAST.me={face:1,hair:4,eyes:2,clothes:3,extra:0};CAST.paint.dog={fur:'#5ac8fa'};CAST.done.dog=true;save();1", page)
+        for _ in 0..<50 where StoryPack.saved(at: save) == "{}" { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
+        _ = try await ask("document.getElementById('out').click();1", page)
+        await fulfillment(of: [left], timeout: 5)
+
+        let again = try await storyPage(save)
+        let hair = try await ask("CAST.me.hair", again) as? Int, dog = try await ask("CAST.done.dog", again) as? Bool
+        XCTAssertEqual(hair, 4)
+        XCTAssertEqual(dog, true)
+        // 坏的存档不要
+        StoryPack.save("不是存档", to: save)
+        XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
+        try Data("坏了".utf8).write(to: save)
+        XCTAssertEqual(StoryPack.saved(at: save), "{}")
+    }
+
+    /// 故事也能同步：新的换上，旧的、坏的、带路径的都不要。
+    func testStoriesSync() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let own = try XCTUnwrap(StoryPack.manifest(in: StoryPack.bundledFolder))
+        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
+        let body = Data("<!doctype html><p>新故事".utf8)
+        func server(version: Int, name: String = "index.html", sent: Data? = nil) throws -> ContentSync.Fetch {
+            let hash = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
+            let list = try JSONEncoder().encode(StoryPack.Manifest(version: version, files: [.init(name: name, size: body.count, sha256: hash)]))
+            return { path in path == "/stories.json" ? list : (sent ?? body) }
+        }
+        let same = try await StoryPack.fetch(server(version: own.version), to: root)
+        XCTAssertFalse(same)
+        for bad in [try server(version: own.version + 5, sent: Data("少了".utf8)), try server(version: own.version + 5, name: "../index.html")] {
+            do {
+                _ = try await StoryPack.fetch(bad, to: root)
+                XCTFail("坏的不该收")
+            } catch {}
+        }
+        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
+        for step in 1...2 {
+            let fresh = try await StoryPack.fetch(server(version: own.version + step), to: root)
+            XCTAssertTrue(fresh)
+            XCTAssertEqual(StoryPack.current(synced: root).lastPathComponent, String(own.version + step))
+        }
+        let kept = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        XCTAssertEqual(kept, [String(own.version + 2)], "只留最新的")
+        // 少了文件就退回自带的
+        try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
+        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
     }
 
     func testExportsEachArtOnce() async throws {

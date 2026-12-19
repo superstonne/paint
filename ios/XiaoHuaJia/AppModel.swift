@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Equatable { case home, draw, album }
+enum Screen: Equatable { case home, draw, album, story }
 enum Overlay: Equatable { case done, parent, rest, pages, again }
 
 enum LookSetting: Int, CaseIterable {
@@ -146,13 +146,15 @@ final class AppModel: ObservableObject {
             if let drawn { arrived(drawn) }
             let pictures = try await Page.fetchPictures(fetch)
             arrived(pictures)
-            guard drawn != nil || !pictures.isEmpty else {
+            let hasStories = try await StoryPack.fetch(fetch)
+            guard drawn != nil || !pictures.isEmpty || hasStories else {
                 syncMessage = "已经是最新的了"
                 return
             }
             let added = (drawn ?? []) + pictures
-            syncMessage = added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸"
-            speech.say(added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸")
+            let news = [added.isEmpty ? nil : "来了 \(added.count) 张新画纸", hasStories ? "故事也更新了" : nil].compactMap { $0 }
+            syncMessage = news.isEmpty ? "更新好了" : news.joined(separator: "，")
+            speech.say(syncMessage ?? "")
         } catch {
             syncMessage = error.localizedDescription
         }
@@ -469,7 +471,7 @@ final class AppModel: ObservableObject {
     }
 
     func tick(seconds: Int) {
-        guard screen == .draw else {
+        guard screen == .draw || screen == .story else { // 听故事也算时间
             updateLook()
             return
         }
