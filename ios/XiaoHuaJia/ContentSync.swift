@@ -17,23 +17,34 @@ enum ContentSync {
     /// 给一个路径，取回那个文件。
     typealias Fetch = (String) async throws -> Data
 
-    /// 同步地址，编译时从 GitHub 的密钥库放进来，里面带着密钥。
-    static var home: URL? {
-        guard let text = Bundle.main.object(forInfoDictionaryKey: "SyncURL") as? String, text.hasPrefix("https://") else { return nil }
-        return URL(string: text)
+    /// 同步地址，编译时从 GitHub 的密钥库放进来，里面带着密钥。可以有几个，用空格隔开，前面的先试。
+    static func homes(in text: String? = Bundle.main.object(forInfoDictionaryKey: "SyncURL") as? String) -> [URL] {
+        (text ?? "").split(separator: " ").filter { $0.hasPrefix("https://") }.compactMap { URL(string: String($0)) }
     }
 
     private static let session: URLSession = {
         let setup = URLSessionConfiguration.ephemeral // 不留缓存，每次都是最新的
-        setup.timeoutIntervalForRequest = 20
+        setup.timeoutIntervalForRequest = 15
         setup.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: setup)
     }()
 
     static func connect() async throws -> Fetch {
-        guard let home else { throw Failure.notSetUp }
-        let mine = versions()
-        return { try await get($0, from: home, headers: mine) }
+        let list = homes(), mine = versions()
+        guard !list.isEmpty else { throw Failure.notSetUp }
+        return try await firstAlive(list) { try await get($0, from: $1, headers: mine) }
+    }
+
+    /// 有的网络连不上某个地址，就换下一个。通了的那个，这一趟一直用它。
+    static func firstAlive(_ homes: [URL], get: @escaping (String, URL) async throws -> Data) async throws -> Fetch {
+        var problem: Error = Failure.notSetUp
+        for home in homes {
+            do {
+                _ = try await get("/stories.json", home)
+                return { try await get($0, home) }
+            } catch { problem = error }
+        }
+        throw problem
     }
 
     /// App 版本，和现在手上的画纸、故事是哪一版。

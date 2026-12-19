@@ -764,6 +764,23 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(ContentStore.load(synced: file).version, ContentStore.load(synced: URL(fileURLWithPath: "/none")).version)
     }
 
+    /// 几个地址挨个试，第一个通的就用它；都不通才算没连上。
+    func testTriesEachAddress() async throws {
+        let homes = ContentSync.homes(in: "https://a.example/k https://b.example/k ${X} http://c.example")
+        XCTAssertEqual(homes.map(\.host), ["a.example", "b.example"])
+        XCTAssertEqual(ContentSync.homes(in: "${SYNC_URL}"), [])
+        let fetch = try await ContentSync.firstAlive(homes) { path, home in
+            guard home.host == "b.example" else { throw ContentSync.Failure.offline }
+            return Data(path.utf8)
+        }
+        let got = try await fetch("/content.json")
+        XCTAssertEqual(got, Data("/content.json".utf8))
+        do {
+            _ = try await ContentSync.firstAlive(homes) { _, _ in throw ContentSync.Failure.offline }
+            XCTFail("都不通，不该算成功")
+        } catch { XCTAssertTrue(error is ContentSync.Failure) }
+    }
+
     /// 描述文件是签过名的，前后都有乱码，要能从中间找到到期日。
     func testReadsExpiry() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -120,6 +120,7 @@ const sunflower=(w,x,y,k,droop)=>{const g=add(w,'g',{transform:`translate(${x} $
 const paper=()=>{const C=['#ff6b6b','#ffd45e','#6bcb77','#4dabf7','#f783ac'];for(let i=0;i<56;i++)S.parts.push({x:BX-40+rnd(-390,390),y:rnd(-420,-20),vx:rnd(-20,20),vy:rnd(90,170),r:7,e:ghost(add(S.fx,'rect',{width:11,height:15,rx:3,fill:C[i%5]})),life:5.5,age:0,paper:true})};
 const busy=q=>q.gulp||q.path||q.dance;
 
+Object.assign(FAINT,{bottle:{water:'#bfe4f7'}});/* 水位是这个故事的关键，没涂时也要看得见 */
 BOOKS.push({
 id:'crow',title:['乌鸦喝水','The Thirsty Crow'],
 lines:{

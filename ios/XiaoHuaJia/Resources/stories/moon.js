@@ -112,7 +112,7 @@ cover(v){
 },
 scene(v){
   Object.assign(S,{to:{x:650,z:1.42,y:458},kick:0,phase:0,chain:[],fly:[],rip:[],broken:0,floor:MY+200,stars:[]});Object.assign(S.cam,S.to);const C=tint;
-  SCENE.sky(v,['#27327f','#4254b0','#8a94e2']);const sk=S.sky=add(v,'g');
+  SCENE.sky(v,['#27327f','#4254b0','#8a94e2'],true);const sk=S.sky=add(v,'g');
   for(let i=0;i<46;i++){const e=soft(add(sk,'circle',{cx:(i*211+37)%820,cy:(i*97)%520-130,r:1.6+i%3*.9,fill:'#fff6cf'}));S.stars.push({e,p:i*1.3})}
   [[70,150,15],[236,20,12],[372,118,16],[470,-20,12],[610,70,15],[742,-10,13],[560,190,11],[170,-76,13],[690,160,12]].forEach(([x,y,r],i)=>{const g=add(sk,'g',{transform:`translate(${x} ${y})`}),e=C(add(g,'path',{d:starPath(0,0,r,.5),stroke:'none'}),'star');S.stars.push({e,p:i*2.1,big:true});
     g.addEventListener('pointerdown',ev=>{if(pot.on||S.onTap)return;ev.stopPropagation();e.boost=1;tone(1200+i*110,.5,1200+i*110,.07);tone(1800+i*110,.4,1800+i*110,.04,'sine',.08)})});

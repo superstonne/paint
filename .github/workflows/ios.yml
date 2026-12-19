@@ -41,6 +41,7 @@ jobs:
         env:
           SYNC_URL: ${{ secrets.SYNC_URL }}
         run: |
+          SYNC_URL="${SYNC_URL%% *}" # 有几个地址时看第一个
           v() { python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])'; }
           [ "$(curl -sf "$SYNC_URL/content.json" | v)" -ge "$(v < XiaoHuaJia/Resources/content.json)" ] &&
           [ "$(curl -sf "$SYNC_URL/stories.json" | v)" -ge "$(v < XiaoHuaJia/Resources/stories/stories.json)" ] ||

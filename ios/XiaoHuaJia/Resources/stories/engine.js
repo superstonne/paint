@@ -2,7 +2,13 @@
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',INK='#1c1c1e',TAU=Math.PI*2,ASKED=new URLSearchParams(location.search),SPEED=+ASKED.get('speed')||1;/* 检查时可以快放：?speed=4，快放没有配音 */
 /* 所有的书：每个书文件往这里放一本。VOICES 是配音，按书分开，base 是公用的 */
 const BOOKS=[],VOICES={};let BOOK=null;
-const add=(parent,tag,a={})=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.append(e);return e};
+/* 故事里一开始没有颜色，像没涂过的画纸：能涂的地方是白的，涂不了的装饰变成淡淡的灰。
+   INKED 打开时才用原来的颜色：封面、脸上的嘴和红脸蛋。S.fx 里的水花、彩纸一直是彩色的 */
+let INKED=false;
+const colored=fn=>{const was=INKED;INKED=true;try{return fn()}finally{INKED=was}};
+const pale=(c,line)=>{const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);if(!m)return c;const h=m[1].length===3?[...m[1]].map(x=>x+x).join(''):m[1],[a,b,d]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)),l=a*.3+b*.59+d*.11;if(l<60)return c;const g=Math.round(255-(255-l)*(line?.5:.16)).toString(16).padStart(2,'0');return'#'+g+g+g};
+const isBlank=parent=>!INKED&&parent&&(parent.id==='pic'||parent.ownerSVGElement&&parent.ownerSVGElement.id==='pic')&&!(typeof S!=='undefined'&&S.fx&&S.fx.contains(parent));
+const add=(parent,tag,a={})=>{const e=document.createElementNS(NS,tag),blank=isBlank(parent);for(const k in a)e.setAttribute(k,blank&&(k==='fill'||k==='stop-color')?pale(String(a[k])):blank&&k==='stroke'?pale(String(a[k]),true):a[k]);parent&&parent.append(e);return e};
 const set=(e,a)=>{for(const k in a)e.setAttribute(k,a[k])},f=n=>(+n).toFixed(1),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const LINE={stroke:INK,'stroke-width':6,'stroke-linejoin':'round','stroke-linecap':'round'};
 const el=(x,y,a,b=a)=>`M${x-a} ${y}A${a} ${b} 0 1 1 ${x+a} ${y}A${a} ${b} 0 1 1 ${x-a} ${y}Z`;
@@ -29,7 +35,8 @@ const SFX={plop:()=>tone(rnd(300,520),.13,rnd(900,1300)),giggle:()=>[0,.1,.2,.3]
   party:()=>[523,659,784,1047,784,1047,1319].forEach((n,i)=>tone(n,.28,n,.09,'triangle',i*.15)),night:()=>[659,587,523,440,392].forEach((n,i)=>tone(n,1.1,n,.06,'sine',i*.34))};
 
 /* ================= 脸：所有角色共用，表情都在这里 ================= */
-function makeFace(parent,{x=400,y=262,k=1,eyes=null,cheek='#ff5f6d',mouth=58,brow=true,lash=false,gap=62,cheekGap=98,big=1,bead=false}){
+const makeFace=(...a)=>colored(()=>faceOf(...a));/* 嘴和红脸蛋一直有颜色，表情才看得清 */
+function faceOf(parent,{x=400,y=262,k=1,eyes=null,cheek='#ff5f6d',mouth=58,brow=true,lash=false,gap=62,cheekGap=98,big=1,bead=false}){
   const g=add(parent,'g'),at=eyes||[[x-gap*k,y],[x+gap*k,y]],my=y+mouth*k,w=5.5*Math.max(.8,k);
   const L={...LINE,'stroke-width':w},cheeks=[-1,1].map(s=>add(g,'ellipse',{cx:x+s*cheekGap*k,cy:my+2*k,rx:25*k,ry:16*k,fill:cheek,opacity:.8}));
   const es=at.map(([ex,ey],i)=>{const q=add(g,'g');return{x:ex,y:ey,white:add(q,'ellipse',{cx:ex,cy:ey,rx:34*k*big,ry:40*k*big,fill:'#fff',...L,...(bead?{opacity:0}:{})}),pupil:add(q,'circle',{r:20*k,fill:INK}),shine:add(q,'circle',{r:7.5*k,fill:'#fff'}),dot:add(q,'circle',{r:3.6*k,fill:'#fff'}),lid:add(q,'path',{fill:'none',...L}),lash:lash?add(q,'path',{fill:'none',...L,'stroke-width':w*.8,d:[0,1].map(n=>{const s=i?1:-1;return`M${f(ex+s*(30-n*7)*k)} ${f(ey-(20+n*12)*k)}L${f(ex+s*(44-n*8)*k)} ${f(ey-(30+n*16)*k)}`}).join('')}):null}});
@@ -75,9 +82,11 @@ const SK='#ffe0c8',DEF={grandpa:{hat:'#ffd98a',band:'#e2614f',beard:'#f4f4f8',sk
   girl:{hair:'#3a2c33',skin:SK,top:'#ff8fc0',hem:'#ffc7de',collar:'#ffffff',shoe:'#a65a7c',band:'#ffd45e',extra:'#ffd45e'},dog:{tail:'#e0a366',feet:'#e0a366',fur:'#e0a366',head:'#e0a366',belly:'#fff0d9',muzzle:'#fff0d9',patch:'#fff0d9',ear1:'#b87840',ear2:'#b87840'},
   cat:{tail:'#a9b6cf',feet:'#a9b6cf',fur:'#a9b6cf',head:'#a9b6cf',ear1:'#a9b6cf',ear2:'#a9b6cf',belly:'#f3f6ff',muzzle:'#f3f6ff'},mouse:{tail:'#cfc6dd',feet:'#cfc6dd',fur:'#cfc6dd',head:'#cfc6dd',ear1:'#cfc6dd',ear2:'#cfc6dd',inner:'#ffc2d8',belly:'#ffffff',muzzle:'#ffffff'}};
 /* 画一块：k 是这一块的名字；同名的几块一起变 */
-const colorOf=(who,k,own)=>(own||CAST.paint[who]||{})[k]||(DEF[who]||{})[k]||'#ffffff';
+/* 白的就看不懂故事的东西，没涂时给一点点颜色，比如瓶子里的水。书里往这儿加 */
+const FAINT={};
+const colorOf=(who,k,own)=>(own||CAST.paint[who]||{})[k]||(INKED?(DEF[who]||{})[k]:(FAINT[who]||{})[k])||'#ffffff';
 /* 景物也能涂：把一块图形交给 tint，起个名字 */
-const tint=(e,k)=>{e.dataset.k=k;e.setAttribute('fill',colorOf('scene-'+BOOK.id,k));return e};
+const tint=(e,k)=>{if(!INKED&&!e.hasAttribute('stroke'))set(e,{stroke:'#b9b9c4','stroke-width':4,'stroke-linejoin':'round'});/* 白的要有边才看得出来 */e.dataset.k=k;e.setAttribute('fill',colorOf('scene-'+BOOK.id,k));return e};
 const brushFor=(g,who,own)=>(d,k,to=g)=>{const e=add(to,'path',{d,...LINE});if(!k){set(e,{fill:'none'});e.style.pointerEvents='none'}else{e.dataset.k=k;e.setAttribute('fill',colorOf(who,k,own))}return e};
 const FACES=['M290 238C290 150 336 106 400 106C464 106 510 150 510 238C510 310 462 352 400 352C338 352 290 310 290 238Z','M302 226C302 140 342 102 400 102C458 102 498 140 498 226C498 322 454 372 400 372C346 372 302 322 302 226Z','M284 250C272 156 334 106 400 106C466 106 528 156 516 250C522 330 458 356 400 356C342 356 278 330 284 250Z','M288 222C286 140 336 102 400 102C464 102 514 140 512 222C508 290 448 366 400 374C352 366 292 290 288 222Z'];
 const FRINGE='M284 246C268 130 338 88 400 88C462 88 532 130 516 246C492 222 474 202 466 174C430 204 352 210 322 182C316 210 304 230 284 246Z',CAP='M284 238C270 130 338 88 400 88C462 88 530 130 516 238C504 206 470 192 400 192C330 192 296 206 284 238Z';
@@ -189,15 +198,18 @@ async function word(w,flow){if(!BOOK.words[w])return;const [zh,en]=BOOK.words[w]
 /* ================= 舞台 ================= */
 const S={team:[],props:[],kids:[]},GY=446;/* GY：地面的高度 */
 const GRAD=(v,list)=>{const id='k'+Math.random().toString(36).slice(2),q=add(v,'linearGradient',{id,x1:0,y1:0,x2:0,y2:1});list.forEach((c,i)=>add(q,'stop',{offset:i/(list.length-1),'stop-color':c}));return`url(#${id})`};
+/* 草叶这样的细线涂不了，跟着那一块的颜色深一点 */
+const shades=k=>{const c=(CAST.paint['scene-'+BOOK.id]||{})[k];if(c)document.querySelectorAll(`#pic [data-shade="${k}"]`).forEach(e=>e.setAttribute('stroke',shadeOf(c,c==='#ffffff'?-.2:-.22)))};
 /* 现成的景：每本书挑着用，也可以自己画 */
 const SCENE={
-  sky(v,colors=['#9fe0ff','#e9faff']){add(v,'rect',{y:-60,width:800,height:700,fill:GRAD(v,colors)})},
+  /* 天空也能涂。night：没涂时也留着颜色，不然看不出是晚上 */
+  sky(v,colors=['#9fe0ff','#e9faff'],night=false){const e=add(v,'rect',{y:-60,width:800,height:700}),c=(CAST.paint['scene-'+BOOK.id]||{}).sky;e.dataset.k='sky';e.setAttribute('fill',c||(night||INKED?colored(()=>GRAD(v,colors)):'#ffffff'));return e},
   sun(v,x=690,y=60){add(v,'circle',{cx:x,cy:y,r:92,fill:'#fff6c9',opacity:.7}).style.pointerEvents='none';tint(add(v,'circle',{cx:x,cy:y,r:50}),'sun')},
   clouds(v,list=[[120,60,1],[420,26,.7],[600,120,.55]]){S.clouds=list.map(([x,y,s])=>({x,y,s,e:tint(add(v,'path',{d:'M-64 22A30 30 0 0 1 -48 -22A44 44 0 0 1 32 -34A38 38 0 0 1 68 22Z'}),'cloud')}))},
   hills(v){const g=S.hills=add(v,'g');tint(add(g,'path',{d:'M-400 420Q-160 270 80 380Q280 250 520 372Q760 260 1200 400V620H-400Z'}),'hill');return g},
   ground(w){return tint(add(w,'path',{d:'M-900 410Q0 384 500 402T2000 396V900H-900Z'}),'grass')},
-  tufts(w,ok=()=>true,color='#6fb552',n=26){for(let i=0;i<n;i++){const x=rnd(-200,1100),y=rnd(470,560);if(ok(x,y))add(w,'path',{d:`M${f(x-7)} ${f(y)}L${f(x-9)} ${f(y-13)}M${f(x)} ${f(y)}V${f(y-18)}M${f(x+7)} ${f(y)}L${f(x+10)} ${f(y-12)}`,stroke:color,'stroke-width':4,'stroke-linecap':'round'}).style.pointerEvents='none'}},
-  flowers(w,list=[[70,486,'#ff9fc6'],[420,520,'#ffd45e'],[560,500,'#fff'],[760,514,'#ff9fc6']]){list.forEach(([x,y,c])=>{for(let i=0;i<5;i++)add(w,'circle',{cx:f(x+8*Math.cos(i*1.257)),cy:f(y+8*Math.sin(i*1.257)),r:6,fill:c});add(w,'circle',{cx:x,cy:y,r:5,fill:'#ffb52e'})})}
+  tufts(w,ok=()=>true,color='#6fb552',n=26){for(let i=0;i<n;i++){const x=rnd(-200,1100),y=rnd(470,560);if(ok(x,y))add(w,'path',{d:`M${f(x-7)} ${f(y)}L${f(x-9)} ${f(y-13)}M${f(x)} ${f(y)}V${f(y-18)}M${f(x+7)} ${f(y)}L${f(x+10)} ${f(y-12)}`,stroke:color,'stroke-width':4,'stroke-linecap':'round','data-shade':'grass'}).style.pointerEvents='none'}shades('grass')},
+  flowers(w,list=[[70,486,'#ff9fc6'],[420,520,'#ffd45e'],[560,500,'#fff'],[760,514,'#ff9fc6']]){list.forEach(([x,y,c])=>{const edge=INKED?{}:{stroke:'#b9b9c4','stroke-width':2.5};for(let i=0;i<5;i++)tint(add(w,'circle',{cx:f(x+8*Math.cos(i*1.257)),cy:f(y+8*Math.sin(i*1.257)),r:6,...edge}),'flower');tint(add(w,'circle',{cx:x,cy:y,r:5,...edge}),'pollen')})}
 };
 /* 搭舞台：书的 scene 画好景，要有 S.world（会跟着镜头动的那一层）；人和东西放 S.team、S.props */
 function build(){
@@ -235,12 +247,12 @@ function take(c,i){
 function ring(){clearTimeout(pot.timer);$('swatches').querySelectorAll('button').forEach(b=>{b.classList.remove('going');b.classList.toggle('on',b.dataset.c===pot.color)});void $('swatches').offsetWidth;if($('desk').dataset.mode==='make')return;/* 打扮自己时只有涂色，不用放下 */$('swatches').querySelector('.on')?.classList.add('going');pot.timer=setTimeout(()=>{if(pressing)return ring();tone(480,.1,320,.06);putDown()},HOLD)}
 function putDown(){clearTimeout(pot.timer);pot.on=false;pot.color=null;document.body.classList.remove('painting');$('swatches').querySelectorAll('button').forEach(b=>b.classList.remove('on','going'))}
 /* 手指点不准，就找旁边最近的一块。还没走过来的人不能涂 */
-function blockAt(x,y){const u=$('paper').clientWidth/768;for(const q of[0,13,26])for(let i=0;i<(q?8:1);i++){const e=document.elementFromPoint(x+q*u*Math.cos(i*TAU/8),y+q*u*Math.sin(i*TAU/8)),k=e&&e.closest&&e.closest('#paper [data-k]');if(k&&!k.closest('[data-guest]'))return k}return null}
+function blockAt(x,y){const u=$('paper').clientWidth/768;let sky=null;/* 点在天上、旁边又有东西，就算点那个东西 */for(const q of[0,13,26])for(let i=0;i<(q?8:1);i++){const e=document.elementFromPoint(x+q*u*Math.cos(i*TAU/8),y+q*u*Math.sin(i*TAU/8)),k=e&&e.closest&&e.closest('#paper [data-k]');if(k&&!k.closest('[data-guest]')){if(k.dataset.k!=='sky')return k;sky=sky||k;if(q>13)return sky}}return sky}
 let lastBlock=null;
 function paintAt(x,y,moving){
   const e=blockAt(x,y);if(!e){if(!moving)ring();return}const owner=e.closest('[data-who]'),who=owner.dataset.who,k=e.dataset.k;if(moving&&lastBlock===who+k)return;lastBlock=who+k;ring();
   if(colorOf(who,k)===pot.color){tone(300,.06,undefined,.08);return}
-  (CAST.paint[who]=CAST.paint[who]||{})[k]=pot.color;save();$('paper').querySelectorAll(`[data-who="${who}"]`).forEach(g=>g.querySelectorAll(`[data-k="${k}"]`).forEach(q=>{if(q.closest('[data-who]')===g)q.setAttribute('fill',pot.color)}));tone(520,.16,900,.16);
+  (CAST.paint[who]=CAST.paint[who]||{})[k]=pot.color;save();$('paper').querySelectorAll(`[data-who="${who}"]`).forEach(g=>g.querySelectorAll(`[data-k="${k}"]`).forEach(q=>{if(q.closest('[data-who]')===g)q.setAttribute('fill',pot.color)}));if(BOOK&&who==='scene-'+BOOK.id)shades(k);tone(520,.16,900,.16);
   const a=[...S.props,...S.team,ROOM.me].find(q=>q&&q.g===owner);if(a&&!a.act&&!a.hold)a.play('wiggle');else if(a)a.tickle=1;
   const svg=e.ownerSVGElement,m=svg.getScreenCTM().inverse(),c=add(svg,'circle',{cx:f(x*m.a+m.e),cy:f(y*m.d+m.f),r:8,fill:'none',stroke:pot.color==='#ffffff'?'#c7c7cc':pot.color,'stroke-width':9});c.style.pointerEvents='none';const a0=performance.now(),grow=()=>{const q=(performance.now()-a0)/420;if(q>=1)return c.remove();set(c,{r:f(8+q*62),opacity:f(1-q),'stroke-width':f(9*(1-q)+1)});requestAnimationFrame(grow)};grow()}
 
@@ -248,16 +260,21 @@ function paintAt(x,y,moving){
    to 是这时候的镜头，xs 是四个小朋友站的位置 */
 async function chooseMe(make,{z=.84,x=30+400/z,xs=[566,678,790,902],y=GY+18,s=.35}={}){
   if(CAST.me)return make();
-  const my=alive;S.to={z,x};S.kids=KIDS.map((k,i)=>{const a=new Actor(S.top,{who:'girl',me:{...ME0,...k.me},paint:{...DEF.girl,...k.paint},kid:i,x:xs[i],y,s,from:xs[i]+620,mood:'happy',speed:560});a.pose=i%2?null:'cheer';a.g.dataset.guest=1;return a});SFX.plop();
+  const my=alive;S.to={z,x};S.kids=KIDS.map((k,i)=>{const a=new Actor(S.top,{who:'girl',me:{...ME0,...k.me},paint:{},kid:i,x:xs[i],y,s,from:xs[i]+620,mood:'happy',speed:560});a.pose=i%2?null:'cheer';a.g.dataset.guest=1;return a});SFX.plop();
   while(S.kids.some(a=>Math.abs(a.x-a.cx)>4)){await wait(60);check(my)}say('ask-who').catch(()=>{});S.cycle=S.kids;
   const one=await new Promise((ok,no)=>{let n=0,timer;const again=()=>{timer=setTimeout(()=>{if(my!==alive)return;if(pot.on)return again();if(++n>=3)return S.onPick(S.kids[0]);if(n===1)say('ask-who').catch(()=>{});again()},7000/SPEED)};S.kill=()=>{clearTimeout(timer);no('stop')};S.onPick=a=>{clearTimeout(timer);S.onPick=null;my===alive?ok(a):no('stop')};again()});
-  S.cycle=null;point();hush();SFX.shine();CAST.me={...ME0,...KIDS[one.kid].me};CAST.paint.girl={...KIDS[one.kid].paint};save();covers();one.play('hop');S.kids.forEach(a=>{if(a!==one){a.x=xs[3]+620;a.pose=null;a.speed=620}});await wait(850);check(my);
+  S.cycle=null;point();hush();SFX.shine();CAST.me={...ME0,...KIDS[one.kid].me};CAST.paint.girl={};save();covers();one.play('hop');S.kids.forEach(a=>{if(a!==one){a.x=xs[3]+620;a.pose=null;a.speed=620}});await wait(850);check(my);
   const b=make();b.cx=one.cx;one.g.remove();const rest=S.kids.filter(a=>a!==one);S.kids=rest;later(1600,()=>{rest.forEach(a=>a.g.remove());if(S.kids===rest)S.kids=[]});return b}
 /* ================= 故事自己往下走，只在要她动手时停下来等 ================= */
 async function story(){
   hush();const my=++alive;S.kill&&S.kill();S.kill=S.onTap=S.onPick=null;putDown();build();point();$('card').classList.remove('on');$('paper').classList.remove('photo');$('palette').classList.remove('off');dock('text');$('text').textContent='';
+  invite();
   try{await loadVoice(BOOK.id);check(my);await BOOK.story(my);check(my);S.mode='free';point();await wait(700);check(my);photo()}catch(e){if(e!=='stop')throw e}
 }
+/* 还什么都没涂过：小手先指颜色，再指第一个角色，告诉她这里能涂。她拿起颜色、或者轮到她动手，就收起来 */
+function invite(){
+  if(Object.values(CAST.paint).some(o=>Object.keys(o).length))return;let from=null;
+  aim=t=>{if(from==null)from=t;const a=S.team[0]||S.props[0];if(pot.on||hint||!a||t-from>9.6)return aim=null;return Math.floor((t-from)/1.6)%2?a.g:$('swatches').children[8]}}
 /* 最精彩的一下，先把颜色收起来；讲完会自己放回来 */
 const spotlight=async my=>{await calm();check(my);$('palette').classList.add('off')};
 /* 讲完拍一张合影。大家都在，点谁谁说自己的名字，也还能继续涂 */
@@ -314,9 +331,9 @@ function covers(){
   const en=CAST.lang==='en',B=document.querySelector('.books');$('shelf').firstElementChild.textContent=en?'Stories':'听故事';B.innerHTML='';
   const shelf=ASKED.get('shelf')!=null?ASKED.get('shelf').split(','):window.SHELF,/* ?shelf=a,b 是后台预览用的 */shown=shelf?shelf.map(id=>BOOKS.find(b=>b.id===id)).filter(Boolean):BOOKS;B.classList.toggle('one',shown.length<4);
   const n=shown.length<4?shown.length:Math.ceil(shown.length/2);let row;shown.forEach((k,i)=>{if(i%n===0){row=document.createElement('div');row.className='row';B.append(row)}
-    const b=document.createElement('button'),v=add(b,'svg',{viewBox:'0 0 600 740'});b.className='cover';b.ariaLabel=titleOf(k);b.dataset.book=k.id;b.style.animationDelay=-i*.7+'s';const now=BOOK;BOOK=k;k.cover(v);BOOK=now;
+    const b=document.createElement('button'),v=add(b,'svg',{viewBox:'0 0 600 740'});b.className='cover';b.ariaLabel=titleOf(k);b.dataset.book=k.id;b.style.animationDelay=-i*.7+'s';const now=BOOK;BOOK=k;colored(()=>k.cover(v));BOOK=now;
     add(v,'rect',{x:50,y:40,width:500,height:118,rx:59,fill:'#fffdf6'});const x=add(v,'text',{x:300,y:en?117:122,'text-anchor':'middle','font-size':en?50:66,'font-weight':800,fill:'#2b2a33'});x.textContent=titleOf(k);if(en&&titleOf(k).length>16)set(x,{textLength:450,lengthAdjust:'spacingAndGlyphs'});b.onclick=()=>{wake();SFX.shine();begin(k)};row.append(b)});
-  const m=$('mirror').firstElementChild;m.innerHTML='';RIG.girl(add(m,'g')).update(1,{},{energy:0,look:[0,0],mood:'happy'})}
+  const m=$('mirror').firstElementChild;m.innerHTML='';colored(()=>RIG.girl(add(m,'g')).update(1,{},{energy:0,look:[0,0],mood:'happy'}))}
 /* 封面上放一个角色：k 是大小，x、y 是脚底（或 flat 角色的中心） */
 const pose=(v,who,x,y,k,{mood='happy',look=[0,0],a={}}={})=>{const g=add(v,'g'),r=RIG[who](add(g,'g'),{});set(g,{transform:`translate(${x} ${y}) scale(${k})`+(r.flat?'':` translate(-400 ${-r.base})`)});r.update(1,a,{energy:0,look,mood});return r};
 const begin=k=>{BOOK=k;desk('read',titleOf(k));BOOK=k;story()};
