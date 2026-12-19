@@ -18,7 +18,11 @@ enum LookSetting: Int, CaseIterable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.home
-    @Published var overlay: Overlay?
+    @Published var overlay: Overlay? {
+        didSet { if overlay != .done { stage = nil } }
+    }
+    /// 画好后会动的舞台。系统开了“减弱动态效果”时没有，只显示图片。
+    @Published private(set) var stage: PlayScene?
     @Published var category = PageCategory.all
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
@@ -46,6 +50,13 @@ final class AppModel: ObservableObject {
             sound.enabled = soundOn
         }
     }
+    @Published var speechOn: Bool {
+        didSet {
+            defaults.set(speechOn, forKey: "speech")
+            speech.enabled = speechOn
+            speech.say("朗读打开了")
+        }
+    }
     @Published var stayInside: Bool {
         didSet {
             defaults.set(stayInside, forKey: "stay")
@@ -63,6 +74,7 @@ final class AppModel: ObservableObject {
     let store: ArtStore
     let library: PageLibrary
     let sound = Sound()
+    let speech = Speech()
     private let defaults: UserDefaults
     /// 这次打开 App 以来画过的每张画的撤销记录，从画册重新打开时接着用。
     private var histories: [String: UndoHistory] = [:]
@@ -70,16 +82,30 @@ final class AppModel: ObservableObject {
     private var pendingSave: Task<Void, Never>?
 
     init(store: ArtStore? = nil, library: PageLibrary? = nil, defaults: UserDefaults = .standard) {
-        defaults.register(defaults: ["sound": true, "stay": true])
+        defaults.register(defaults: ["sound": true, "speech": true, "stay": true])
         self.library = library ?? PageLibrary()
         self.store = store ?? ArtStore()
         self.defaults = defaults
         look = LookSetting(rawValue: defaults.integer(forKey: "look")) ?? .auto
         soundOn = defaults.bool(forKey: "sound")
+        speechOn = defaults.bool(forKey: "speech")
         stayInside = defaults.bool(forKey: "stay")
         restMinutes = defaults.integer(forKey: "rest")
         sound.enabled = soundOn
+        speech.enabled = speechOn
         updateLook()
+    }
+
+    func pick(category: PageCategory) {
+        self.category = category
+        sound.tone(600, 0.06, volume: 0.1)
+        speech.say(category.name)
+    }
+
+    /// 点画纸上方的名字，再念一遍。
+    func sayPageName() {
+        guard let page = engine?.page else { return }
+        speech.say(page.spokenName)
     }
 
     // MARK: 外观
@@ -116,6 +142,7 @@ final class AppModel: ObservableObject {
             sound.tone(600, 0.06, volume: 0.1)
             chosen = page
             overlay = .again
+            speech.say(page.spokenName + "，接着画，还是画张新的？")
         } else {
             resume(progress.latest)
         }
@@ -142,6 +169,7 @@ final class AppModel: ObservableObject {
         histories[engine.artID] = engine.history
         self.engine = engine
         screen = .draw
+        speech.say(engine.page.spokenName)
     }
 
     func finish() {
@@ -153,8 +181,21 @@ final class AppModel: ObservableObject {
             store.save(engine)
         }
         finished = engine.composed(scale: 1.6)
+        let page = engine.page
+        stage = UIAccessibility.isReduceMotionEnabled ? nil : Performance(engine).map { PlayScene($0) }
         overlay = .done
         sound.fanfare()
+        if let stage, page.kind == "count" {
+            // 跳一个念一个，数完再夸
+            stage.onCount = { [weak self] n in self?.speech.say(Speech.numbers[min(n, 10) - 1]) }
+            stage.onFinish = { [weak self] in self?.speech.praise(page) }
+            return
+        }
+        Task { [weak self] in // 等音乐响完再夸
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard let self, self.overlay == .done else { return }
+            self.speech.praise(page)
+        }
     }
 
     // MARK: 画画。正在画的一笔没结束时，不理会工具和颜色按钮
@@ -166,6 +207,7 @@ final class AppModel: ObservableObject {
         self.tool = tool
         engine?.tool = tool
         sound.tone(700, 0.06, volume: 0.1)
+        speech.say(tool == .star && isPickingSticker ? "选一个贴纸" : tool.name)
     }
 
     func pick(sticker: String) {
@@ -174,12 +216,14 @@ final class AppModel: ObservableObject {
         engine?.stickerKind = sticker
         isPickingSticker = false
         sound.tone(760, 0.08, volume: 0.12, slide: 980)
+        speech.say(StickerKind.find(sticker).name)
     }
 
     func pick(colorBox: Int) {
         guard engine?.isDrawing != true else { return }
         self.colorBox = colorBox
         sound.tone(480 + Double(colorBox) * 120, 0.08, volume: 0.1)
+        speech.say(ColorBox.all[colorBox].name + "的颜色")
     }
 
     func pick(size: CGFloat) {
@@ -197,6 +241,7 @@ final class AppModel: ObservableObject {
             tool = .fill
             engine?.tool = .fill
         }
+        speech.say(PaintColor.spokenName(color))
         let index = ColorBox.all[colorBox].colors.firstIndex { $0.hex == color } ?? 0
         sound.tone(400 + Double(index) * 45, 0.09, volume: 0.12)
     }

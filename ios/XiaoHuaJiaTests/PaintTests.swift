@@ -31,14 +31,20 @@ final class PaintTests: XCTestCase {
     }
 
     func testPagesLoad() {
-        XCTAssertEqual(Page.all.count, 59)
+        XCTAssertEqual(Page.all.count, 93)
         XCTAssertEqual(PageCategory.hero.pages(mine: []).count, 9)
         XCTAssertEqual(PageCategory.dino.pages(mine: []).count, 29)
         XCTAssertEqual(PageCategory.count.pages(mine: []).count, 11)
+        XCTAssertEqual(PageCategory.space.pages(mine: []).count, 12)
+        XCTAssertEqual(PageCategory.house.pages(mine: []).count, 13)
+        XCTAssertEqual(PageCategory.world.pages(mine: []).count, 12)
+        for category in PageCategory.allCases {
+            XCTAssertEqual(StickerKind.find(category.icon.sticker).id, category.icon.sticker, "分类图标要存在")
+        }
         XCTAssertEqual(Set(Page.all.map(\.id)).count, Page.all.count, "编号不能重复")
         XCTAssertEqual(Page.all.first?.id, "blank")
         for page in Page.all where page.id != "blank" {
-            XCTAssertGreaterThanOrEqual(page.regions.count, 6, page.name)
+            XCTAssertGreaterThanOrEqual(page.regions.count, 5, page.name)
             XCTAssertFalse(page.regions.contains { $0.isEmpty }, page.name)
             XCTAssertNotNil(page.thumbnail)
         }
@@ -384,6 +390,111 @@ final class PaintTests: XCTestCase {
             print("每次移动 \(tool.name)：\(String(format: "%.1f", each)) 毫秒")
             XCTAssertLessThan(each, 40)
         }
+    }
+
+    // MARK: 动起来
+
+    func testEveryPageHasActors() {
+        let kinds: Set = ["wobble", "fly", "drive", "sail", "swim", "flutter", "planet", "mill", "count", "bounce"]
+        for page in Page.all where page.id != "blank" {
+            XCTAssertTrue(kinds.contains(page.kind), page.name)
+            XCTAssertEqual(page.parts.flatMap(\.regions).sorted(), Array(page.regions.indices), page.name)
+            XCTAssertTrue(page.parts.contains { $0.role == "body" || $0.role == "item" }, page.name)
+        }
+        XCTAssertEqual(Page.find("count7").parts.filter { $0.role == "item" }.count, 7)
+    }
+
+    /// 动的是孩子画好的样子：颜色、笔迹、贴纸跟着主角走，天上的留在背景，主角走开后不留影子。
+    func testActorCarriesChildsWork() throws {
+        let engine = PaperEngine(artID: "a", page: .find("trex"))
+        let head = CGPoint(x: 180, y: 150), sky = CGPoint(x: 560, y: 120), cheek = CGPoint(x: 300, y: 180)
+        engine.color = "#34c759"
+        engine.fill(at: head)
+        engine.color = "#5ac8fa"
+        engine.fill(at: sky)
+        engine.tool = .pen
+        engine.color = "#ff3b30"
+        engine.size = 12
+        engine.begin(at: cheek)
+        engine.end()
+        engine.begin(at: CGPoint(x: 560, y: 200))
+        engine.end()
+        engine.tool = .star
+        engine.color = "#a259e6"
+        for p in [CGPoint(x: 180, y: 190), CGPoint(x: 480, y: 120)] {
+            engine.begin(at: p)
+            engine.end()
+        }
+        let show = try XCTUnwrap(Performance(engine))
+        XCTAssertEqual(show.actors.count, 1)
+        let body = show.actors[0].image
+        assertColor(try color(body, head), 52, 199, 89)
+        assertColor(try color(body, cheek), 255, 59, 48)
+        assertColor(try color(body, CGPoint(x: 180, y: 190)), 162, 89, 230)
+        XCTAssertEqual(try color(body, sky)[3], 0)
+        for p in [head, cheek, CGPoint(x: 180, y: 190)] { assertColor(try color(show.back, p), 90, 200, 250) }
+        assertColor(try color(show.back, CGPoint(x: 560, y: 200)), 255, 59, 48)
+        assertColor(try color(show.back, CGPoint(x: 480, y: 120)), 162, 89, 230)
+    }
+
+    /// 每张画纸都从头演到尾，数数的要刚好数完，结束时回到原位。
+    func testEveryPagePlaysThrough() throws {
+        for page in Page.all {
+            let engine = PaperEngine(artID: "a", page: page)
+            let scene = PlayScene(try XCTUnwrap(Performance(engine), page.name))
+            var counted: [Int] = [], finished = 0
+            scene.onCount = { counted.append($0) }
+            scene.onFinish = { finished += 1 }
+            let before = scene.children.map(\.position)
+            for i in 0...120 { scene.update(100 + Double(i) * 0.1) }
+            XCTAssertEqual(finished, 1, page.name)
+            let items = page.parts.filter { $0.role == "item" }.count
+            XCTAssertEqual(counted, items > 0 ? Array(1...items) : [], page.name)
+            for (a, b) in zip(before, scene.children.map(\.position)).prefix(1 + page.parts.count) {
+                XCTAssertEqual(a.x, b.x, accuracy: 0.01, page.name)
+                XCTAssertEqual(a.y, b.y, accuracy: 0.01, page.name)
+            }
+        }
+    }
+
+    // MARK: 朗读
+
+    func testSpokenNames() {
+        XCTAssertEqual(Page.find("trex").spokenName, "霸王龙")
+        XCTAssertEqual(Page.find("count3").spokenName, "三颗恐龙蛋")
+        XCTAssertEqual(Page.find("greatwall").spokenName, "中国，长城")
+        XCTAssertEqual(PaintColor.spokenName("#ff3b30"), "红色")
+        XCTAssertEqual(PaintColor.spokenName("#ffd9b8"), "肤色")
+        XCTAssertEqual(PaintColor.spokenName("#d9601a"), "南瓜色")
+        for page in Page.all { XCTAssertFalse(page.spokenName.contains { ($0.isASCII && $0.isNumber) || $0 == " " }, page.name) }
+    }
+
+    func testSpeaksWhatChildPicks() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        XCTAssertTrue(model.speechOn, "默认打开")
+        model.pick(category: .dino)
+        XCTAssertEqual(model.speech.last, "恐龙")
+        model.tap(.find("stego"))
+        XCTAssertEqual(model.speech.last, "剑龙")
+        model.pick(color: "#34c759")
+        XCTAssertEqual(model.speech.last, "绿色")
+        model.pick(tool: .crayon)
+        XCTAssertEqual(model.speech.last, "蜡笔")
+        model.pick(tool: .star)
+        XCTAssertEqual(model.speech.last, "选一个贴纸")
+        model.pick(sticker: "crown")
+        XCTAssertEqual(model.speech.last, "皇冠")
+        model.speech.praise(.find("stego"))
+        XCTAssertTrue(try XCTUnwrap(model.speech.last).hasPrefix("剑龙画好啦"))
+
+        model.speechOn = false
+        model.pick(color: "#ff3b30")
+        XCTAssertNotEqual(model.speech.last, "红色", "关掉就不念")
+        XCTAssertFalse(defaults.bool(forKey: "speech"))
     }
 
     // MARK: 颜色和贴纸

@@ -40,7 +40,12 @@ function norm(d,map=(x,y)=>[x,y]){
   }
   return o.map(([c,...n])=>{const r=[c];for(let j=0;j<n.length;j+=2)r.push(...map(n[j],n[j+1]).map(f));return r.join(' ')}).join(' ');
 }
-const pages=PAGES.map(p=>({id:p.id,name:p.name,cat:p.cat,regions:p.regions.map(d=>norm(d)),lines:norm(p.lines.join('')),ink:norm(p.ink.join(''))}));
+const partsOf=require('./parts.js');
+const split=p=>{const {kind,parts}=partsOf(p);const seen=parts.flatMap(q=>q.regions).sort((a,b)=>a-b);
+  if(parts.length&&seen.join()!==p.regions.map((_,i)=>i).join())throw new Error('分层漏了或重复了：'+p.name);
+  if(parts.length&&!parts.some(q=>q.role==='body'||q.role==='item'))throw new Error('没有主角：'+p.name);
+  return {kind,parts:parts.map(q=>({...q,lines:norm(q.lines),ink:norm(q.ink)}))}};
+const pages=PAGES.map(p=>({id:p.id,name:p.name,cat:p.cat,regions:p.regions.map(d=>norm(d)),lines:norm(p.lines.join('')),ink:norm(p.ink.join('')),...split(p)}));
 
 // 图标：24×24，fill 为 "cur" 表示填当前颜色；stroke 缺省时用文字颜色
 const rr=(x,y,w,h,r)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-2*r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h-2*r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;

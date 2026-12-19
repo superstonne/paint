@@ -1,3 +1,4 @@
+import SpriteKit
 import SwiftUI
 
 struct Panel<Content: View>: View {
@@ -51,9 +52,15 @@ struct DoneView: View {
     var body: some View {
         Panel(title: "画好啦！") {
             if let image = model.finished {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: 496 * u, height: 372 * u)
+                Group {
+                    if let stage = model.stage {
+                        SpriteView(scene: stage, preferredFramesPerSecond: 60)
+                            .onTapGesture { stage.replay() }
+                    } else {
+                        Image(uiImage: image).resizable()
+                    }
+                }
+                    .frame(width: 560 * u, height: 420 * u)
                     .clipShape(RoundedRectangle(cornerRadius: 22 * u, style: .continuous))
                     .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
                     .rotationEffect(.degrees(-1.5))
@@ -104,6 +111,8 @@ struct ParentView: View {
                 line
                 row("音效") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.soundOn) }
                 line
+                row("朗读") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.speechOn) }
+                line
                 row("涂色不出线") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.stayInside) }
                 line
                 row("休息提醒") {
@@ -142,7 +151,7 @@ struct ParentView: View {
             Spacer()
             control()
         }
-        .frame(height: 70 * u)
+        .frame(height: 64 * u)
     }
 
     private func small(_ title: String, color: Color, action: @escaping () -> Void) -> some View {

@@ -49,14 +49,29 @@ final class Page: Identifiable {
     let regions: [CGPath]
     let lines: CGPath
     let ink: CGPath
+    /// 画好后怎么动，以及哪些块是背景、主角、前景。由 tools/parts.js 分好。
+    let kind: String
+    let parts: [Part]
     private let folder: URL?
     private let sourceImage: URL?
     private var cachedTrace: TracedArt?
 
+    struct Part {
+        let role: String
+        let regions: [Int]
+        let lines, ink: CGPath
+    }
+
     private struct Raw: Decodable {
-        let id, name, cat: String
+        struct Part: Decodable {
+            let role: String
+            let regions: [Int]
+            let lines, ink: String
+        }
+        let id, name, cat, kind: String
         let regions: [String]
         let lines, ink: String
+        let parts: [Part]
     }
 
     private struct RasterRaw: Decodable {
@@ -71,6 +86,10 @@ final class Page: Identifiable {
         regions = raw.regions.map(PathParser.parse)
         lines = PathParser.parse(raw.lines)
         ink = PathParser.parse(raw.ink)
+        kind = raw.kind
+        parts = raw.parts.map {
+            Part(role: $0.role, regions: $0.regions, lines: PathParser.parse($0.lines), ink: PathParser.parse($0.ink))
+        }
         folder = nil
         sourceImage = nil
     }
@@ -85,6 +104,8 @@ final class Page: Identifiable {
         regions = []
         lines = CGMutablePath()
         ink = CGMutablePath()
+        kind = "bounce"
+        parts = []
     }
 
     /// 能填色的块数，用来算进度。图片画纸在导入时数好。
@@ -182,7 +203,7 @@ final class Page: Identifiable {
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, ultraman, dino, count, animal, go, nature, food
+    case all, mine, hero, ultraman, dino, space, house, world, count, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -191,11 +212,32 @@ enum PageCategory: String, CaseIterable, Identifiable {
         case .hero: return "英雄怪兽"
         case .ultraman: return "奥特曼"
         case .dino: return "恐龙"
+        case .space: return "星球"
+        case .house: return "房子"
+        case .world: return "世界"
         case .count: return "数一数"
         case .animal: return "动物"
         case .go: return "车和船"
         case .nature: return "大自然"
         case .food: return "好吃的"
+        }
+    }
+    /// 孩子不识字，看图认分类。图案借用贴纸。
+    var icon: (sticker: String, color: String) {
+        switch self {
+        case .all: return ("rainbow", "#ff3b30")
+        case .mine: return ("heart", "#ff3b30")
+        case .hero: return ("bolt", "#ffd60a")
+        case .ultraman: return ("crown", "#ff3b30")
+        case .dino: return ("dino", "#34c759")
+        case .space: return ("rocket", "#0a84ff")
+        case .house: return ("house", "#ff9f0a")
+        case .world: return ("globe", "#34c759")
+        case .count: return ("star", "#ffd60a")
+        case .animal: return ("paw", "#a2845e")
+        case .go: return ("car", "#ff3b30")
+        case .nature: return ("flower", "#ff8fa3")
+        case .food: return ("cake", "#ff8fa3")
         }
     }
     /// 空白画纸在每个分类里都排第一。
@@ -213,6 +255,12 @@ struct PaintColor: Identifiable {
 
     /// 打开就看到的那一盒。
     static var all: [PaintColor] { ColorBox.all[0].colors }
+
+    /// 单个字的颜色念成“红色”，“南瓜”这类念成“南瓜色”，孩子才知道说的是颜色。
+    static func spokenName(_ hex: String) -> String {
+        guard let name = ColorBox.all.lazy.flatMap(\.colors).first(where: { $0.hex == hex })?.name else { return "" }
+        return name.hasSuffix("色") ? name : name + "色"
+    }
 }
 
 /// 一盒 14 种颜色。一次只显示一盒，按钮就不用变小。

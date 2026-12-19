@@ -33,12 +33,17 @@ enum Paper {
 
     /// 逐块先擦掉下面的线再描边，被挡住的线就不会透出来。context 必须是透明底。
     static func drawLines(_ page: Page, in context: CGContext, scale: CGFloat, width: CGFloat = 5) {
+        drawLines(page.regions, lines: page.lines, ink: page.ink, in: context, scale: scale, width: width)
+    }
+
+    static func drawLines(_ regions: [CGPath], lines: CGPath, ink dots: CGPath, in context: CGContext,
+                          scale: CGFloat, width: CGFloat = 5) {
         context.saveGState()
         usePaperSpace(context, scale: scale)
         context.setStrokeColor(ink)
         context.setFillColor(ink)
         context.setLineWidth(width)
-        for region in page.regions {
+        for region in regions {
             context.setBlendMode(.clear)
             context.addPath(region)
             context.fillPath()
@@ -46,9 +51,9 @@ enum Paper {
             context.addPath(region)
             context.strokePath()
         }
-        context.addPath(page.lines)
+        context.addPath(lines)
         context.strokePath()
-        context.addPath(page.ink)
+        context.addPath(dots)
         context.fillPath()
         context.restoreGState()
     }
