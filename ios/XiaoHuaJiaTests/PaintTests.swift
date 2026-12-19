@@ -437,7 +437,7 @@ final class PaintTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let art = folder.appendingPathComponent("old", isDirectory: true)
         try FileManager.default.createDirectory(at: art, withIntermediateDirectories: true)
-        let json = #"{"id":"old","page":"cat","fills":{"4":"#ff9f0a","bg":"#5ac8fa"},"hasBrush":false,"updated":700000000}"#
+        let json = ##"{"id":"old","page":"cat","fills":{"4":"#ff9f0a","bg":"#5ac8fa"},"hasBrush":false,"updated":700000000}"##
         try Data(json.utf8).write(to: art.appendingPathComponent("art.json"))
         let store = ArtStore(root: folder)
         XCTAssertEqual(store.arts.count, 1)
