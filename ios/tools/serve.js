@@ -6,7 +6,8 @@ const ROOT=path.join(__dirname,'..','XiaoHuaJia','Resources'),FILE=path.join(ROO
 // 图片画纸的清单。还没用 trace-raster.py 处理过的不给
 const pictures=()=>JSON.parse(fs.readFileSync(path.join(ROOT,'raster-pages.json'),'utf8'))
   .filter(p=>/^[a-z0-9-]+$/.test(p.id)&&['labels.bin','lines.png'].every(f=>fs.existsSync(path.join(ROOT,'raster',p.id,f))));
-const PORT=Number(process.env.PORT)||8765,TYPE='_xiaohuajia._tcp';
+// 8765 一带会被 Windows 自己占用，所以用高一点的。换端口时，防火墙规则要一起换
+const PORT=Number(process.env.PORT)||18765,TYPE='_xiaohuajia._tcp';
 const now=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
 const isHome=ip=>/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip)||/^(::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);
 
@@ -27,7 +28,7 @@ const server=http.createServer((req,res)=>{
     no(404,'没有这个文件');
   }catch(e){no(500,'读不到画纸')}
 });
-server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'同步程序已经开着了，不用再开一次。':e.message);process.exit(1)});
+server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'同步程序已经开着了，不用再开一次。':e.code==='EACCES'?`端口 ${PORT} 被 Windows 占用了，重启电脑再试。`:e.message);process.exit(1)});
 server.listen(PORT,'0.0.0.0',()=>{
   // Bonjour 让 iPad 自己找到这台电脑，不用填地址。装 iTunes 时已经带了
   const ad=spawn('dns-sd',['-R','小画家画纸',TYPE,'local',String(PORT)],{stdio:'ignore',windowsHide:true});

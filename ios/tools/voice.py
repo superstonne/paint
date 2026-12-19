@@ -79,7 +79,7 @@ def load(target):
 
 def store(target, pack, notes):
     dump = lambda x: json.dumps(x, ensure_ascii=False)
-    target.write_text(f"window.FAMILY={dump(pack)};\nwindow.FAMILY_NOTES={dump(notes)};\n", encoding="utf-8")
+    target.write_text(f"window.FAMILY={dump(pack)};\nwindow.FAMILY_NOTES={dump(notes)};\n", encoding="utf-8", newline="\n")
 
 
 def main():

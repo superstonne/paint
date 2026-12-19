@@ -1,2 +1,3 @@
-* text=auto eol=lf
-*.png binary
+# 故事包按字节核对，换行不能被改
+ios/XiaoHuaJia/Resources/stories/* -text
+原型/*配音.js -text
