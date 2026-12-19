@@ -203,7 +203,7 @@ final class Page: Identifiable {
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, ultraman, dino, space, house, world, count, animal, go, nature, food
+    case all, mine, hero, ultraman, kaiju, dino, space, house, world, count, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -211,6 +211,7 @@ enum PageCategory: String, CaseIterable, Identifiable {
         case .mine: return "我的图"
         case .hero: return "英雄怪兽"
         case .ultraman: return "奥特曼"
+        case .kaiju: return "奥特怪兽"
         case .dino: return "恐龙"
         case .space: return "星球"
         case .house: return "房子"
@@ -229,6 +230,7 @@ enum PageCategory: String, CaseIterable, Identifiable {
         case .mine: return ("heart", "#ff3b30")
         case .hero: return ("bolt", "#ffd60a")
         case .ultraman: return ("crown", "#ff3b30")
+        case .kaiju: return ("mushroom", "#34c759")
         case .dino: return ("dino", "#34c759")
         case .space: return ("rocket", "#0a84ff")
         case .house: return ("house", "#ff9f0a")

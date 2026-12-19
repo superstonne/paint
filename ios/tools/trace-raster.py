@@ -75,17 +75,20 @@ def line_image(darkness: np.ndarray) -> Image.Image:
     return Image.fromarray(rgba, mode="RGBA")
 
 
-def compress_lzfse(raw: bytes, dest: Path) -> None:
-    raw_path = dest.with_suffix(".raw")
-    raw_path.write_bytes(raw)
-    script = f'''
-import Foundation
-let raw = try! Data(contentsOf: URL(fileURLWithPath: "{raw_path}"))
-let packed = try! (raw as NSData).compressed(using: .lzfse) as Data
-try! packed.write(to: URL(fileURLWithPath: "{dest}"))
-'''
-    subprocess.check_call(["swift", "-e", script])
-    raw_path.unlink()
+def compress_lzfse_many(pairs: list[tuple[Path, Path]]) -> None:
+    """一次启动 Swift，把所有 labels.raw 压成 labels.bin。"""
+    lines = ["import Foundation"]
+    for raw_path, dest in pairs:
+        lines.append(f'''
+do {{
+  let raw = try Data(contentsOf: URL(fileURLWithPath: "{raw_path}"))
+  let packed = try (raw as NSData).compressed(using: .lzfse) as Data
+  try packed.write(to: URL(fileURLWithPath: "{dest}"))
+}}
+''')
+    subprocess.check_call(["swift", "-e", "\n".join(lines)])
+    for raw_path, _ in pairs:
+        raw_path.unlink()
 
 
 def trace_one(png: Path, folder: Path) -> int:
@@ -97,7 +100,7 @@ def trace_one(png: Path, folder: Path) -> int:
         raise RuntimeError(f"{png.name} 线条比例异常：{share:.3f}")
     labels, count = label_regions(wall)
     folder.mkdir(parents=True, exist_ok=True)
-    compress_lzfse(labels.astype("<u2").tobytes(), folder / "labels.bin")
+    (folder / "labels.raw").write_bytes(labels.astype("<u2").tobytes())
     line_image(darkness).save(folder / "lines.png")
     corners = [int(labels[0, 0]), int(labels[0, -1]), int(labels[-1, 0]), int(labels[-1, -1])]
     if len(set(corners)) != 1 or corners[0] == 0:
@@ -107,12 +110,15 @@ def trace_one(png: Path, folder: Path) -> int:
 
 def main() -> int:
     catalog = json.loads(CATALOG.read_text())
+    pending: list[tuple[Path, Path]] = []
     for item in catalog:
         png = RASTER / item["image"]
         folder = RASTER / item["id"]
         regions = trace_one(png, folder)
         item["regions"] = regions
-        print(f"{item['id']}: {regions} 块  {png.name}")
+        pending.append((folder / "labels.raw", folder / "labels.bin"))
+        print(f"{item['id']}: {regions} 块  {png.name}", flush=True)
+    compress_lzfse_many(pending)
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
     return 0
 

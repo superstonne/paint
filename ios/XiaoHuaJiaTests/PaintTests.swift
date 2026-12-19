@@ -49,25 +49,29 @@ final class PaintTests: XCTestCase {
             XCTAssertNotNil(page.thumbnail)
         }
         XCTAssertEqual(PageCategory.animal.pages(mine: []).map(\.id), ["blank", "cat", "bear", "fish", "butterfly"])
-        XCTAssertEqual(PageCategory.ultraman.pages(mine: []).map(\.id),
-                       ["blank", "ultraman-shodai", "ultraman-seven", "ultraman-taro", "ultraman-tiga", "ultraman-zero"])
+        XCTAssertEqual(PageCategory.ultraman.pages(mine: []).count, 56)
+        XCTAssertEqual(PageCategory.kaiju.pages(mine: []).count, 31)
+        XCTAssertEqual(Page.bundled.count, 85)
+        XCTAssertEqual(Page.bundled.prefix(5).map(\.id),
+                       ["ultraman-shodai", "ultraman-seven", "ultraman-taro", "ultraman-tiga", "ultraman-zero"])
+        XCTAssertEqual(Page.bundled.first?.name, "初代奥特曼")
+        XCTAssertEqual(Page.bundled.last?.name, "霍洛波罗兹")
         XCTAssertEqual(Set((Page.all + Page.bundled).map(\.id)).count, Page.all.count + Page.bundled.count, "编号不能重复")
     }
 
-    /// 内置奥特曼页走光栅管线：预计算的 labels/lines 能读出来，块数合理，背景不漏。
-    func testUltramanPagesTraceCleanly() throws {
-        let pages = Page.bundled
-        XCTAssertEqual(pages.map(\.name), ["初代奥特曼", "赛文奥特曼", "泰罗奥特曼", "迪迦奥特曼", "赛罗奥特曼"])
+    /// 内置光栅页：预计算的 labels/lines 能读出来，块数合理，背景不漏。
+    func testBundledRasterPagesTraceCleanly() throws {
         XCTAssertEqual(PageCategory.ultraman.name, "奥特曼")
-        for page in pages {
-            XCTAssertEqual(page.category, "ultraman", page.name)
+        XCTAssertEqual(PageCategory.kaiju.name, "奥特怪兽")
+        for page in Page.bundled {
+            XCTAssertTrue(page.category == "ultraman" || page.category == "kaiju", page.name)
             XCTAssertEqual(Page.find(page.id).id, page.id)
             XCTAssertNotNil(page.thumbnail, page.name)
+            XCTAssertFalse(page.spokenName.contains(" "), page.name)
             let trace = try XCTUnwrap(page.loadTrace(), page.name)
             XCTAssertEqual(trace.regionCount, page.regionCount, page.name)
-            XCTAssertGreaterThanOrEqual(trace.regionCount, 8, page.name)
-            XCTAssertLessThanOrEqual(trace.regionCount, 40, page.name)
-            XCTAssertGreaterThanOrEqual(trace.regionCount, 20, page.name)
+            XCTAssertGreaterThanOrEqual(trace.regionCount, 14, page.name)
+            XCTAssertLessThanOrEqual(trace.regionCount, 60, page.name)
 
             let corners = [CGPoint(x: 8, y: 8), CGPoint(x: 792, y: 8), CGPoint(x: 8, y: 592), CGPoint(x: 792, y: 592)]
             let background = trace.region(at: corners[0])
@@ -75,16 +79,66 @@ final class PaintTests: XCTestCase {
             for corner in corners {
                 XCTAssertEqual(trace.region(at: corner), background, "\(page.name) 背景漏线")
             }
-            let body = trace.region(at: CGPoint(x: 400, y: 310))
-            XCTAssertGreaterThan(body, 0, page.name)
-            XCTAssertNotEqual(body, background, "\(page.name) 身体和背景粘在一起")
+            XCTAssertNotNil(fillablePoint(on: trace, background: background), "\(page.name) 找不到可填的身体")
         }
     }
 
     func testUltramanFillUndoBrushAndSave() throws {
-        let page = Page.find("ultraman-shodai")
+        try assertRasterPaintWorks(Page.find("ultraman-shodai"))
+        try assertRasterPaintWorks(Page.find("kaiju-baltan"))
+    }
+
+    func testBundledPagesSpeakAndPlay() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        model.pick(category: .ultraman)
+        XCTAssertEqual(model.speech.last, "奥特曼")
+        model.tap(.find("ultraman-zoffy"))
+        XCTAssertEqual(model.speech.last, "佐菲奥特曼")
+        model.pick(category: .kaiju)
+        XCTAssertEqual(model.speech.last, "奥特怪兽")
+        model.tap(.find("kaiju-gomora"))
+        XCTAssertEqual(model.speech.last, "哥莫拉")
+
+        for id in ["ultraman-shodai", "kaiju-baltan"] {
+            let page = Page.find(id)
+            let engine = PaperEngine(artID: id, page: page)
+            let trace = try XCTUnwrap(page.loadTrace(), page.name)
+            let background = trace.region(at: CGPoint(x: 20, y: 20))
+            let body = try XCTUnwrap(fillablePoint(on: trace, background: background), page.name)
+            engine.color = "#ff9f0a"
+            XCTAssertTrue(engine.fill(at: body), page.name)
+            let show = try XCTUnwrap(Performance(engine), page.name)
+            let scene = PlayScene(show)
+            var finished = 0
+            scene.onFinish = { finished += 1 }
+            for i in 0...120 { scene.update(100 + Double(i) * 0.1) }
+            XCTAssertEqual(finished, 1, page.name)
+            model.speech.praise(page)
+            XCTAssertTrue(try XCTUnwrap(model.speech.last).hasPrefix(page.spokenName + "画好啦"), page.name)
+        }
+    }
+
+    private func fillablePoint(on trace: TracedArt, background: Int) -> CGPoint? {
+        for y in stride(from: 80, through: 520, by: 20) {
+            for x in stride(from: 80, through: 720, by: 20) {
+                let point = CGPoint(x: x, y: y)
+                let region = trace.region(at: point)
+                if region > 0, region != background { return point }
+            }
+        }
+        return nil
+    }
+
+    private func assertRasterPaintWorks(_ page: Page) throws {
         let engine = PaperEngine(artID: "u", page: page)
-        let body = CGPoint(x: 400, y: 310), corner = CGPoint(x: 20, y: 20)
+        let trace = try XCTUnwrap(page.loadTrace(), page.name)
+        let corner = CGPoint(x: 20, y: 20)
+        let background = trace.region(at: corner)
+        let body = try XCTUnwrap(fillablePoint(on: trace, background: background), page.name)
         engine.color = "#ff3b30"
         XCTAssertTrue(engine.fill(at: body))
         assertColor(try color(engine.fillImage(), body), 255, 59, 48)
@@ -96,7 +150,7 @@ final class PaintTests: XCTestCase {
         engine.color = "#0a84ff"
         engine.size = 26
         engine.stayInside = false
-        stroke(engine, from: CGPoint(x: 390, y: 310), to: CGPoint(x: 410, y: 310))
+        stroke(engine, from: CGPoint(x: body.x - 10, y: body.y), to: CGPoint(x: body.x + 10, y: body.y))
         XCTAssertEqual(try color(engine.brushImage(), body)[3], 255)
         XCTAssertTrue(engine.undo())
         XCTAssertTrue(engine.isBlank)
