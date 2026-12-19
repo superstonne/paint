@@ -638,6 +638,23 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(StoryPack.saved(at: save), "{}")
     }
 
+    /// 反复打开关掉，每次都要打得开，不能是空白。
+    func testStoryOpensEveryTime() async throws {
+        let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        var slowest = 0.0
+        for turn in 1...12 {
+            let began = Date(), page = StoryPage(folder: StoryPack.bundledFolder, saveFile: save, mute: .init(sound: true, speech: true), onExit: {})
+            page.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
+            for _ in 0..<200 where !page.isReady { try await Task.sleep(nanoseconds: 100_000_000) }
+            XCTAssertTrue(page.isReady, "第 \(turn) 次没打开")
+            let seconds = Date().timeIntervalSince(began)
+            print("第 \(turn) 次打开故事：\(String(format: "%.1f", seconds)) 秒，开了 \(page.openCount) 回")
+            slowest = max(slowest, seconds)
+            page.close()
+        }
+        XCTAssertLessThan(slowest, 15)
+    }
+
     /// 故事也能同步：新的换上，旧的、坏的、带路径的都不要。
     func testStoriesSync() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

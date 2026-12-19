@@ -368,7 +368,7 @@ const begin=()=>{show2('read');story()};
 document.querySelectorAll('.cover').forEach(b=>b.onclick=()=>{wake();if('speechSynthesis'in window)speechSynthesis.getVoices();CAST.lang=b.dataset.lang;save();SFX.shine();CAST.done.girl?begin():makeMe(begin)});
 $('mirror').onclick=()=>{wake();makeMe(()=>show('shelf'))};$('away').innerHTML=$('back').innerHTML;
 if(APP){$('out').style.display='';$('out').onclick=()=>{hush();APP.postMessage({exit:true})}}
-covers();requestAnimationFrame(frame);
+covers();requestAnimationFrame(frame);if(APP)APP.postMessage({ready:true});/* 告诉 App 已经打开了 */
 /* 截图用：直接打开某一步 */
 if(CAST.demo){const d=CAST.demo;delete CAST.demo;if(d==='make')makeMe(begin);if(d==='paint')paint('grandpa');if(d==='play')begin()}
 </script>

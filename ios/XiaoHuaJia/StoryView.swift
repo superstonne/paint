@@ -4,12 +4,19 @@ import WebKit
 /// 听故事：把故事书铺满屏幕。
 struct StoryView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.unit) private var u
+    @State private var isReady = false
 
     var body: some View {
-        StoryHost(isResting: model.overlay != nil, mute: .init(sound: !model.soundOn, speech: !model.speechOn)) {
-            model.go(.home)
+        ZStack(alignment: .topLeading) {
+            Color.hex("#efe6d6")
+            StoryHost(isResting: model.overlay != nil, mute: .init(sound: !model.soundOn, speech: !model.speechOn),
+                      onReady: { isReady = true }, onExit: { model.go(.home) })
+            if !isReady { // 还没打开时也能退出去，不会卡在空白页
+                ProgressView().scaleEffect(2).frame(maxWidth: .infinity, maxHeight: .infinity)
+                BackButton().padding(24 * u)
+            }
         }
-        .background(Color.hex("#efe6d6"))
     }
 }
 
@@ -17,12 +24,18 @@ struct StoryHost: UIViewRepresentable {
     /// 休息提醒弹出来时，故事也停下。
     let isResting: Bool
     let mute: StoryPage.Mute
+    let onReady: () -> Void
     let onExit: () -> Void
 
-    func makeUIView(context: Context) -> StoryPage { StoryPage(mute: mute, onExit: onExit) }
+    func makeUIView(context: Context) -> StoryPage {
+        let page = StoryPage(mute: mute, onExit: onExit)
+        page.onReady = onReady
+        return page
+    }
 
     func updateUIView(_ page: StoryPage, context: Context) {
         page.onExit = onExit
+        page.onReady = onReady
         page.isResting = isResting
     }
 
@@ -37,6 +50,11 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
 
     let web: WKWebView
     var onExit: () -> Void
+    var onReady: () -> Void = {}
+    /// 网页说它打开了。
+    private(set) var isReady = false
+    private(set) var openCount = 0
+    private var watch: Task<Void, Never>?
     var isResting = false {
         didSet { if isResting != oldValue { web.evaluateJavaScript("window.nap&&nap(\(isResting))") } }
     }
@@ -51,7 +69,6 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         setup.websiteDataStore = .nonPersistent() // 存档由 App 管
         setup.mediaTypesRequiringUserActionForPlayback = []
         setup.allowsInlineMediaPlayback = true
-        setup.suppressesIncrementalRendering = true
         // 网页开始运行前，先把上次的存档和静音设置给它
         setup.userContentController.addUserScript(WKUserScript(
             source: "window.SAVED=\(Self.quoted(StoryPack.saved(at: saveFile)));window.MUTE=\(Self.json(mute));",
@@ -75,12 +92,24 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// 几秒内没打开就重开，最多试 5 次。
     private func open() {
+        isReady = false
+        openCount += 1
         web.loadFileURL(folder.appendingPathComponent("index.html"), allowingReadAccessTo: folder)
+        watch?.cancel()
+        guard openCount < 5 else { return }
+        watch = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled, let self, !self.isReady else { return }
+            self.web.stopLoading()
+            self.open()
+        }
     }
 
     /// 离开时马上静下来，并断开，免得留在内存里。
     func close() {
+        watch?.cancel()
         web.evaluateJavaScript("window.nap&&nap(true);window.speechSynthesis&&speechSynthesis.cancel()")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "story")
         web.navigationDelegate = nil
@@ -101,6 +130,11 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any] else { return }
         if let text = body["save"] as? String { StoryPack.save(text, to: saveFile) }
         if body["exit"] as? Bool == true { onExit() }
+        if body["ready"] as? Bool == true {
+            watch?.cancel()
+            isReady = true
+            onReady()
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -110,7 +144,10 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     }
 
     /// 内存紧张时系统会关掉网页，重新打开；涂过的都存着。
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { open() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        openCount = 0
+        open()
+    }
 
     /// 网页控制器会一直抓着接收消息的对象，中间隔一层，页面才能正常释放。
     private final class Relay: NSObject, WKScriptMessageHandler {

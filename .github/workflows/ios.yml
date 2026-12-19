@@ -93,7 +93,7 @@ jobs:
           for screen in $SCREENS; do
             for look in day night; do
               xcrun simctl launch --terminate-running-process "$UDID" $APP -demo "$screen" -demoLook $look
-              case $screen in pages|photo) sleep 14;; *) sleep 4;; esac
+              case $screen in pages|photo) sleep 14;; story*) sleep 9;; *) sleep 4;; esac
               xcrun simctl io "$UDID" screenshot "shots/$look-$screen.png"
             done
           done
