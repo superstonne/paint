@@ -49,6 +49,138 @@ final class PaintTests: XCTestCase {
             XCTAssertNotNil(page.thumbnail)
         }
         XCTAssertEqual(PageCategory.animal.pages(mine: []).map(\.id), ["blank", "cat", "bear", "fish", "butterfly"])
+        XCTAssertEqual(PageCategory.ultraman.pages(mine: []).count, 56)
+        XCTAssertEqual(PageCategory.kaiju.pages(mine: []).count, 31)
+        XCTAssertEqual(Page.bundled.count, 85)
+        XCTAssertEqual(Page.bundled.prefix(5).map(\.id),
+                       ["ultraman-shodai", "ultraman-seven", "ultraman-taro", "ultraman-tiga", "ultraman-zero"])
+        XCTAssertEqual(Page.bundled.first?.name, "初代奥特曼")
+        XCTAssertEqual(Page.bundled.last?.name, "霍洛波罗兹")
+        XCTAssertEqual(Set((Page.all + Page.bundled).map(\.id)).count, Page.all.count + Page.bundled.count, "编号不能重复")
+    }
+
+    /// 内置光栅页：预计算的 labels/lines 能读出来，块数合理，背景不漏。
+    func testBundledRasterPagesTraceCleanly() throws {
+        XCTAssertEqual(PageCategory.ultraman.name, "奥特曼")
+        XCTAssertEqual(PageCategory.kaiju.name, "奥特怪兽")
+        for page in Page.bundled {
+            XCTAssertTrue(page.category == "ultraman" || page.category == "kaiju", page.name)
+            XCTAssertEqual(Page.find(page.id).id, page.id)
+            XCTAssertNotNil(page.thumbnail, page.name)
+            XCTAssertFalse(page.spokenName.contains(" "), page.name)
+            let trace = try XCTUnwrap(page.loadTrace(), page.name)
+            XCTAssertEqual(trace.regionCount, page.regionCount, page.name)
+            XCTAssertGreaterThanOrEqual(trace.regionCount, 14, page.name)
+            XCTAssertLessThanOrEqual(trace.regionCount, 60, page.name)
+
+            let corners = [CGPoint(x: 8, y: 8), CGPoint(x: 792, y: 8), CGPoint(x: 8, y: 592), CGPoint(x: 792, y: 592)]
+            let background = trace.region(at: corners[0])
+            XCTAssertGreaterThan(background, 0, page.name)
+            for corner in corners {
+                XCTAssertEqual(trace.region(at: corner), background, "\(page.name) 背景漏线")
+            }
+            XCTAssertNotNil(fillablePoint(on: trace, background: background), "\(page.name) 找不到可填的身体")
+        }
+    }
+
+    func testUltramanFillUndoBrushAndSave() throws {
+        try assertRasterPaintWorks(Page.find("ultraman-shodai"))
+        try assertRasterPaintWorks(Page.find("kaiju-baltan"))
+    }
+
+    func testBundledPagesSpeakAndPlay() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        model.pick(category: .ultraman)
+        XCTAssertEqual(model.speech.last, "奥特曼")
+        model.tap(.find("ultraman-zoffy"))
+        XCTAssertEqual(model.speech.last, "佐菲奥特曼")
+        model.pick(category: .kaiju)
+        XCTAssertEqual(model.speech.last, "奥特怪兽")
+        model.tap(.find("kaiju-gomora"))
+        XCTAssertEqual(model.speech.last, "哥莫拉")
+
+        for id in ["ultraman-shodai", "kaiju-baltan"] {
+            let page = Page.find(id)
+            let engine = PaperEngine(artID: id, page: page)
+            let trace = try XCTUnwrap(page.loadTrace(), page.name)
+            let background = trace.region(at: CGPoint(x: 20, y: 20))
+            let body = try XCTUnwrap(fillablePoint(on: trace, background: background), page.name)
+            engine.color = "#ff9f0a"
+            XCTAssertTrue(engine.fill(at: body), page.name)
+            let show = try XCTUnwrap(Performance(engine), page.name)
+            let scene = PlayScene(show)
+            var finished = 0
+            scene.onFinish = { finished += 1 }
+            for i in 0...120 { scene.update(100 + Double(i) * 0.1) }
+            XCTAssertEqual(finished, 1, page.name)
+            model.speech.praise(page)
+            XCTAssertTrue(try XCTUnwrap(model.speech.last).hasPrefix(page.spokenName + "画好啦"), page.name)
+        }
+    }
+
+    private func fillablePoint(on trace: TracedArt, background: Int) -> CGPoint? {
+        for y in stride(from: 80, through: 520, by: 20) {
+            for x in stride(from: 80, through: 720, by: 20) {
+                let point = CGPoint(x: x, y: y)
+                let region = trace.region(at: point)
+                if region > 0, region != background { return point }
+            }
+        }
+        return nil
+    }
+
+    private func assertRasterPaintWorks(_ page: Page) throws {
+        let engine = PaperEngine(artID: "u", page: page)
+        let trace = try XCTUnwrap(page.loadTrace(), page.name)
+        let corner = CGPoint(x: 20, y: 20)
+        let background = trace.region(at: corner)
+        let body = try XCTUnwrap(fillablePoint(on: trace, background: background), page.name)
+        engine.color = "#ff3b30"
+        XCTAssertTrue(engine.fill(at: body))
+        assertColor(try color(engine.fillImage(), body), 255, 59, 48)
+        assertColor(try color(engine.fillImage(), corner), 255, 255, 255)
+        XCTAssertTrue(engine.undo())
+        assertColor(try color(engine.fillImage(), body), 255, 255, 255)
+
+        engine.tool = .pen
+        engine.color = "#0a84ff"
+        engine.size = 26
+        engine.stayInside = false
+        stroke(engine, from: CGPoint(x: body.x - 10, y: body.y), to: CGPoint(x: body.x + 10, y: body.y))
+        XCTAssertEqual(try color(engine.brushImage(), body)[3], 255)
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.isBlank)
+
+        engine.stayInside = true
+        stroke(engine, from: body, to: corner)
+        XCTAssertEqual(try color(engine.brushImage(), body)[3], 255)
+        XCTAssertEqual(try color(engine.brushImage(), corner)[3], 0, "不出线")
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.isBlank)
+
+        engine.tool = .fill
+        engine.color = "#34c759"
+        engine.fill(at: body)
+        engine.tool = .eraser
+        engine.begin(at: body)
+        engine.end()
+        XCTAssertNil(engine.fills[String(try XCTUnwrap(page.loadTrace()).region(at: body))])
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        engine.tool = .fill
+        engine.fill(at: body)
+        let store = ArtStore(root: folder)
+        store.save(engine)
+        store.flush()
+        let again = ArtStore(root: folder).open(try XCTUnwrap(ArtStore(root: folder).arts.first))
+        XCTAssertEqual(again.page.id, page.id)
+        XCTAssertEqual(again.fills, engine.fills)
+        assertColor(try color(again.fillImage(), body), 52, 199, 89)
     }
 
     func testHitFindsTopRegion() {

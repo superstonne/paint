@@ -1,0 +1,597 @@
+[
+  {
+    "id": "ultraman-shodai",
+    "name": "初代奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/01_shodai_ultraman.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-seven",
+    "name": "赛文奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/02_ultraseven.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-taro",
+    "name": "泰罗奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/03_taro.png",
+    "regions": 25
+  },
+  {
+    "id": "ultraman-tiga",
+    "name": "迪迦奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/04_tiga.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-zero",
+    "name": "赛罗奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/05_zero.png",
+    "regions": 30
+  },
+  {
+    "id": "ultraman-zoffy",
+    "name": "佐菲奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/06_zoffy.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-jack",
+    "name": "杰克奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/07_jack.png",
+    "regions": 30
+  },
+  {
+    "id": "ultraman-ace",
+    "name": "艾斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/08_ace.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-leo",
+    "name": "雷欧奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/09_leo.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-astra",
+    "name": "阿斯特拉",
+    "cat": "ultraman",
+    "image": "ultraman/10_astra.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-80",
+    "name": "爱迪奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/11_80.png",
+    "regions": 29
+  },
+  {
+    "id": "ultraman-father-of-ultra",
+    "name": "奥特之父",
+    "cat": "ultraman",
+    "image": "ultraman/12_father_of_ultra.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-mother-of-ultra",
+    "name": "奥特之母",
+    "cat": "ultraman",
+    "image": "ultraman/13_mother_of_ultra.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-king",
+    "name": "奥特之王",
+    "cat": "ultraman",
+    "image": "ultraman/14_king.png",
+    "regions": 25
+  },
+  {
+    "id": "ultraman-yullian",
+    "name": "尤莉安",
+    "cat": "ultraman",
+    "image": "ultraman/15_yullian.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-joneus",
+    "name": "乔尼亚斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/16_joneus.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-great",
+    "name": "葛雷奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/17_great.png",
+    "regions": 27
+  },
+  {
+    "id": "ultraman-powered",
+    "name": "帕瓦特奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/18_powered.png",
+    "regions": 27
+  },
+  {
+    "id": "ultraman-dyna",
+    "name": "戴拿奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/19_dyna.png",
+    "regions": 22
+  },
+  {
+    "id": "ultraman-gaia",
+    "name": "盖亚奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/20_gaia.png",
+    "regions": 29
+  },
+  {
+    "id": "ultraman-agul",
+    "name": "阿古茹奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/21_agul.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-cosmos",
+    "name": "高斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/22_cosmos.png",
+    "regions": 21
+  },
+  {
+    "id": "ultraman-justice",
+    "name": "杰斯提斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/23_justice.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-nexus",
+    "name": "奈克瑟斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/24_nexus.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-noa",
+    "name": "诺亚奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/25_noa.png",
+    "regions": 29
+  },
+  {
+    "id": "ultraman-max",
+    "name": "麦克斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/26_max.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-xenon",
+    "name": "杰诺奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/27_xenon.png",
+    "regions": 24
+  },
+  {
+    "id": "ultraman-mebius",
+    "name": "梦比优斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/28_mebius.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-hikari",
+    "name": "希卡利奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/29_hikari.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-belial",
+    "name": "贝利亚奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/30_belial.png",
+    "regions": 29
+  },
+  {
+    "id": "ultraman-ginga",
+    "name": "银河奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/31_ginga.png",
+    "regions": 54
+  },
+  {
+    "id": "ultraman-victory",
+    "name": "维克特利奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/32_victory.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-x",
+    "name": "艾克斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/33_x.png",
+    "regions": 30
+  },
+  {
+    "id": "ultraman-orb",
+    "name": "欧布奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/34_orb.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-geed",
+    "name": "捷德奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/35_geed.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-rosso",
+    "name": "罗索奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/36_rosso.png",
+    "regions": 30
+  },
+  {
+    "id": "ultraman-blu",
+    "name": "布鲁奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/37_blu.png",
+    "regions": 30
+  },
+  {
+    "id": "ultraman-grigio",
+    "name": "格丽乔奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/38_grigio.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-rb",
+    "name": "罗布奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/39_rb.png",
+    "regions": 40
+  },
+  {
+    "id": "ultraman-taiga",
+    "name": "泰迦奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/40_taiga.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-titas",
+    "name": "泰塔斯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/41_titas.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-fuma",
+    "name": "风马奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/42_fuma.png",
+    "regions": 33
+  },
+  {
+    "id": "ultraman-tregear",
+    "name": "托雷基亚奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/43_tregear.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-riburo",
+    "name": "利布特奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/44_riburo.png",
+    "regions": 33
+  },
+  {
+    "id": "ultraman-regulos",
+    "name": "雷古洛思奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/45_regulos.png",
+    "regions": 37
+  },
+  {
+    "id": "ultraman-saga",
+    "name": "赛迦奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/46_saga.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-legend",
+    "name": "雷杰多奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/47_legend.png",
+    "regions": 34
+  },
+  {
+    "id": "ultraman-z",
+    "name": "泽塔奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/48_z.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-trigger",
+    "name": "特利迦奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/49_trigger.png",
+    "regions": 25
+  },
+  {
+    "id": "ultraman-trigger-dark",
+    "name": "黑暗特利迦",
+    "cat": "ultraman",
+    "image": "ultraman/50_trigger_dark.png",
+    "regions": 42
+  },
+  {
+    "id": "ultraman-decker",
+    "name": "德凯奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/51_decker.png",
+    "regions": 39
+  },
+  {
+    "id": "ultraman-blazar",
+    "name": "布雷泽奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/52_blazar.png",
+    "regions": 35
+  },
+  {
+    "id": "ultraman-arc",
+    "name": "亚刻奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/53_arc.png",
+    "regions": 31
+  },
+  {
+    "id": "ultraman-omega",
+    "name": "欧米伽奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/54_omega.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-teo",
+    "name": "泰欧奥特曼",
+    "cat": "ultraman",
+    "image": "ultraman/55_teo.png",
+    "regions": 31
+  },
+  {
+    "id": "kaiju-baltan",
+    "name": "巴尔坦星人",
+    "cat": "kaiju",
+    "image": "kaiju/01_baltan.png",
+    "regions": 21
+  },
+  {
+    "id": "kaiju-gomora",
+    "name": "哥莫拉",
+    "cat": "kaiju",
+    "image": "kaiju/02_gomora.png",
+    "regions": 15
+  },
+  {
+    "id": "kaiju-zetton",
+    "name": "杰顿",
+    "cat": "kaiju",
+    "image": "kaiju/03_zetton.png",
+    "regions": 21
+  },
+  {
+    "id": "kaiju-red-king",
+    "name": "雷德王",
+    "cat": "kaiju",
+    "image": "kaiju/04_red_king.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-eleking",
+    "name": "艾雷王",
+    "cat": "kaiju",
+    "image": "kaiju/05_eleking.png",
+    "regions": 16
+  },
+  {
+    "id": "kaiju-king-joe",
+    "name": "金古桥",
+    "cat": "kaiju",
+    "image": "kaiju/06_king_joe.png",
+    "regions": 20
+  },
+  {
+    "id": "kaiju-mefilas",
+    "name": "美菲拉斯星人",
+    "cat": "kaiju",
+    "image": "kaiju/07_mefilas.png",
+    "regions": 21
+  },
+  {
+    "id": "kaiju-dada",
+    "name": "达达",
+    "cat": "kaiju",
+    "image": "kaiju/08_dada.png",
+    "regions": 18
+  },
+  {
+    "id": "kaiju-metron",
+    "name": "美特隆星人",
+    "cat": "kaiju",
+    "image": "kaiju/09_metron.png",
+    "regions": 21
+  },
+  {
+    "id": "kaiju-pigmon",
+    "name": "皮古蒙",
+    "cat": "kaiju",
+    "image": "kaiju/10_pigmon.png",
+    "regions": 18
+  },
+  {
+    "id": "kaiju-kanegon",
+    "name": "卡内贡",
+    "cat": "kaiju",
+    "image": "kaiju/11_kanegon.png",
+    "regions": 17
+  },
+  {
+    "id": "kaiju-twintail",
+    "name": "双尾怪",
+    "cat": "kaiju",
+    "image": "kaiju/12_twintail.png",
+    "regions": 24
+  },
+  {
+    "id": "kaiju-black-king",
+    "name": "布莱克王",
+    "cat": "kaiju",
+    "image": "kaiju/13_black_king.png",
+    "regions": 26
+  },
+  {
+    "id": "kaiju-hipporit",
+    "name": "希波利特星人",
+    "cat": "kaiju",
+    "image": "kaiju/14_hipporit.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-tyrant",
+    "name": "泰兰特",
+    "cat": "kaiju",
+    "image": "kaiju/15_tyrant.png",
+    "regions": 28
+  },
+  {
+    "id": "kaiju-birdon",
+    "name": "巴顿",
+    "cat": "kaiju",
+    "image": "kaiju/16_birdon.png",
+    "regions": 22
+  },
+  {
+    "id": "kaiju-golza",
+    "name": "哥尔赞",
+    "cat": "kaiju",
+    "image": "kaiju/17_golza.png",
+    "regions": 26
+  },
+  {
+    "id": "kaiju-melba",
+    "name": "美尔巴",
+    "cat": "kaiju",
+    "image": "kaiju/18_melba.png",
+    "regions": 27
+  },
+  {
+    "id": "kaiju-kyrieloid",
+    "name": "基里艾洛德人",
+    "cat": "kaiju",
+    "image": "kaiju/19_kyrieloid.png",
+    "regions": 26
+  },
+  {
+    "id": "kaiju-gatanozoa",
+    "name": "加坦杰厄",
+    "cat": "kaiju",
+    "image": "kaiju/20_gatanozoa.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-camearra",
+    "name": "卡蜜拉",
+    "cat": "kaiju",
+    "image": "kaiju/21_camearra.png",
+    "regions": 28
+  },
+  {
+    "id": "kaiju-gudon",
+    "name": "古敦",
+    "cat": "kaiju",
+    "image": "kaiju/22_gudon.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-bemstar",
+    "name": "贝蒙斯坦",
+    "cat": "kaiju",
+    "image": "kaiju/23_bemstar.png",
+    "regions": 22
+  },
+  {
+    "id": "kaiju-five-king",
+    "name": "五帝王",
+    "cat": "kaiju",
+    "image": "kaiju/24_five_king.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-gan-q",
+    "name": "眼Q",
+    "cat": "kaiju",
+    "image": "kaiju/25_gan_q.png",
+    "regions": 25
+  },
+  {
+    "id": "kaiju-greeza",
+    "name": "格利扎",
+    "cat": "kaiju",
+    "image": "kaiju/26_greeza.png",
+    "regions": 23
+  },
+  {
+    "id": "kaiju-juggler",
+    "name": "伽古拉",
+    "cat": "kaiju",
+    "image": "kaiju/27_juggler.png",
+    "regions": 31
+  },
+  {
+    "id": "kaiju-galctron",
+    "name": "加拉特隆",
+    "cat": "kaiju",
+    "image": "kaiju/28_galctron.png",
+    "regions": 21
+  },
+  {
+    "id": "kaiju-skull-gomora",
+    "name": "骷髅哥莫拉",
+    "cat": "kaiju",
+    "image": "kaiju/29_skull_gomora.png",
+    "regions": 28
+  },
+  {
+    "id": "kaiju-horoboros",
+    "name": "霍洛波罗兹",
+    "cat": "kaiju",
+    "image": "kaiju/30_horoboros.png",
+    "regions": 28
+  }
+]

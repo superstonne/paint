@@ -17,7 +17,12 @@ targets:
   XiaoHuaJia:
     type: application
     platform: iOS
-    sources: [XiaoHuaJia]
+    sources:
+      - path: XiaoHuaJia
+        excludes: ["Resources/raster"]
+      - path: XiaoHuaJia/Resources/raster
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.xiaohuajia.paint
