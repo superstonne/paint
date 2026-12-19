@@ -40,6 +40,8 @@ const get=(n,e)=>new Function(cut('\\nconst '+n+'={',e)+';return '+n)(),L=get('L
 for(const k in L){o.push(['zh:'+k,L[k][0],'zh',L[k][1]],['en:'+k,L[k][0],'en',L[k][2]])}
 for(const k in A){const w=k==='water'?'grandpa':'narr';o.push(['zh:ask-'+k,w,'zh',A[k][0]],['en:ask-'+k,w,'en',A[k][1]])}
 for(const k in W)o.push(['zh:w-'+k,'narr','zh',W[k][0]],['en:w-'+k,'narr','en',W[k][1]]);
+const at=s.indexOf('\\nconst BOXES=');if(at>0){const [B,E]=new Function(s.slice(at,s.indexOf('\\n/* 单词卡',at))+';return [BOXES,EN_COLORS]')();
+B.forEach(([n,l],i)=>{o.push(['zh:box-'+i,'narr','zh',n+'的颜色']);l.forEach(([c,h],j)=>{o.push(['zh:c-'+h.slice(1),'narr','zh',c.endsWith('色')?c:c+'色']);if(!i)o.push(['en:c-'+h.slice(1),'narr','en',E[j]])})})}
 console.log(JSON.stringify(o))"""
     return [tuple(t) for t in json.loads(run("node", "-e", code, str(page)).decode("utf-8"))]
 

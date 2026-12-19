@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "原型", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "18790", "--bind", "127.0.0.1", "--directory", "原型"], "port": 18790 }
+  ]
+}

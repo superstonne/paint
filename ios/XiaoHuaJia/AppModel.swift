@@ -1,6 +1,11 @@
 import SwiftUI
 
 enum Screen: Equatable { case home, draw, album, story }
+
+enum LanguageSetting: String, CaseIterable {
+    case chinese = "zh", english = "en"
+    var name: String { self == .chinese ? "中文" : "English" }
+}
 enum Overlay: Equatable { case done, parent, rest, pages, again }
 
 enum LookSetting: Int, CaseIterable {
@@ -85,6 +90,10 @@ final class AppModel: ObservableObject {
             engine?.stayInside = stayInside
         }
     }
+    /// 故事用哪种语言讲。书架上只放这一种。
+    @Published var language: LanguageSetting {
+        didSet { defaults.set(language.rawValue, forKey: "language") }
+    }
     /// 休息提醒，单位分钟，0 表示关。
     @Published var restMinutes: Int {
         didSet {
@@ -112,6 +121,7 @@ final class AppModel: ObservableObject {
         soundOn = defaults.bool(forKey: "sound")
         speechOn = defaults.bool(forKey: "speech")
         stayInside = defaults.bool(forKey: "stay")
+        language = LanguageSetting(rawValue: defaults.string(forKey: "language") ?? "") ?? .chinese
         restMinutes = defaults.integer(forKey: "rest")
         newPages = Set(defaults.stringArray(forKey: "newPages") ?? [])
         sound.enabled = soundOn

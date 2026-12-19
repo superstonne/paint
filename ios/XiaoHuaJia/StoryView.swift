@@ -11,6 +11,7 @@ struct StoryView: View {
         ZStack(alignment: .topLeading) {
             Color.hex("#efe6d6")
             StoryHost(isResting: model.overlay != nil, mute: .init(sound: !model.soundOn, speech: !model.speechOn),
+                      language: model.language, isNight: model.theme.isNight,
                       onReady: { isReady = true }, onExit: { model.go(.home) })
             if !isReady { // 还没打开时也能退出去，不会卡在空白页
                 ProgressView().scaleEffect(2).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -24,11 +25,13 @@ struct StoryHost: UIViewRepresentable {
     /// 休息提醒弹出来时，故事也停下。
     let isResting: Bool
     let mute: StoryPage.Mute
+    let language: LanguageSetting
+    let isNight: Bool
     let onReady: () -> Void
     let onExit: () -> Void
 
     func makeUIView(context: Context) -> StoryPage {
-        let page = StoryPage(mute: mute, onExit: onExit)
+        let page = StoryPage(mute: mute, language: language, isNight: isNight, onExit: onExit)
         page.onReady = onReady
         return page
     }
@@ -61,7 +64,8 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     private let folder: URL
     private let saveFile: URL
 
-    init(folder: URL = StoryPack.current(), saveFile: URL = StoryPack.saveFile, mute: Mute, onExit: @escaping () -> Void) {
+    init(folder: URL = StoryPack.current(), saveFile: URL = StoryPack.saveFile, mute: Mute,
+         language: LanguageSetting = .chinese, isNight: Bool = false, onExit: @escaping () -> Void) {
         self.folder = folder
         self.saveFile = saveFile
         self.onExit = onExit
@@ -69,9 +73,10 @@ final class StoryPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         setup.websiteDataStore = .nonPersistent() // 存档由 App 管
         setup.mediaTypesRequiringUserActionForPlayback = []
         setup.allowsInlineMediaPlayback = true
-        // 网页开始运行前，先把上次的存档和静音设置给它
+        // 网页开始运行前，先把上次的存档、静音、语言和白天黑夜给它
         setup.userContentController.addUserScript(WKUserScript(
-            source: "window.SAVED=\(Self.quoted(StoryPack.saved(at: saveFile)));window.MUTE=\(Self.json(mute));",
+            source: "window.SAVED=\(Self.quoted(StoryPack.saved(at: saveFile)));window.MUTE=\(Self.json(mute));"
+                + "window.LANG='\(language.rawValue)';window.LOOK='\(isNight ? "night" : "day")';",
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: setup)
         super.init(frame: .zero)

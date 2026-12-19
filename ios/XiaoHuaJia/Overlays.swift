@@ -144,6 +144,8 @@ struct ParentView: View {
                 line
                 row("朗读") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.speechOn) }
                 line
+                row("故事语言") { Segments(options: LanguageSetting.allCases.map { Choice($0, $0.name) }, value: $model.language) }
+                line
                 row("涂色不出线") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.stayInside) }
                 line
                 row("休息提醒") {
@@ -195,7 +197,7 @@ struct ParentView: View {
             Spacer()
             control()
         }
-        .frame(height: 64 * u)
+        .frame(height: 57 * u)
     }
 
     private func small(_ title: String, color: Color, action: @escaping () -> Void) -> some View {

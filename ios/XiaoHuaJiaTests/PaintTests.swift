@@ -599,8 +599,8 @@ final class PaintTests: XCTestCase {
 
     // MARK: 听故事
 
-    private func storyPage(_ save: URL, folder: URL = StoryPack.bundledFolder, onExit: @escaping () -> Void = {}) async throws -> StoryPage {
-        let page = StoryPage(folder: folder, saveFile: save, mute: .init(sound: true, speech: true), onExit: onExit)
+    private func storyPage(_ save: URL, folder: URL = StoryPack.bundledFolder, language: LanguageSetting = .chinese, onExit: @escaping () -> Void = {}) async throws -> StoryPage {
+        let page = StoryPage(folder: folder, saveFile: save, mute: .init(sound: true, speech: true), language: language, onExit: onExit)
         page.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
         for _ in 0..<100 {
             if try await page.web.evaluateJavaScript("typeof covers==='function'&&document.readyState==='complete'") as? Bool == true { return page }
@@ -610,7 +610,7 @@ final class PaintTests: XCTestCase {
         return page
     }
 
-    /// App 里打开的故事书：两本书、有配音、能存档，重开还在；返回按钮能回小画家。
+    /// App 里打开的故事书：只有一本、有配音、能存档，重开还在；返回按钮能回小画家。
     func testStoryBookOpensAndSaves() async throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: save) }
@@ -618,19 +618,24 @@ final class PaintTests: XCTestCase {
         let page = try await storyPage(save) { left.fulfill() }
         func ask(_ code: String, _ page: StoryPage) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
         let books = try await ask("document.querySelectorAll('.cover').length", page) as? Int
-        XCTAssertEqual(books, 2)
+        XCTAssertEqual(books, 1, "只放设定的那种语言")
+        let title = try await ask("document.querySelector('.cover').ariaLabel", page) as? String
+        XCTAssertEqual(title, "拔萝卜")
         let missing = try await ask("Object.keys(L).flatMap(k=>['zh:'+k,'en:'+k]).filter(k=>!PACK[k]).join()", page) as? String
         XCTAssertEqual(missing, "", "每句话都要有配音")
-        _ = try await ask("CAST.me={face:1,hair:4,eyes:2,clothes:3,extra:0};CAST.paint.dog={fur:'#5ac8fa'};CAST.done.dog=true;save();1", page)
+        _ = try await ask("CAST.me={face:1,hair:4,eyes:2,clothes:3,extra:0};CAST.paint.dog={fur:'#5ac8fa'};save();1", page)
         for _ in 0..<50 where StoryPack.saved(at: save) == "{}" { try await Task.sleep(nanoseconds: 50_000_000) }
         XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
         _ = try await ask("document.getElementById('out').click();1", page)
         await fulfillment(of: [left], timeout: 5)
 
-        let again = try await storyPage(save)
-        let hair = try await ask("CAST.me.hair", again) as? Int, dog = try await ask("CAST.done.dog", again) as? Bool
+        // 换成英文，涂过的还在
+        let again = try await storyPage(save, language: .english)
+        let hair = try await ask("CAST.me.hair", again) as? Int, dog = try await ask("CAST.paint.dog.fur", again) as? String
         XCTAssertEqual(hair, 4)
-        XCTAssertEqual(dog, true)
+        XCTAssertEqual(dog, "#5ac8fa")
+        let english = try await ask("document.querySelectorAll('.cover').length+document.querySelector('.cover').ariaLabel", again) as? String
+        XCTAssertEqual(english, "1The Big Turnip")
         // 坏的存档不要
         StoryPack.save("不是存档", to: save)
         XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
