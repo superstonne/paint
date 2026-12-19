@@ -3,8 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var library: PageLibrary
+    @EnvironmentObject private var store: ArtStore
     @Environment(\.theme) private var theme
     @Environment(\.unit) private var u
+
+    private var pages: [Page] { model.category.pages(mine: library.pages) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22 * u) {
@@ -12,17 +15,46 @@ struct HomeView: View {
             CategoryBar().padding(.horizontal, 44 * u)
             ScrollView(showsIndicators: false) {
                 CardGrid {
-                    ForEach(model.category.pages(mine: library.pages)) { page in
+                    ForEach(pages) { page in
+                        let progress = store.progress[page.id]
                         Card(name: page.name) {
-                            model.start(page)
+                            model.tap(page)
                         } picture: {
-                            PagePicture(page: page)
+                            if let progress {
+                                ArtPicture(art: progress.latest).id(progress.latest.updated)
+                            } else {
+                                PagePicture(page: page)
+                            }
                         }
+                        .overlay(alignment: .topTrailing) {
+                            if let progress { Badge(progress: progress).padding(10 * u) }
+                        }
+                        .accessibilityHint(hint(progress))
                     }
                 }
             }
         }
         .padding(.top, 38 * u)
+    }
+
+    private func hint(_ progress: PageProgress?) -> String {
+        guard let progress else { return "还没画过" }
+        return progress.isDone ? "画好了" : "画到一半，\(Int(progress.fraction * 100))%"
+    }
+
+    /// 当前分类画好了几张。
+    private var tally: some View {
+        let countable = pages.filter { $0.id != "blank" }
+        let done = countable.filter { store.progress[$0.id]?.isDone == true }.count
+        return HStack(spacing: 7 * u) {
+            Icon(name: "star", size: 26 * u, fill: .hex("#ffd60a")).foregroundColor(.hex("#b27b00"))
+            Text("\(done) / \(countable.count)").font(.round(18 * u)).monospacedDigit()
+        }
+        .padding(.horizontal, 18 * u)
+        .frame(height: 64 * u)
+        .surface(Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("画好了 \(done) 张，一共 \(countable.count) 张")
     }
 
     private var header: some View {
@@ -32,6 +64,7 @@ struct HomeView: View {
                 Text(theme.isNight ? "晚上想画什么？" : "今天想画什么？").font(.round(40 * u))
             }
             Spacer()
+            tally
             Button {
                 model.sound.tone(600, 0.06, volume: 0.1)
                 model.go(.album)
@@ -214,6 +247,80 @@ struct AlbumView: View {
             }
         }
         .padding(.top, 38 * u)
+    }
+}
+
+/// 卡片右上角：画好了是一颗星星，画到一半是进度圈。
+private struct Badge: View {
+    @Environment(\.unit) private var u
+    let progress: PageProgress
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.white)
+            if progress.isDone {
+                Icon(name: "star", size: 30 * u, fill: .hex("#ffd60a")).foregroundColor(.hex("#b27b00"))
+            } else {
+                Circle().stroke(Color.hex("#dcdce3"), lineWidth: 5 * u).padding(7 * u)
+                Circle().trim(from: 0, to: max(0.06, progress.fraction))
+                    .stroke(Color.hex("#34c759"), style: StrokeStyle(lineWidth: 5 * u, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(7 * u)
+            }
+        }
+        .frame(width: 42 * u, height: 42 * u)
+        .shadow(color: Color.black.opacity(0.18), radius: 4 * u, y: 2 * u)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 画好的图再点一次：接着画，还是画张新的。看图就能选。
+struct AgainView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var store: ArtStore
+    @Environment(\.unit) private var u
+
+    var body: some View {
+        if let page = model.chosen, let latest = store.progress[page.id]?.latest {
+            Panel(title: page.name) {
+                HStack(spacing: 24 * u) {
+                    choice("接着画", icon: "pen") {
+                        model.resume(latest)
+                    } picture: {
+                        ArtPicture(art: latest)
+                    }
+                    choice("画张新的", icon: "plus") {
+                        model.start(page)
+                    } picture: {
+                        PagePicture(page: page)
+                    }
+                }
+            }
+        }
+    }
+
+    private func choice<Picture: View>(_ title: String, icon: String, action: @escaping () -> Void,
+                                       @ViewBuilder picture: () -> Picture) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22 * u, style: .continuous)
+        return Button {
+            model.overlay = nil
+            action()
+        } label: {
+            VStack(spacing: 14 * u) {
+                picture()
+                    .frame(width: 320 * u, height: 240 * u)
+                    .background(Color.white)
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
+                HStack(spacing: 9 * u) {
+                    Icon(name: icon, size: 28 * u)
+                    Text(title).font(.round(21 * u))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SquishStyle())
     }
 }
 

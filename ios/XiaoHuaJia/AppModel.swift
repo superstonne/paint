@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Screen: Equatable { case home, draw, album }
-enum Overlay: Equatable { case done, parent, rest, pages }
+enum Overlay: Equatable { case done, parent, rest, pages, again }
 
 enum LookSetting: Int, CaseIterable {
     case auto, day, night
@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
+    /// 正在问“接着画还是画张新的”的那张画纸。
+    @Published private(set) var chosen: Page?
     @Published private(set) var tool = Tool.fill
     @Published private(set) var color = PaintColor.all[0].hex
     @Published private(set) var size: CGFloat = 26
@@ -100,6 +102,21 @@ final class AppModel: ObservableObject {
         updateLook()
     }
 
+    /// 在图库里点一张画纸：没画过就开始，画到一半就接着画，画好的让孩子选。
+    func tap(_ page: Page) {
+        guard let progress = store.progress[page.id] else {
+            start(page)
+            return
+        }
+        if progress.latest.isDone == true {
+            sound.tone(600, 0.06, volume: 0.1)
+            chosen = page
+            overlay = .again
+        } else {
+            resume(progress.latest)
+        }
+    }
+
     func start(_ page: Page) {
         sound.tone(660, 0.1, volume: 0.14, slide: 990)
         open(PaperEngine(artID: UUID().uuidString, page: page))
@@ -123,7 +140,12 @@ final class AppModel: ObservableObject {
 
     func finish() {
         guard let engine, !engine.isDrawing else { return }
-        saveNow()
+        pendingSave?.cancel()
+        pendingSave = nil
+        if !engine.isBlank {
+            engine.isDone = true
+            store.save(engine)
+        }
         finished = engine.composed(scale: 1.6)
         overlay = .done
         sound.fanfare()

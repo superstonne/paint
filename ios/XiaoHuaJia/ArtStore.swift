@@ -6,12 +6,33 @@ struct Art: Codable, Identifiable, Equatable {
     var fills: [String: String]
     var hasBrush: Bool
     var updated: Date
+    // 后加的两项，旧作品里没有
+    var painted: [String]?
+    var isDone: Bool?
+
+    var isBlank: Bool { fills.isEmpty && !hasBrush }
+}
+
+/// 一张画纸画到哪了，图库里用来显示。
+struct PageProgress: Equatable {
+    /// 最近画的那张。
+    let latest: Art
+    /// 碰过的色块占比，0 到 1。
+    let fraction: Double
+    /// 点过“画好了”。只要有一张画好过就算。
+    let isDone: Bool
 }
 
 /// 作品存在 App 自己的文件夹里，每张一个目录：art.json、brush.png、thumb.jpg。
 @MainActor
 final class ArtStore: ObservableObject {
-    @Published private(set) var arts: [Art] = []
+    @Published private(set) var arts: [Art] = [] {
+        didSet { progress = Self.progress(of: arts) }
+    }
+    /// 按画纸编号查进度，没画过的不在里面。空白画纸不算。
+    private(set) var progress: [String: PageProgress] = [:]
+    /// 还没写完盘的缩略图。
+    private var fresh: [String: UIImage] = [:]
     private let root: URL
     private let queue = DispatchQueue(label: "art-store")
 
@@ -25,6 +46,19 @@ final class ArtStore: ObservableObject {
             return try? JSONDecoder().decode(Art.self, from: data)
         }
         .sorted { $0.updated > $1.updated }
+        progress = Self.progress(of: arts)
+    }
+
+    private static func progress(of arts: [Art]) -> [String: PageProgress] {
+        var result: [String: PageProgress] = [:]
+        for (id, group) in Dictionary(grouping: arts.filter { $0.page != "blank" && !$0.isBlank }, by: \.page) {
+            guard let latest = group.max(by: { $0.updated < $1.updated }) else { continue }
+            let painted = Set(latest.painted ?? Array(latest.fills.keys)).subtracting(["bg"])
+            let total = max(1, Page.find(id).regionCount)
+            result[id] = PageProgress(latest: latest, fraction: min(1, Double(painted.count) / Double(total)),
+                                      isDone: group.contains { $0.isDone == true })
+        }
+        return result
     }
 
     private func folder(_ id: String) -> URL { root.appendingPathComponent(id, isDirectory: true) }
@@ -34,8 +68,12 @@ final class ArtStore: ObservableObject {
         let known = arts.contains { $0.id == engine.artID }
         guard !engine.isDrawing, known || !engine.isBlank else { return }
         let art = Art(id: engine.artID, page: engine.page.id, fills: engine.fills,
-                      hasBrush: engine.hasBrush, updated: Date())
+                      hasBrush: engine.hasBrush, updated: Date(),
+                      painted: engine.painted.sorted(), isDone: engine.isDone)
         let brush = engine.brushImage(), thumb = engine.composed(scale: 0.8), folder = folder(art.id)
+        // 先更新列表，图库马上就能看到；写盘在后台慢慢来
+        fresh[art.id] = thumb
+        arts = [art] + arts.filter { $0.id != art.id }
         queue.async {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -53,10 +91,8 @@ final class ArtStore: ObservableObject {
                 return
             }
             DispatchQueue.main.async {
-                // 写盘期间画册可能已被清空
-                guard FileManager.default.fileExists(atPath: folder.path) else { return }
-                self.arts.removeAll { $0.id == art.id }
-                self.arts.insert(art, at: 0)
+                // 之后又存过一次的话，留着更新的那张
+                if self.fresh[art.id] === thumb { self.fresh[art.id] = nil }
             }
         }
     }
@@ -68,16 +104,18 @@ final class ArtStore: ObservableObject {
         flush()
         let brush = art.hasBrush
             ? UIImage(contentsOfFile: folder(art.id).appendingPathComponent("brush.png").path)?.cgImage : nil
-        return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush, history: history)
+        return PaperEngine(artID: art.id, page: .find(art.page), fills: art.fills, brushImage: brush, history: history,
+                           painted: art.painted ?? Array(art.fills.keys), isDone: art.isDone ?? false)
     }
 
     func thumbnail(_ art: Art) -> UIImage? {
-        UIImage(contentsOfFile: folder(art.id).appendingPathComponent("thumb.jpg").path)
+        fresh[art.id] ?? UIImage(contentsOfFile: folder(art.id).appendingPathComponent("thumb.jpg").path)
     }
 
     func removeAll() {
         flush()
         for art in arts { try? FileManager.default.removeItem(at: folder(art.id)) }
+        fresh = [:]
         arts = []
     }
 }

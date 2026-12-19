@@ -7,6 +7,8 @@ final class UndoHistory {
     struct Step {
         var fill: (key: String, previous: String?)?
         var brush: (patch: BrushPatch, hadBrush: Bool)?
+        /// 这一步之前碰过的块。
+        var painted: Set<String> = []
     }
 
     static let keptInMemory = 20

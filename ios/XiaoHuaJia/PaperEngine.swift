@@ -30,6 +30,10 @@ final class PaperEngine {
 
     private(set) var fills: [String: String]
     private(set) var hasBrush: Bool
+    /// 碰过哪些块，填色和画笔都算。
+    private(set) var painted: Set<String>
+    /// 点过“画好了”。
+    var isDone: Bool
     var isDrawing: Bool { stroke != nil }
     var isBlank: Bool { fills.isEmpty && !hasBrush }
 
@@ -56,7 +60,10 @@ final class PaperEngine {
     }
 
     init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil,
-         history: UndoHistory? = nil) {
+         history: UndoHistory? = nil,
+         painted: [String] = [], isDone: Bool = false) {
+        self.painted = Set(painted)
+        self.isDone = isDone
         self.artID = artID
         self.page = page
         trace = page.loadTrace()
@@ -105,8 +112,10 @@ final class PaperEngine {
         let key = hit(p).map(String.init) ?? "bg"
         let previous = fills[key]
         guard (previous ?? Paper.white) != color else { return false }
-        history.push(.init(fill: (key, previous)))
+        history.push(.init(fill: (key, previous), painted: painted))
+        painted.insert(key)
         fills[key] = color == Paper.white ? nil : color
+        if color == Paper.white, !hasBrush { painted.remove(key) }
         onFill?(p)
         onEdit?()
         return true
@@ -175,11 +184,13 @@ final class PaperEngine {
         if tool != .star { segment(from: s.mid, control: s.mid, to: s.last, width: 1) }
         brush.restoreGState()
         stroke = nil
-        var step = UndoHistory.Step(brush: (BrushPatch(image: s.before, rect: pixels(s.touched)), hasBrush))
+        var step = UndoHistory.Step(brush: (BrushPatch(image: s.before, rect: pixels(s.touched)), hasBrush), painted: painted)
+        if tool != .eraser { painted.insert(s.key) }
         // 橡皮轻点一下：连这一块的填色一起清掉，撤销时一步恢复
         if tool == .eraser, s.distance < 8, let previous = fills[s.key] {
             step.fill = (s.key, previous)
             fills[s.key] = nil
+            painted.remove(s.key)
             onFill?(nil)
         }
         history.push(step)
@@ -216,6 +227,7 @@ final class PaperEngine {
     @discardableResult
     func undo() -> Bool {
         guard stroke == nil, let step = history.pop() else { return false }
+        painted = step.painted
         if let old = step.brush, let brush {
             old.patch.restore(to: brush)
             hasBrush = old.hadBrush

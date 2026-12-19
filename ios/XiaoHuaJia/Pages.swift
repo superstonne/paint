@@ -67,7 +67,8 @@ final class Page: Identifiable {
         folder = nil
     }
 
-    init(id: String, name: String, folder: URL) {
+    init(id: String, name: String, folder: URL, regionCount: Int) {
+        importedRegions = regionCount
         self.id = id
         self.name = name
         self.folder = folder
@@ -76,6 +77,10 @@ final class Page: Identifiable {
         lines = CGMutablePath()
         ink = CGMutablePath()
     }
+
+    /// 能填色的块数，用来算进度。图片画纸在导入时数好。
+    var regionCount: Int { folder == nil ? regions.count : importedRegions }
+    private var importedRegions = 1
 
     /// 图片画纸的线条和分块，打开时才读。内置画纸返回 nil。
     func loadTrace() -> TracedArt? { folder.flatMap(TracedArt.read) }

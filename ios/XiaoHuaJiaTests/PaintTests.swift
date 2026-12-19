@@ -308,6 +308,83 @@ final class PaintTests: XCTestCase {
         }
     }
 
+    // MARK: 进度
+
+    func testProgressFollowsPainting() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        let page = Page.find("cat")
+        XCTAssertNil(model.store.progress["cat"])
+
+        // 看一眼就退出，不算画过
+        model.tap(page)
+        model.go(.home)
+        XCTAssertNil(model.store.progress["cat"])
+
+        model.tap(page)
+        let first = try XCTUnwrap(model.engine)
+        first.color = "#ff9f0a"
+        first.fill(at: face)
+        first.tool = .pen
+        stroke(first, from: CGPoint(x: 330, y: 300), to: CGPoint(x: 335, y: 305))
+        first.tool = .fill
+        first.fill(at: CGPoint(x: 10, y: 10)) // 背景不算进度
+        model.go(.home)
+        var progress = try XCTUnwrap(model.store.progress["cat"])
+        XCTAssertEqual(progress.fraction, 2.0 / 13, accuracy: 0.001)
+        XCTAssertFalse(progress.isDone)
+
+        // 再点就接着画同一张；撤销后进度跟着退
+        model.tap(page)
+        XCTAssertEqual(model.engine?.artID, first.artID)
+        model.undo()
+        model.undo()
+        model.go(.home)
+        progress = try XCTUnwrap(model.store.progress["cat"])
+        XCTAssertEqual(progress.fraction, 1.0 / 13, accuracy: 0.001)
+
+        // 没有新改动直接点“画好了”，也要记住
+        model.tap(page)
+        model.finish()
+        model.overlay = nil
+        model.go(.home)
+        XCTAssertEqual(model.store.progress["cat"]?.isDone, true)
+        model.tap(page)
+        XCTAssertEqual(model.overlay, .again)
+
+        // 画张新的：星星留着，再点直接接着画新的那张
+        model.overlay = nil
+        model.start(page)
+        model.engine?.fill(at: face)
+        model.go(.home)
+        XCTAssertEqual(model.store.progress["cat"]?.isDone, true)
+        XCTAssertNotEqual(model.store.progress["cat"]?.latest.id, first.artID)
+        model.tap(page)
+        XCTAssertNil(model.overlay)
+
+        model.store.flush()
+        XCTAssertEqual(ArtStore(root: folder).progress["cat"]?.isDone, true)
+        model.clearAlbum()
+        XCTAssertTrue(model.store.progress.isEmpty)
+    }
+
+    /// 装新版之前画的作品没有进度信息，也要能读出来。
+    func testOldArtStillOpens() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let art = folder.appendingPathComponent("old", isDirectory: true)
+        try FileManager.default.createDirectory(at: art, withIntermediateDirectories: true)
+        let json = #"{"id":"old","page":"cat","fills":{"4":"#ff9f0a","bg":"#5ac8fa"},"hasBrush":false,"updated":700000000}"#
+        try Data(json.utf8).write(to: art.appendingPathComponent("art.json"))
+        let store = ArtStore(root: folder)
+        XCTAssertEqual(store.arts.count, 1)
+        XCTAssertEqual(try XCTUnwrap(store.progress["cat"]).fraction, 1.0 / 13, accuracy: 0.001)
+        XCTAssertEqual(store.open(store.arts[0]).fills["4"], "#ff9f0a")
+    }
+
     func testNightHours() {
         XCTAssertTrue(AppModel.isNight(hour: 6))
         XCTAssertFalse(AppModel.isNight(hour: 7))

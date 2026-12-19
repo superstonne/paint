@@ -15,6 +15,7 @@ final class PageLibrary: ObservableObject {
         let name: String
         let added: Date
         var hidden: Bool
+        let regions: Int
     }
 
     private let root: URL
@@ -36,7 +37,7 @@ final class PageLibrary: ObservableObject {
     private func refresh() {
         infos.sort { $0.added > $1.added }
         let known = Dictionary(Page.imported.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let all = infos.map { known[$0.id] ?? Page(id: $0.id, name: $0.name, folder: folder($0.id)) }
+        let all = infos.map { known[$0.id] ?? Page(id: $0.id, name: $0.name, folder: folder($0.id), regionCount: $0.regions) }
         Page.imported = all
         let hidden = Set(infos.filter(\.hidden).map(\.id))
         pages = all.filter { !hidden.contains($0.id) }
@@ -60,21 +61,22 @@ final class PageLibrary: ObservableObject {
 
     func add(_ image: UIImage) async -> Bool {
         let id = "my-" + UUID().uuidString, folder = folder(id)
-        let info = Info(id: id, name: "我的图 \(infos.count + 1)", added: Date(), hidden: false)
-        let saved = await Task.detached(priority: .userInitiated) { () -> Bool in
-            guard let art = TracedArt.trace(image) else { return false }
+        let name = "我的图 \(infos.count + 1)"
+        let saved = await Task.detached(priority: .userInitiated) { () -> Info? in
+            guard let art = TracedArt.trace(image) else { return nil }
+            let info = Info(id: id, name: name, added: Date(), hidden: false, regions: art.regionCount)
             do {
                 try art.write(to: folder)
                 try JSONEncoder().encode(info).write(to: folder.appendingPathComponent("page.json"), options: .atomic)
-                return true
+                return info
             } catch {
                 NSLog("保存画纸失败：\(error)")
                 try? FileManager.default.removeItem(at: folder)
-                return false
+                return nil
             }
         }.value
-        guard saved else { return false }
-        infos.append(info)
+        guard let saved else { return false }
+        infos.append(saved)
         refresh()
         return true
     }

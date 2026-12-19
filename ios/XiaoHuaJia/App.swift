@@ -48,7 +48,9 @@ struct RootView: View {
             if model.theme.isNight { Stars() }
             screen
             if let overlay = model.overlay {
-                model.theme.veil.transition(.opacity)
+                model.theme.veil
+                    .onTapGesture { if overlay == .again { model.overlay = nil } } // 点空白处就是不选了
+                    .transition(.opacity)
                 panel(overlay).transition(.scale(scale: 0.9).combined(with: .opacity))
             }
             if model.overlay == .done { Confetti() }
@@ -74,11 +76,12 @@ struct RootView: View {
         case .parent: ParentView()
         case .rest: RestView()
         case .pages: PagesView()
+        case .again: AgainView()
         }
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -119,6 +122,22 @@ enum Demo {
         case "dino":
             model.go(.home)
             model.category = .dino
+        case "progress", "again":
+            model.finish()
+            model.overlay = nil
+            for (id, count) in [("trex", 12), ("trike", 30), ("stego", 5)] {
+                model.start(Page.find(id))
+                guard let engine = model.engine else { continue }
+                for i in 0..<count { // 在画纸上均匀点一些位置
+                    engine.color = PaintColor.all[i % 9].hex
+                    engine.fill(at: CGPoint(x: 90 + (i * 137) % 640, y: 130 + (i * 89) % 380))
+                }
+                if id == "trike" { model.finish() }
+                model.overlay = nil
+                model.go(.home)
+            }
+            model.category = target == "again" ? .all : .dino
+            if target == "again" { model.tap(Page.find("cat")) }
         case "scene": model.start(Page.find("trex"))
         default: model.pick(color: "#34c759")
         }
