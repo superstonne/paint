@@ -19,9 +19,13 @@ struct DrawStep: Codable, Equatable {
     }
 
     var points: [(at: CGPoint, width: CGFloat)] {
-        stride(from: 0, to: path.count - 2, by: 3).map {
-            (CGPoint(x: CGFloat(path[$0]) / 4, y: CGFloat(path[$0 + 1]) / 4), CGFloat(path[$0 + 2]) / 100)
+        var list: [(at: CGPoint, width: CGFloat)] = []
+        for i in stride(from: 0, to: path.count - 2, by: 3) {
+            let x = CGFloat(path[i]) / 4, y = CGFloat(path[i + 1]) / 4
+            let width = CGFloat(path[i + 2]) / 100
+            list.append((at: CGPoint(x: x, y: y), width: width))
         }
+        return list
     }
 }
 

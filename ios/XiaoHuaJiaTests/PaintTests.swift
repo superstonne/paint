@@ -731,7 +731,8 @@ final class PaintTests: XCTestCase {
                 // 手抖：在虚线两边各偏 20，隔几个点才来一次，像描得很快
                 var last = points[0]
                 for (i, p) in points.enumerated() where i.isMultiple(of: 5) || i == points.count - 1 {
-                    let next = CGPoint(x: p.x + (i.isMultiple(of: 2) ? 14 : -14), y: p.y + (i.isMultiple(of: 2) ? 14 : -14))
+                    let shake: CGFloat = i.isMultiple(of: 2) ? 14 : -14
+                    let next = CGPoint(x: p.x + shake, y: p.y + shake)
                     engine.follow(from: last, to: next)
                     last = next
                 }
@@ -824,7 +825,11 @@ final class PaintTests: XCTestCase {
         let a = try XCTUnwrap(engine.composed(scale: 0.25)?.cgImage), b = try XCTUnwrap(copy.composed(scale: 0.25)?.cgImage)
         let x = try bytes(a), y = try bytes(b)
         XCTAssertEqual(x.count, y.count)
-        let different = zip(x, y).filter { abs(Int($0) - Int($1)) > 48 }.count
+        var different = 0
+        for (p, q) in zip(x, y) {
+            let gap = Int(p) - Int(q)
+            if gap > 48 || gap < -48 { different += 1 }
+        }
         XCTAssertLessThan(Double(different) / Double(x.count), 0.005)
         XCTAssertTrue(copy.history.steps.isEmpty, "回放不留撤销记录")
     }

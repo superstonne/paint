@@ -72,8 +72,9 @@ struct TraceGuide {
                 for i in 1...24 {
                     let t = CGFloat(i) / 24, q = 1 - t
                     let a = q * q * q, b = 3 * q * q * t, c = 3 * q * t * t, d = t * t * t
-                    rough.append(CGPoint(x: a * from.x + b * c1.x + c * c2.x + d * to.x,
-                                         y: a * from.y + b * c1.y + c * c2.y + d * to.y))
+                    let x: CGFloat = a * from.x + b * c1.x + c * c2.x + d * to.x
+                    let y: CGFloat = a * from.y + b * c1.y + c * c2.y + d * to.y
+                    rough.append(CGPoint(x: x, y: y))
                 }
             }
             switch element.type {
@@ -97,7 +98,8 @@ struct TraceGuide {
             while length - at >= left {
                 at += left
                 left = step
-                even.append(CGPoint(x: start.x + (end.x - start.x) * at / length, y: start.y + (end.y - start.y) * at / length))
+                let k = at / length
+                even.append(CGPoint(x: start.x + (end.x - start.x) * k, y: start.y + (end.y - start.y) * k))
             }
             left -= length - at
         }
