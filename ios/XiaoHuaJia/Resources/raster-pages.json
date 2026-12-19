@@ -1,0 +1,37 @@
+[
+  {
+    "id": "ultraman-shodai",
+    "name": "初代奥特曼",
+    "cat": "ultraman",
+    "image": "01_shodai_ultraman.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-seven",
+    "name": "赛文奥特曼",
+    "cat": "ultraman",
+    "image": "02_ultraseven.png",
+    "regions": 26
+  },
+  {
+    "id": "ultraman-taro",
+    "name": "泰罗奥特曼",
+    "cat": "ultraman",
+    "image": "03_taro.png",
+    "regions": 25
+  },
+  {
+    "id": "ultraman-tiga",
+    "name": "迪迦奥特曼",
+    "cat": "ultraman",
+    "image": "04_tiga.png",
+    "regions": 32
+  },
+  {
+    "id": "ultraman-zero",
+    "name": "赛罗奥特曼",
+    "cat": "ultraman",
+    "image": "05_zero.png",
+    "regions": 30
+  }
+]

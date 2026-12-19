@@ -43,6 +43,84 @@ final class PaintTests: XCTestCase {
             XCTAssertNotNil(page.thumbnail)
         }
         XCTAssertEqual(PageCategory.animal.pages(mine: []).map(\.id), ["blank", "cat", "bear", "fish", "butterfly"])
+        XCTAssertEqual(PageCategory.ultraman.pages(mine: []).map(\.id),
+                       ["blank", "ultraman-shodai", "ultraman-seven", "ultraman-taro", "ultraman-tiga", "ultraman-zero"])
+        XCTAssertEqual(Set((Page.all + Page.bundled).map(\.id)).count, Page.all.count + Page.bundled.count, "编号不能重复")
+    }
+
+    /// 内置奥特曼页走光栅管线：预计算的 labels/lines 能读出来，块数合理，背景不漏。
+    func testUltramanPagesTraceCleanly() throws {
+        let pages = Page.bundled
+        XCTAssertEqual(pages.map(\.name), ["初代奥特曼", "赛文奥特曼", "泰罗奥特曼", "迪迦奥特曼", "赛罗奥特曼"])
+        XCTAssertEqual(PageCategory.ultraman.name, "奥特曼")
+        for page in pages {
+            XCTAssertEqual(page.category, "ultraman", page.name)
+            XCTAssertEqual(Page.find(page.id).id, page.id)
+            XCTAssertNotNil(page.thumbnail, page.name)
+            let trace = try XCTUnwrap(page.loadTrace(), page.name)
+            XCTAssertEqual(trace.regionCount, page.regionCount, page.name)
+            XCTAssertGreaterThanOrEqual(trace.regionCount, 8, page.name)
+            XCTAssertLessThanOrEqual(trace.regionCount, 40, page.name)
+            XCTAssertGreaterThanOrEqual(trace.regionCount, 20, page.name)
+
+            let corners = [CGPoint(x: 8, y: 8), CGPoint(x: 792, y: 8), CGPoint(x: 8, y: 592), CGPoint(x: 792, y: 592)]
+            let background = trace.region(at: corners[0])
+            XCTAssertGreaterThan(background, 0, page.name)
+            for corner in corners {
+                XCTAssertEqual(trace.region(at: corner), background, "\(page.name) 背景漏线")
+            }
+            let body = trace.region(at: CGPoint(x: 400, y: 310))
+            XCTAssertGreaterThan(body, 0, page.name)
+            XCTAssertNotEqual(body, background, "\(page.name) 身体和背景粘在一起")
+        }
+    }
+
+    func testUltramanFillUndoBrushAndSave() throws {
+        let page = Page.find("ultraman-shodai")
+        let engine = PaperEngine(artID: "u", page: page)
+        let body = CGPoint(x: 400, y: 310), corner = CGPoint(x: 20, y: 20)
+        engine.color = "#ff3b30"
+        XCTAssertTrue(engine.fill(at: body))
+        assertColor(try color(engine.fillImage(), body), 255, 59, 48)
+        assertColor(try color(engine.fillImage(), corner), 255, 255, 255)
+        XCTAssertTrue(engine.undo())
+        assertColor(try color(engine.fillImage(), body), 255, 255, 255)
+
+        engine.tool = .pen
+        engine.color = "#0a84ff"
+        engine.size = 26
+        engine.stayInside = false
+        stroke(engine, from: CGPoint(x: 390, y: 310), to: CGPoint(x: 410, y: 310))
+        XCTAssertEqual(try color(engine.brushImage(), body)[3], 255)
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.isBlank)
+
+        engine.stayInside = true
+        stroke(engine, from: body, to: corner)
+        XCTAssertEqual(try color(engine.brushImage(), body)[3], 255)
+        XCTAssertEqual(try color(engine.brushImage(), corner)[3], 0, "不出线")
+        XCTAssertTrue(engine.undo())
+        XCTAssertTrue(engine.isBlank)
+
+        engine.tool = .fill
+        engine.color = "#34c759"
+        engine.fill(at: body)
+        engine.tool = .eraser
+        engine.begin(at: body)
+        engine.end()
+        XCTAssertNil(engine.fills[String(try XCTUnwrap(page.loadTrace()).region(at: body))])
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        engine.tool = .fill
+        engine.fill(at: body)
+        let store = ArtStore(root: folder)
+        store.save(engine)
+        store.flush()
+        let again = ArtStore(root: folder).open(try XCTUnwrap(ArtStore(root: folder).arts.first))
+        XCTAssertEqual(again.page.id, page.id)
+        XCTAssertEqual(again.fills, engine.fills)
+        assertColor(try color(again.fillImage(), body), 52, 199, 89)
     }
 
     func testHitFindsTopRegion() {

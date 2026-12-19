@@ -41,7 +41,7 @@ enum PathParser {
     }
 }
 
-/// 一张画纸。内置的由形状拼成，regions 从后往前叠；家长加的来自图片，存在 folder 里。
+/// 一张画纸。内置矢量页由形状拼成，regions 从后往前叠；图片页（内置光栅或家长导入）存在 folder 里。
 final class Page: Identifiable {
     let id: String
     let name: String
@@ -50,11 +50,18 @@ final class Page: Identifiable {
     let lines: CGPath
     let ink: CGPath
     private let folder: URL?
+    private let sourceImage: URL?
+    private var cachedTrace: TracedArt?
 
     private struct Raw: Decodable {
         let id, name, cat: String
         let regions: [String]
         let lines, ink: String
+    }
+
+    private struct RasterRaw: Decodable {
+        let id, name, cat, image: String
+        let regions: Int?
     }
 
     private init(_ raw: Raw) {
@@ -65,14 +72,16 @@ final class Page: Identifiable {
         lines = PathParser.parse(raw.lines)
         ink = PathParser.parse(raw.ink)
         folder = nil
+        sourceImage = nil
     }
 
-    init(id: String, name: String, folder: URL, regionCount: Int) {
+    init(id: String, name: String, folder: URL, regionCount: Int, category: String = PageCategory.mine.rawValue, sourceImage: URL? = nil) {
         importedRegions = regionCount
         self.id = id
         self.name = name
         self.folder = folder
-        category = PageCategory.mine.rawValue
+        self.category = category
+        self.sourceImage = sourceImage
         regions = []
         lines = CGMutablePath()
         ink = CGMutablePath()
@@ -82,8 +91,33 @@ final class Page: Identifiable {
     var regionCount: Int { folder == nil ? regions.count : importedRegions }
     private var importedRegions = 1
 
-    /// 图片画纸的线条和分块，打开时才读。内置画纸返回 nil。
-    func loadTrace() -> TracedArt? { folder.flatMap(TracedArt.read) }
+    /// 图片画纸的线条和分块，打开时才读。内置矢量画纸返回 nil。
+    func loadTrace() -> TracedArt? {
+        if let cachedTrace { return cachedTrace }
+        if let folder, let art = TracedArt.read(from: folder) {
+            cachedTrace = art
+            importedRegions = art.regionCount
+            return art
+        }
+        if let cache = Self.traceCache(for: id), let art = TracedArt.read(from: cache) {
+            cachedTrace = art
+            importedRegions = art.regionCount
+            return art
+        }
+        // 还没预计算时，用源 PNG 现场描线，结果缓存在临时目录，下次打开就快了。
+        guard let sourceImage, let image = UIImage(contentsOfFile: sourceImage.path),
+              let art = TracedArt.trace(image) else { return nil }
+        cachedTrace = art
+        importedRegions = art.regionCount
+        if let cache = Self.traceCache(for: id) { try? art.write(to: cache) }
+        return art
+    }
+
+    private static func traceCache(for id: String) -> URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("RasterPages", isDirectory: true)
+            .appendingPathComponent(id, isDirectory: true)
+    }
 
     static let all: [Page] = {
         guard let url = Bundle.main.url(forResource: "pages", withExtension: "json"),
@@ -93,11 +127,28 @@ final class Page: Identifiable {
         return raw.map(Page.init)
     }()
 
+    /// 内置光栅画纸。加页只需往 Resources/raster 放 PNG，并在 raster-pages.json 写一条。
+    static let bundled: [Page] = {
+        guard let url = Bundle.main.url(forResource: "raster-pages", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let raw = try? JSONDecoder().decode([RasterRaw].self, from: data),
+              let root = Bundle.main.resourceURL?.appendingPathComponent("raster", isDirectory: true)
+        else { return [] }
+        return raw.map { item in
+            let folder = root.appendingPathComponent(item.id, isDirectory: true)
+            let cached = traceCache(for: item.id)
+            let ready = FileManager.default.fileExists(atPath: folder.appendingPathComponent("labels.bin").path)
+                ? folder : (cached ?? folder)
+            return Page(id: item.id, name: item.name, folder: ready, regionCount: item.regions ?? 1,
+                        category: item.cat, sourceImage: root.appendingPathComponent(item.image))
+        }
+    }()
+
     /// 家长加的画纸，包括已经从图库里藏起来、但画册里还在用的。
     @MainActor static var imported: [Page] = []
 
     @MainActor static func find(_ id: String) -> Page {
-        all.first { $0.id == id } ?? imported.first { $0.id == id } ?? all[0]
+        all.first { $0.id == id } ?? bundled.first { $0.id == id } ?? imported.first { $0.id == id } ?? all[0]
     }
 
     /// 手指落在最上面的哪一块；落在背景上返回 nil。
@@ -108,8 +159,19 @@ final class Page: Identifiable {
     /// 首页卡片用的缩略图，线条比画纸上粗一些。
     @MainActor lazy var thumbnail: UIImage? = {
         guard let context = Paper.makeContext(scale: 0.55) else { return nil } // 画纸有几十张，小一点省内存
-        if let folder {
-            guard let lines = UIImage(contentsOfFile: folder.appendingPathComponent("lines.png").path)?.cgImage else { return nil }
+        if folder != nil {
+            let linesURL = folder?.appendingPathComponent("lines.png")
+            let cached = Self.traceCache(for: id)?.appendingPathComponent("lines.png")
+            let path: String?
+            if let linesURL, FileManager.default.fileExists(atPath: linesURL.path) {
+                path = linesURL.path
+            } else if let cached, FileManager.default.fileExists(atPath: cached.path) {
+                path = cached.path
+            } else {
+                path = nil
+            }
+            let lines = path.flatMap { UIImage(contentsOfFile: $0)?.cgImage } ?? loadTrace()?.lines
+            guard let lines else { return nil }
             context.interpolationQuality = .high
             context.draw(lines, in: Paper.bounds(context))
         } else {
@@ -120,13 +182,14 @@ final class Page: Identifiable {
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, dino, count, animal, go, nature, food
+    case all, mine, hero, ultraman, dino, count, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
         case .all: return "全部"
         case .mine: return "我的图"
         case .hero: return "英雄怪兽"
+        case .ultraman: return "奥特曼"
         case .dino: return "恐龙"
         case .count: return "数一数"
         case .animal: return "动物"
@@ -137,7 +200,7 @@ enum PageCategory: String, CaseIterable, Identifiable {
     }
     /// 空白画纸在每个分类里都排第一。
     func pages(mine: [Page]) -> [Page] {
-        let builtIn = Page.all.filter { self == .all || $0.category == rawValue || $0.id == "blank" }
+        let builtIn = (Page.all + Page.bundled).filter { self == .all || $0.category == rawValue || $0.id == "blank" }
         guard self == .all || self == .mine else { return builtIn }
         return Array(builtIn.prefix(1)) + mine + Array(builtIn.dropFirst())
     }
