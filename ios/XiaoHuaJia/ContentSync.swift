@@ -1,6 +1,7 @@
 import Foundation
 
-/// 从网上取最新的画纸、故事和声音。网上那份由 tools/upload.js 传到 Cloudflare，只读，不上传任何东西。
+/// 从网上取最新的画纸、故事和声音。网上那份由 tools/upload.js 传到 Cloudflare。
+/// 来取时只报 App 和内容的版本号，还有这个 App 哪天到期，后台好知道更新到了没有、该不该重装；孩子的画、名字、设备信息一概不发。
 enum ContentSync {
     enum Failure: LocalizedError {
         case notSetUp, offline, badReply
@@ -31,14 +32,35 @@ enum ContentSync {
 
     static func connect() async throws -> Fetch {
         guard let home else { throw Failure.notSetUp }
-        return { try await get($0, from: home) }
+        let mine = versions()
+        return { try await get($0, from: home, headers: mine) }
+    }
+
+    /// App 版本，和现在手上的画纸、故事是哪一版。
+    static func versions() -> [String: String] {
+        ["X-App": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+         "X-Content": String(ContentStore.current.version),
+         "X-Stories": String(StoryPack.manifest(in: StoryPack.current())?.version ?? 0),
+         "X-Expires": expiry(of: Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")).map { String(Int($0.timeIntervalSince1970)) } ?? "0"]
+    }
+
+    /// 免费签名 7 天到期，日期写在安装包的描述文件里。模拟器和正式上架的没有这个文件。
+    static func expiry(of file: URL?) -> Date? {
+        guard let file, let data = try? Data(contentsOf: file),
+              let start = data.range(of: Data("<?xml".utf8)), let end = data.range(of: Data("</plist>".utf8)),
+              start.lowerBound < end.upperBound,
+              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any]
+        else { return nil }
+        return plist["ExpirationDate"] as? Date
     }
 
     /// 只认状态 200。传没传完整，由各家按大小或校验码核对。
-    static func get(_ path: String, from home: URL, session: URLSession? = nil) async throws -> Data {
+    static func get(_ path: String, from home: URL, headers: [String: String] = [:], session: URLSession? = nil) async throws -> Data {
         let address = home.appendingPathComponent(String(path.drop { $0 == "/" }))
+        var request = URLRequest(url: address)
+        headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
         let data: Data, reply: URLResponse
-        do { (data, reply) = try await (session ?? Self.session).data(from: address) } catch { throw Failure.offline }
+        do { (data, reply) = try await (session ?? Self.session).data(for: request) } catch { throw Failure.offline }
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.badReply }
         return data
     }

@@ -1,7 +1,7 @@
 // 把最新的画纸、故事、声音传到 Cloudflare，iPad 打开小画家时自己来取。
 // 用法：双击“上传到云端.bat”，或运行 node ios/tools/upload.js   加 --dry 只准备、不上传
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),{spawn}=require('child_process');
-const cloud=path.join(__dirname,'..','..','cloud'),from=path.join(__dirname,'..','XiaoHuaJia','Resources'),out=path.join(cloud,'public');
+const cloud=path.join(__dirname,'..','..','cloud'),from=path.join(__dirname,'..','XiaoHuaJia','Resources'),code=process.env.CLOUD_CODE||cloud,out=path.join(code,'public');/* CLOUD_CODE：内容要传、代码还在改时，用另一份代码 */
 const json=n=>JSON.parse(fs.readFileSync(path.join(from,n),'utf8')),put=(n,data)=>{const p=path.join(out,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)},copy=(n,to=n)=>put(to,fs.readFileSync(path.join(from,n)));
 fs.rmSync(out,{recursive:true,force:true});
 copy('content.json');
@@ -21,7 +21,7 @@ const keyFile=path.join(cloud,'key.txt');if(!fs.existsSync(keyFile))fs.writeFile
 const key=fs.readFileSync(keyFile,'utf8').trim(),tool=process.env.WRANGLER||'E:/small-business/ai-rap-video/node_modules/wrangler/bin/wrangler.js';
 // wrangler 做完事常常不肯退出，所以看到它说做完了就往下走
 const run=(args,ready,input='')=>new Promise((ok,no)=>{
-  const p=spawn(process.execPath,[tool,...args],{cwd:cloud,env:{...process.env,CI:'1',WRANGLER_SEND_METRICS:'false'}});let said='',over=false;
+  const p=spawn(process.execPath,[tool,...args],{cwd:code,env:{...process.env,CI:'1',WRANGLER_SEND_METRICS:'false'}});let said='',over=false;
   const end=(fine,why='')=>{if(over)return;over=true;clearTimeout(late);p.kill();fine?ok(said):no(new Error(why+'\n'+said.replaceAll(key,'***')))},late=setTimeout(()=>end(false,'等了 90 秒还没好'),90000);
   for(const s of[p.stdout,p.stderr])s.on('data',d=>{said+=d;if(ready.test(said))setTimeout(()=>end(true),300);else if(/\[ERROR\]/.test(said))setTimeout(()=>end(false,'出错了'),500)});
   p.on('exit',c=>end(c===0||ready.test(said),'出错了'));p.stdin.end(input)});
@@ -35,7 +35,7 @@ const run=(args,ready,input='')=>new Promise((ok,no)=>{
   if(fs.readFileSync(pass,'utf8').trim().length<12)throw new Error('后台密码至少 12 位');
   if(!/ADMIN_KEY/.test(have)||process.argv.includes('--password'))await run(['secret','put','ADMIN_KEY'],/Success/,fs.readFileSync(pass,'utf8').trim());
   // 真的取一次，核对和刚传的一样；没有密钥的取不到
-  let got;for(let i=0;i<8;i++){got=await fetch(`${host}/${key}/stories/engine.js`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories/engine.js'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
+  let got;for(let i=0;i<8;i++){got=await fetch(`${host}/${key}/stories/index.html`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories/index.html'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
   const alive=await fetch(`${host}/${key}/content.json`).then(r=>r.ok).catch(()=>false);if(!alive)got=null;/* 这个要查数据库，顺便看数据库好不好 */
   const open=await fetch(`${host}/stories.json`).then(r=>r.status).catch(()=>0);
   console.log('后台：',host+'/admin');console.log('传好了：',host,got?'，取回来核对过，一致':'，但取回来不对，过一分钟再试',open===404?'；没有密钥看不到':`；注意：没有密钥也返回了 ${open}`);process.exit(got&&open===404?0:1);

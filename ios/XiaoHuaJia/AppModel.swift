@@ -159,6 +159,7 @@ final class AppModel: ObservableObject {
             arrived(pictures)
             let hasStories = try await StoryPack.fetch(fetch)
             _ = try await VoicePack.fetch(fetch) // 新画纸的名字也要会念
+            _ = try? await fetch("/done") // 告诉后台都取完了，说不上也不要紧
             guard drawn != nil || !pictures.isEmpty || hasStories else {
                 syncMessage = quietly ? nil : "已经是最新的了"
                 return

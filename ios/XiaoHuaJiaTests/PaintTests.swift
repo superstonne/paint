@@ -764,6 +764,18 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(ContentStore.load(synced: file).version, ContentStore.load(synced: URL(fileURLWithPath: "/none")).version)
     }
 
+    /// 描述文件是签过名的，前后都有乱码，要能从中间找到到期日。
+    func testReadsExpiry() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>ExpirationDate</key><date>2026-12-26T10:00:00Z</date></dict></plist>"
+        try (Data([0x30, 0x82, 0xff, 0x00]) + Data(text.utf8) + Data([0xa0, 0x00, 0xfe])).write(to: file)
+        XCTAssertEqual(ContentSync.expiry(of: file)?.timeIntervalSince1970, 1_798_279_200)
+        try Data("坏了".utf8).write(to: file)
+        XCTAssertNil(ContentSync.expiry(of: file))
+        XCTAssertNil(ContentSync.expiry(of: nil))
+    }
+
     /// 真的走一遍网络请求：地址拼得对，只认 200。
     func testDownloadsFromWeb() async throws {
         final class Web: URLProtocol {
@@ -772,7 +784,7 @@ final class PaintTests: XCTestCase {
             override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
             override func startLoading() {
                 guard let url = request.url else { return }
-                let ok = url.absoluteString == "https://example.com/key/raster/new-one/lines.png"
+                let ok = url.absoluteString == "https://example.com/key/raster/new-one/lines.png" && request.value(forHTTPHeaderField: "X-App") == "1.1"
                 if url.lastPathComponent == "offline" {
                     client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
                     return
@@ -788,8 +800,10 @@ final class PaintTests: XCTestCase {
         let setup = URLSessionConfiguration.ephemeral
         setup.protocolClasses = [Web.self]
         let session = URLSession(configuration: setup), home = try XCTUnwrap(URL(string: "https://example.com/key"))
-        let got = try await ContentSync.get("/raster/new-one/lines.png", from: home, session: session)
+        let got = try await ContentSync.get("/raster/new-one/lines.png", from: home, headers: ["X-App": "1.1"], session: session)
         XCTAssertEqual(got, Web.content)
+        XCTAssertEqual(Set(ContentSync.versions().keys), ["X-App", "X-Content", "X-Stories", "X-Expires"], "只报版本号和到期日，别的不发")
+        XCTAssertEqual(ContentSync.versions()["X-Content"], String(ContentStore.current.version))
         for path in ["/none.json", "/offline"] {
             do {
                 _ = try await ContentSync.get(path, from: home, session: session)
