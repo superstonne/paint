@@ -1,12 +1,18 @@
 # 在 GitHub 的云端 Mac 上编译、测试、截图，并产出未签名的安装包。
 # 私有仓库的免费额度折合每月约 190 分钟 Mac，所以只手动运行，攒几个改动再编译一次：
-#   gh workflow run ios.yml                     只测试和打包
+# 先打包再测试：代码有错 2 分钟就知道，安装包也先出来（XiaoHuaJia-ipa），但要等测试通过再装。
+#   gh workflow run ios.yml                     打包和测试
+#   gh workflow run ios.yml -f pack_only=true   只打包，小改动用
 #   gh workflow run ios.yml -f screens="home draw" -f plays="trex"   改了界面时，指定拍哪几张
 name: iPad App
 
 on:
   workflow_dispatch:
     inputs:
+      pack_only:
+        description: 只打包不测试，约 3 分钟。只用在改文字、加画纸这类小改动
+        type: boolean
+        default: false
       screens:
         description: 要拍的画面，例如 home draw parent（名字见 App.swift 的 Demo），留空不拍
         default: ""
@@ -37,7 +43,22 @@ jobs:
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen
 
+      - name: 打未签名的安装包
+        run: |
+          xcodebuild build -project XiaoHuaJia.xcodeproj -scheme XiaoHuaJia -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO -quiet
+          mkdir -p Payload
+          cp -R build-device/Build/Products/Release-iphoneos/XiaoHuaJia.app Payload/
+          zip -qry XiaoHuaJia-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaoHuaJia-ipa
+          path: ios/XiaoHuaJia-unsigned.ipa
+          retention-days: 14
+
       - name: 选一台 iPad 模拟器
+        if: ${{ !inputs.pack_only }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -53,6 +74,7 @@ jobs:
           xcrun simctl boot "$UDID"
 
       - name: 编译并测试
+        if: ${{ !inputs.pack_only }}
         run: |
           set -o pipefail
           xcodebuild test -project XiaoHuaJia.xcodeproj -scheme XiaoHuaJia \
@@ -60,7 +82,7 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* |Executed" || { tail -60 build.log; exit 1; }
 
       - name: 截图
-        if: inputs.screens != '' || inputs.plays != ''
+        if: ${{ !inputs.pack_only && (inputs.screens != '' || inputs.plays != '') }}
         env:
           SCREENS: ${{ inputs.screens }}
           PLAYS: ${{ inputs.plays }}
@@ -81,20 +103,11 @@ jobs:
             for n in 1 2 3; do xcrun simctl io "$UDID" screenshot "shots/play-$page-$n.png"; done
           done
 
-      - name: 打未签名的安装包
-        run: |
-          xcodebuild build -project XiaoHuaJia.xcodeproj -scheme XiaoHuaJia -configuration Release \
-            -destination "generic/platform=iOS" -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO -quiet
-          mkdir -p Payload
-          cp -R build-device/Build/Products/Release-iphoneos/XiaoHuaJia.app Payload/
-          zip -qry XiaoHuaJia-unsigned.ipa Payload
-
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !inputs.pack_only }}
         with:
           name: XiaoHuaJia
           path: |
             ios/shots
             ios/build.log
-            ios/XiaoHuaJia-unsigned.ipa
           retention-days: 14
