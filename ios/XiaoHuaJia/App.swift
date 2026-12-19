@@ -154,7 +154,7 @@ enum Demo {
             }
             model.category = target == "again" ? .all : .dino
             if target == "again" { model.tap(Page.find("cat")) }
-        case "space", "house", "world":
+        case "space", "house", "world", "ultraman", "kaiju":
             model.go(.home)
             model.category = PageCategory(rawValue: target) ?? .all
         case "stickers":

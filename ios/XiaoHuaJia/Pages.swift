@@ -54,7 +54,6 @@ final class Page: Identifiable {
     let parts: [Part]
     private let folder: URL?
     private let sourceImage: URL?
-    private var cachedTrace: TracedArt?
 
     struct Part {
         let role: String
@@ -113,22 +112,19 @@ final class Page: Identifiable {
     private var importedRegions = 1
 
     /// 图片画纸的线条和分块，打开时才读。内置矢量画纸返回 nil。
+    /// 一张约 10 MB，不在这里留着，由正在画的 PaperEngine 持有，画完就释放。
     func loadTrace() -> TracedArt? {
-        if let cachedTrace { return cachedTrace }
         if let folder, let art = TracedArt.read(from: folder) {
-            cachedTrace = art
             importedRegions = art.regionCount
             return art
         }
         if let cache = Self.traceCache(for: id), let art = TracedArt.read(from: cache) {
-            cachedTrace = art
             importedRegions = art.regionCount
             return art
         }
         // 还没预计算时，用源 PNG 现场描线，结果缓存在临时目录，下次打开就快了。
         guard let sourceImage, let image = UIImage(contentsOfFile: sourceImage.path),
               let art = TracedArt.trace(image) else { return nil }
-        cachedTrace = art
         importedRegions = art.regionCount
         if let cache = Self.traceCache(for: id) { try? art.write(to: cache) }
         return art
