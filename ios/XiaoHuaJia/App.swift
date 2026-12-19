@@ -78,7 +78,7 @@ struct RootView: View {
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -116,6 +116,10 @@ enum Demo {
         case "done": model.finish()
         case "rest": model.overlay = .rest
         case "album": model.go(.album)
+        case "dino":
+            model.go(.home)
+            model.category = .dino
+        case "scene": model.start(Page.find("trex"))
         default: model.pick(color: "#34c759")
         }
         return model
@@ -127,7 +131,10 @@ enum Demo {
         return UIGraphicsImageRenderer(size: size).image { context in
             UIColor(red: 0.93, green: 0.9, blue: 0.82, alpha: 1).setFill()
             context.fill(box)
-            page.thumbnail?.draw(in: box)
+            if let lines = Paper.makeContext(scale: 1.5) {
+                Paper.drawLines(page, in: lines, scale: 1.5, width: 6)
+                lines.makeImage().map { UIImage(cgImage: $0).draw(in: box) }
+            }
             let colors = [UIColor.black.withAlphaComponent(0.45).cgColor, UIColor.clear.cgColor] as CFArray
             if let shade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
                 context.cgContext.drawLinearGradient(shade, start: CGPoint(x: 1200, y: 900), end: CGPoint(x: 300, y: 200), options: [])

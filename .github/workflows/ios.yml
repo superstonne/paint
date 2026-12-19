@@ -58,7 +58,7 @@ jobs:
           mkdir -p shots
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/XiaoHuaJia.app
           for look in day night; do
-            for screen in home draw done album parent rest pages photo; do
+            for screen in home draw done album parent rest pages photo dino scene; do
               xcrun simctl launch --terminate-running-process "$UDID" com.xiaohuajia.paint -demo $screen -demoLook $look
               case $screen in pages|photo) sleep 14;; *) sleep 4;; esac
               xcrun simctl io "$UDID" screenshot "shots/$look-$screen.png"

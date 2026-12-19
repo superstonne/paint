@@ -102,26 +102,28 @@ final class Page: Identifiable {
 
     /// 首页卡片用的缩略图，线条比画纸上粗一些。
     @MainActor lazy var thumbnail: UIImage? = {
-        guard let context = Paper.makeContext(scale: 0.8) else { return nil }
+        guard let context = Paper.makeContext(scale: 0.55) else { return nil } // 画纸有几十张，小一点省内存
         if let folder {
             guard let lines = UIImage(contentsOfFile: folder.appendingPathComponent("lines.png").path)?.cgImage else { return nil }
             context.interpolationQuality = .high
             context.draw(lines, in: Paper.bounds(context))
         } else {
-            Paper.drawLines(self, in: context, scale: 0.8, width: 8)
+            Paper.drawLines(self, in: context, scale: 0.55, width: 8)
         }
         return context.makeImage().map { UIImage(cgImage: $0) }
     }()
 }
 
 enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, animal, go, nature, food
+    case all, mine, hero, dino, count, animal, go, nature, food
     var id: String { rawValue }
     var name: String {
         switch self {
         case .all: return "全部"
         case .mine: return "我的图"
         case .hero: return "英雄怪兽"
+        case .dino: return "恐龙"
+        case .count: return "数一数"
         case .animal: return "动物"
         case .go: return "车和船"
         case .nature: return "大自然"

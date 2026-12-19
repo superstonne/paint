@@ -65,7 +65,7 @@ private struct CategoryBar: View {
     @Environment(\.unit) private var u
 
     var body: some View {
-        HStack(spacing: (theme.isNight ? 10 : 2) * u) {
+        HStack(spacing: (theme.isNight ? 8 : 2) * u) {
             ForEach(PageCategory.allCases.filter { $0 != .mine || !library.pages.isEmpty }) { category in
                 let on = model.category == category
                 Button {
@@ -75,7 +75,7 @@ private struct CategoryBar: View {
                     Text(category.name)
                         .font(.round(17.5 * u))
                         .foregroundColor(textColor(on))
-                        .padding(.horizontal, 26 * u)
+                        .padding(.horizontal, 19 * u)
                         .frame(height: 52 * u)
                         .background(chip(on))
                         .contentShape(Rectangle())
