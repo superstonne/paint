@@ -5,7 +5,6 @@ const root=path.join(__dirname,'..','..'),out=path.join(__dirname,'..','XiaoHuaJ
 const html=fs.readFileSync(path.join(root,'原型','拔萝卜.html'),'utf8').replace(/\r\n/g,'\n'),voice=path.join(root,'原型','拔萝卜配音.js');
 if(html.split('src="拔萝卜配音.js"').length!==2)throw new Error('网页里找不到配音文件那一行');
 const files={'index.html':Buffer.from(html.replace('src="拔萝卜配音.js"','src="voice.js"')),
-  // 配音里的原文和得分只在检查时用，不进包
   'voice.js':Buffer.from(fs.readFileSync(voice,'utf8').split(/\r?\n/)[0]+'\n')};
 const list=Object.entries(files).map(([name,data])=>({name,size:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex')}));
 fs.mkdirSync(out,{recursive:true});

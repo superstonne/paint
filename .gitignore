@@ -10,3 +10,5 @@ build.log
 .DS_Store
 # 里面有本人的声音，不进仓库
 原型/音色试听.html
+# 配音的中间文件，成品在 Resources 里
+ios/tools/voices/

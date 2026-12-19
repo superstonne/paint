@@ -207,7 +207,7 @@ async function voice(key,text,lang,who,onlen){
   if(MUTE.speech)return false;
   const b64=PACK[key];
   if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer),src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();const late=()=>setTimeout(()=>resting?late():r(),buf.duration*1000+1500);late();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
-  if(audio&&'speechSynthesis'in window){const v=pickVoice(lang,who);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,''));u.voice=v;u.lang=v.lang;u.rate=lang==='en'?.8:.9;u.pitch=/natural/i.test(v.name)?1+(PITCH[who]-1)*.4:PITCH[who];await Promise.race([new Promise(r=>{u.onend=u.onerror=r;voice.stop=r;speechSynthesis.speak(u)}),wait(text.length*(lang==='en'?130:420)+2500)]);return true}}
+  if(!APP&&audio&&'speechSynthesis'in window){const v=pickVoice(lang,who);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,''));u.voice=v;u.lang=v.lang;u.rate=lang==='en'?.8:.9;u.pitch=/natural/i.test(v.name)?1+(PITCH[who]-1)*.4:PITCH[who];await Promise.race([new Promise(r=>{u.onend=u.onerror=r;voice.stop=r;speechSynthesis.speak(u)}),wait(text.length*(lang==='en'?130:420)+2500)]);return true}}
   return false}
 let resting=false;
 /* 休息提醒弹出来、切到后台时停住，回来接着讲 */

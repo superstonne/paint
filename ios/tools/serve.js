@@ -23,6 +23,9 @@ const server=http.createServer((req,res)=>{
     if(req.url==='/stories.json')return send(fs.readFileSync(path.join(ROOT,'stories','stories.json')));
     const b=/^\/stories\/([a-z0-9-]+\.(?:html|js))$/.exec(req.url);
     if(b&&JSON.parse(fs.readFileSync(path.join(ROOT,'stories','stories.json'))).files.some(f=>f.name===b[1])){send(fs.readFileSync(path.join(ROOT,'stories',b[1])));if(b[1]==='index.html')console.log(`${now()}  ${ip} 取走了故事`);return}
+    if(req.url==='/voices.json')return send(fs.readFileSync(path.join(ROOT,'voices','voices.json')));
+    const v=/^\/voices\/([0-9a-f]{16}\.mp3)$/.exec(req.url);
+    if(v&&fs.existsSync(path.join(ROOT,'voices',v[1])))return send(fs.readFileSync(path.join(ROOT,'voices',v[1])));
     const m=/^\/raster\/([a-z0-9-]+)\/(labels\.bin|lines\.png)$/.exec(req.url);
     if(m&&pictures().some(p=>p.id===m[1])){send(fs.readFileSync(path.join(ROOT,'raster',m[1],m[2])));if(m[2]==='lines.png')console.log(`${now()}  ${ip} 取走了图片画纸 ${m[1]}`);return}
     no(404,'没有这个文件');

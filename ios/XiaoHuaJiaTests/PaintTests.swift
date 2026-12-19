@@ -1,3 +1,4 @@
+import AVFoundation
 import CryptoKit
 import Network
 import XCTest
@@ -534,8 +535,10 @@ final class PaintTests: XCTestCase {
         XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "test" })
 
         let stories = try Data(contentsOf: StoryPack.bundledFolder.appendingPathComponent("stories.json"))
+        let voices = try Data(contentsOf: VoicePack.bundledFolder.appendingPathComponent("voices.json"))
         let computer: ContentSync.Fetch = { path in
             if path == "/content.json" { return data }
+            if path == "/voices.json" { return voices }
             return path == "/stories.json" ? stories : Data("[]".utf8)
         }
         await model.sync { computer }
@@ -812,6 +815,41 @@ final class PaintTests: XCTestCase {
 
     // MARK: 朗读
 
+    /// App 会念的每一句都有配好的声音，能播放。
+    func testEveryLineHasVoice() throws {
+        var lines = (Page.all + Page.bundled).map(\.spokenName) + ContentStore.current.categories.map(\.name)
+        lines += StickerKind.all.map(\.name) + Tool.allCases.map(\.name) + MagicKind.allCases.map(\.name)
+        lines += ColorBox.all.flatMap(\.colors).map { PaintColor.spokenName($0.hex) } + ColorBox.all.map { $0.name + "的颜色" }
+        lines += Speech.numbers + Speech.Line.allCases.map(\.rawValue)
+        XCTAssertEqual(lines.filter { VoicePack.clip(for: $0) == nil }, [], "这些还没配音")
+        for line in Set(lines) {
+            let player = try AVAudioPlayer(contentsOf: XCTUnwrap(VoicePack.clip(for: line)))
+            XCTAssertTrue((0.2...6).contains(player.duration), "\(line) \(player.duration) 秒")
+        }
+        XCTAssertNil(VoicePack.clip(for: "没配过的话"))
+    }
+
+    /// 新画纸的声音跟着同步；已经有的不重复取，名字不对的不收。
+    func testVoicesSync() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = try XCTUnwrap(VoicePack.bundled["小猫"]), sound = Data("声音".utf8)
+        func server(_ file: String, size: Int) throws -> ContentSync.Fetch {
+            let list = try JSONEncoder().encode(["小猫": old, "美人鱼公主": VoicePack.Clip(file: file, size: size)])
+            return { path in path == "/voices.json" ? list : sound }
+        }
+        for bad in [try server("../a.mp3", size: sound.count), try server("0123456789abcdef.mp3", size: 99)] {
+            do {
+                _ = try await VoicePack.fetch(bad, to: folder)
+                XCTFail("坏的不该收")
+            } catch {}
+        }
+        let good = try server("0123456789abcdef.mp3", size: sound.count)
+        let first = try await VoicePack.fetch(good, to: folder), second = try await VoicePack.fetch(good, to: folder)
+        XCTAssertEqual([first, second], [1, 0])
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("0123456789abcdef.mp3")), sound)
+    }
+
     func testSpokenNames() {
         XCTAssertEqual(Page.find("trex").spokenName, "霸王龙")
         XCTAssertEqual(Page.find("count3").spokenName, "三颗恐龙蛋")
@@ -838,14 +876,14 @@ final class PaintTests: XCTestCase {
         model.pick(tool: .crayon)
         XCTAssertEqual(model.speech.last, "蜡笔")
         model.pick(tool: .magic)
-        XCTAssertEqual(model.speech.last, "选一支魔法笔")
+        XCTAssertEqual(model.speech.last, "魔法笔")
         XCTAssertTrue(model.isPickingMagic)
         model.pick(magic: .glitter)
         XCTAssertEqual(model.speech.last, "闪光笔")
         XCTAssertFalse(model.isPickingMagic)
         XCTAssertEqual(model.engine?.magic, .glitter)
         model.pick(tool: .star)
-        XCTAssertEqual(model.speech.last, "选一个贴纸")
+        XCTAssertEqual(model.speech.last, "贴纸")
         model.pick(sticker: "crown")
         XCTAssertEqual(model.speech.last, "皇冠")
         model.speech.praise(.find("stego"))
@@ -920,13 +958,13 @@ final class PaintTests: XCTestCase {
         model.soundOn = false
         let page = Page.find("num1")
         model.tap(page)
-        XCTAssertEqual(model.speech.last, "数字一。从绿色的小球开始，沿着虚线描")
+        XCTAssertEqual(model.speech.last, "数字一跟着小球描一描！")
         model.finish()
         XCTAssertNil(model.overlay, "没描完不算画好")
         let engine = try XCTUnwrap(model.engine), points = try XCTUnwrap(engine.guide?.strokes.first)
         for (a, b) in zip(points, points.dropFirst()) { engine.follow(from: a, to: b) }
         model.traced(.allDone)
-        XCTAssertEqual(model.speech.last, "描好啦，是数字一！来涂颜色吧")
+        XCTAssertEqual(model.speech.last, "描好啦！来涂颜色吧！")
         XCTAssertEqual(model.tool, .fill)
         model.go(.home)
         XCTAssertNotNil(model.store.progress["num1"])

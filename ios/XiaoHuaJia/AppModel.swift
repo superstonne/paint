@@ -76,7 +76,7 @@ final class AppModel: ObservableObject {
         didSet {
             defaults.set(speechOn, forKey: "speech")
             speech.enabled = speechOn
-            speech.say("朗读打开了")
+            speech.say(.speechOn)
         }
     }
     @Published var stayInside: Bool {
@@ -147,6 +147,7 @@ final class AppModel: ObservableObject {
             let pictures = try await Page.fetchPictures(fetch)
             arrived(pictures)
             let hasStories = try await StoryPack.fetch(fetch)
+            _ = try await VoicePack.fetch(fetch) // 新画纸的名字也要会念
             guard drawn != nil || !pictures.isEmpty || hasStories else {
                 syncMessage = "已经是最新的了"
                 return
@@ -154,7 +155,7 @@ final class AppModel: ObservableObject {
             let added = (drawn ?? []) + pictures
             let news = [added.isEmpty ? nil : "来了 \(added.count) 张新画纸", hasStories ? "故事也更新了" : nil].compactMap { $0 }
             syncMessage = news.isEmpty ? "更新好了" : news.joined(separator: "，")
-            speech.say(syncMessage ?? "")
+            speech.say(added.isEmpty ? .updated : .newPages)
         } catch {
             syncMessage = error.localizedDescription
         }
@@ -226,7 +227,7 @@ final class AppModel: ObservableObject {
             sound.tone(600, 0.06, volume: 0.1)
             chosen = page
             overlay = .again
-            speech.say(page.spokenName + "，接着画，还是画张新的？")
+            speech.say(page.spokenName, Speech.Line.again.rawValue)
         } else {
             resume(progress.latest)
         }
@@ -258,7 +259,7 @@ final class AppModel: ObservableObject {
         self.engine = engine
         lastPage = engine.page.id
         screen = .draw
-        speech.say(engine.page.spokenName + (engine.guide == nil ? "" : "。从绿色的小球开始，沿着虚线描"))
+        speech.say(engine.page.spokenName, engine.guide == nil ? "" : Speech.Line.trace.rawValue)
     }
 
     /// 描线画纸：碰到纸、描完一笔、全部描完。
@@ -272,8 +273,7 @@ final class AppModel: ObservableObject {
             sound.fanfare()
             tool = .fill // 描完接着就能点一下涂色
             engine?.tool = .fill
-            let what = engine?.page.name.split(separator: " ").last.map(String.init) ?? ""
-            speech.say("描好啦，是" + what + "！来涂颜色吧")
+            speech.say(.traced)
         }
     }
 
@@ -281,7 +281,7 @@ final class AppModel: ObservableObject {
         guard let engine, !engine.isDrawing else { return }
         guard engine.guide == nil else {
             sound.tone(300, 0.1, volume: 0.1)
-            speech.say("还没描完呢，跟着绿色的小球走")
+            speech.say(.unfinished)
             return
         }
         pendingSave?.cancel()
@@ -321,7 +321,7 @@ final class AppModel: ObservableObject {
         replay.onEnd = { [weak self] in self?.stopReplay() }
         self.replay = replay
         replay.start()
-        speech.say("看，你是这样画出来的")
+        speech.say(.replay)
     }
 
     private func stopReplay() {
@@ -364,7 +364,7 @@ final class AppModel: ObservableObject {
         self.tool = tool
         engine?.tool = tool
         sound.tone(700, 0.06, volume: 0.1)
-        speech.say(isPickingSticker ? "选一个贴纸" : isPickingMagic ? "选一支魔法笔" : tool.name)
+        speech.say(tool.name)
     }
 
     func pick(magic: MagicKind) {
@@ -417,7 +417,7 @@ final class AppModel: ObservableObject {
         isMirrored.toggle()
         engine.isMirrored = isMirrored
         sound.tone(isMirrored ? 620 : 480, 0.12, volume: 0.12, slide: isMirrored ? 930 : 320)
-        speech.say(isMirrored ? "对称画打开了，画一边，另一边自己出来" : "对称画关掉了")
+        speech.say(isMirrored ? .mirrorOn : .mirrorOff)
     }
 
     func undo() {
