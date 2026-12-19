@@ -235,7 +235,7 @@ final class PaintTests: XCTestCase {
     }
 
     func testEveryBrushLeavesMarks() throws {
-        for tool in [Tool.pen, .crayon, .rainbow] {
+        for tool in [Tool.pen, .crayon, .magic] {
             let engine = PaperEngine(artID: "a", page: .find("blank"))
             engine.tool = tool
             stroke(engine, from: CGPoint(x: 100, y: 300), to: CGPoint(x: 500, y: 300))
@@ -245,6 +245,45 @@ final class PaintTests: XCTestCase {
             }
             XCTAssertGreaterThan(marks.count, 5, tool.name)
         }
+    }
+
+    /// 魔法笔：轻点一下也有花纹，“不出线”照样管用，没画完就取消不留痕迹。
+    func testMagicPens() throws {
+        for kind in MagicKind.allCases {
+            let engine = cat()
+            engine.tool = .magic
+            engine.magic = kind
+            engine.size = 46
+            engine.begin(at: face)
+            engine.end()
+            XCTAssertGreaterThan(try inked(engine.brushImage()), 0, kind.name)
+            XCTAssertTrue(engine.undo())
+            stroke(engine, from: face, to: CGPoint(x: 400, y: 20))
+            XCTAssertEqual(try color(engine.brushImage(), CGPoint(x: 400, y: 25))[3], 0, "没有画到脸外面：" + kind.name)
+            let before = try bytes(engine.brushImage())
+            engine.begin(at: face)
+            engine.move(to: CGPoint(x: 460, y: 260))
+            engine.cancel()
+            XCTAssertEqual(try bytes(engine.brushImage()), before, kind.name)
+
+            let blank = PaperEngine(artID: "b", page: .find("blank"))
+            blank.tool = .magic
+            blank.magic = kind
+            stroke(blank, from: CGPoint(x: 100, y: 300), to: CGPoint(x: 700, y: 300))
+            XCTAssertGreaterThan(try inked(blank.brushImage()), 100, "整条线上都有：" + kind.name)
+        }
+    }
+
+    /// 缩成 200×150 后，有颜色的点数。
+    private func inked(_ image: CGImage?) throws -> Int {
+        let image = try XCTUnwrap(image), context = try XCTUnwrap(Paper.makeContext(scale: 0.25))
+        context.draw(image, in: Paper.bounds(context))
+        let data = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        var count = 0
+        for y in 0..<context.height {
+            for x in 0..<context.width where data[y * context.bytesPerRow + x * 4 + 3] > 40 { count += 1 }
+        }
+        return count
     }
 
     func testEraserTapClearsFill() {
@@ -298,8 +337,11 @@ final class PaintTests: XCTestCase {
 
     /// 重叠的笔迹：撤销上面一笔，下面那笔原样露出来。大范围的笔和粗蜡笔也要清干净。
     func testUndoRestoresOverlappedStroke() throws {
-        for tool in [Tool.pen, .crayon, .rainbow, .eraser] {
+        var brushes: [(tool: Tool, magic: MagicKind)] = [(.pen, .rainbow), (.crayon, .rainbow), (.eraser, .rainbow)]
+        for kind in MagicKind.allCases { brushes.append((.magic, kind)) }
+        for (tool, magic) in brushes {
             let engine = PaperEngine(artID: "a", page: .find("blank"))
+            engine.magic = magic
             engine.tool = .pen
             engine.color = "#ff3b30"
             engine.size = 46
@@ -308,9 +350,9 @@ final class PaintTests: XCTestCase {
             engine.tool = tool
             engine.color = "#0a84ff"
             stroke(engine, from: CGPoint(x: 100, y: 30), to: CGPoint(x: 700, y: 570))
-            XCTAssertNotEqual(try bytes(engine.brushImage()), before, tool.name)
+            XCTAssertNotEqual(try bytes(engine.brushImage()), before, tool.name + magic.name)
             XCTAssertTrue(engine.undo())
-            XCTAssertEqual(try bytes(engine.brushImage()), before, tool.name)
+            XCTAssertEqual(try bytes(engine.brushImage()), before, tool.name + magic.name)
         }
     }
 
@@ -432,7 +474,8 @@ final class PaintTests: XCTestCase {
         _ = await library.add(Demo.snapshot(of: .find("bear")))
         let engine = PaperEngine(artID: "a", page: try XCTUnwrap(library.pages.first))
         engine.size = 46
-        for tool in [Tool.pen, .crayon] {
+        engine.magic = .glitter // 点最多的一种
+        for tool in [Tool.pen, .crayon, .magic] {
             engine.tool = tool
             engine.begin(at: CGPoint(x: 300, y: 250))
             let start = Date()
@@ -646,6 +689,13 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(model.speech.last, "绿色")
         model.pick(tool: .crayon)
         XCTAssertEqual(model.speech.last, "蜡笔")
+        model.pick(tool: .magic)
+        XCTAssertEqual(model.speech.last, "选一支魔法笔")
+        XCTAssertTrue(model.isPickingMagic)
+        model.pick(magic: .glitter)
+        XCTAssertEqual(model.speech.last, "闪光笔")
+        XCTAssertFalse(model.isPickingMagic)
+        XCTAssertEqual(model.engine?.magic, .glitter)
         model.pick(tool: .star)
         XCTAssertEqual(model.speech.last, "选一个贴纸")
         model.pick(sticker: "crown")

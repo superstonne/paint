@@ -18,9 +18,14 @@ struct DrawView: View {
                                 StickerPicker()
                                     .padding(.bottom, 4 * u)
                                     .transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
+                            } else if model.isPickingMagic {
+                                MagicPicker()
+                                    .padding(.bottom, 4 * u)
+                                    .transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
                             }
                         }
                         .animation(.spring(response: 0.3, dampingFraction: 0.75), value: model.isPickingSticker)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: model.isPickingMagic)
                         .zIndex(1)
                     Dock().frame(height: 112 * u)
                 }
@@ -106,6 +111,8 @@ private struct Dock: View {
                     Group {
                         if tool == .star {
                             StickerIcon(kind: model.sticker, color: model.color, size: 50 * u)
+                        } else if tool == .magic {
+                            MagicIcon(kind: model.magic, color: model.color, size: 54 * u)
                         } else {
                             Icon(name: tool.rawValue, size: 37 * u, fill: .hex(model.color))
                         }

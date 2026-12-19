@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>魔法笔试看</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#f5f5f7;color:#1c1c1e;padding:20px}
+h1{font-size:20px;margin:0 0 10px}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+button{border:0;border-radius:14px;padding:9px 14px;background:#fff;font:inherit;cursor:pointer}button.on{background:#1c1c1e;color:#fff}
+canvas{background:#fff;border-radius:18px;display:block;touch-action:none;max-width:100%}
+</style>
+<h1>魔法笔试看：可以直接用鼠标画</h1>
+<div class="bar" id="kinds"></div><div class="bar" id="colors"></div><div class="bar" id="sizes"></div>
+<canvas id="c" width="1600" height="1200" style="width:1000px"></canvas>
+<script>
+// 和 App 里 MagicPen.swift 是同一套画法。改这里的效果时两边一起改。
+const KINDS=[['rainbow','彩虹'],['glitter','闪光'],['heart','爱心'],['flower','小花'],['star','星星'],['bead','珠子'],['bubble','泡泡'],['paw','脚印']];
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const tint=(c,t,a=1)=>{const to=t>0?255:0,k=Math.abs(t);return`rgba(${hex(c).map(v=>Math.round(v+(to-v)*k)).join()},${a})`};
+class MagicPen{
+  constructor(kind,color,size,seed){
+    Object.assign(this,{kind,color,size,seed:seed>>>0,dist:0,nextAt:0,index:0,pending:[],hue:(seed*47)%360});
+    this.r=size*.5+6;
+    this.spacing={glitter:size*.03+.8,heart:this.r*1.95,flower:this.r*1.25,star:this.r*1.95,bead:this.r*1.22,bubble:this.r*1.1,paw:this.r*1.5}[kind]||1e9;
+    this.lag={glitter:size*.62,flower:this.r*1.3,bead:this.r*.9}[kind]||0;
+  }
+  rnd(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
+  segment(g,from,control,to,width=1){
+    const line=(w,s)=>{g.lineCap='round';g.lineJoin='round';g.lineWidth=w;g.strokeStyle=s;g.beginPath();g.moveTo(from.x,from.y);g.quadraticCurveTo(control.x,control.y,to.x,to.y);g.stroke()};
+    if(this.kind==='rainbow')line(this.size*width,`hsl(${(this.hue+this.dist*.9)%360} 88% 56%)`);
+    if(this.kind==='glitter')line(this.size*width,this.color);
+    if(this.kind==='flower')line(Math.max(3,this.r*.2),'#34c759');
+    if(this.kind==='bead')line(Math.max(2,this.r*.12),'#b9b9c2');
+    const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)));let a=from;
+    for(let i=1;i<=n;i++){
+      const t=i/n,q=1-t,b={x:q*q*from.x+2*q*t*control.x+t*t*to.x,y:q*q*from.y+2*q*t*control.y+t*t*to.y};
+      const d=Math.hypot(b.x-a.x,b.y-a.y);
+      while(this.nextAt<=this.dist+d){
+        const k=d?(this.nextAt-this.dist)/d:0;
+        this.pending.push({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,angle:d>.001&&this.dist+d>.5?Math.atan2(b.y-a.y,b.x-a.x):-Math.PI/2,at:this.nextAt,i:this.index++});
+        this.nextAt+=this.spacing;
+      }
+      this.dist+=d;a=b;
+    }
+    this.flush(g,this.dist-this.lag);
+  }
+  flush(g,until=Infinity){while(this.pending.length&&this.pending[0].at<=until)this.stamp(g,this.pending.shift())}
+  stamp(g,s){
+    const{r,color:c}=this,even=s.i%2===0;g.save();g.translate(s.x,s.y);
+    const dot=(x,y,rx,fill,ry=rx,turn=0)=>{g.fillStyle=fill;g.beginPath();g.ellipse(x,y,rx,ry,turn,0,7);g.fill()};
+    switch(this.kind){
+    case'glitter':{
+      const w=this.size,across=(this.rnd()*2-1),along=(this.rnd()*2-1)*w*.2;g.rotate(s.angle);
+      const big=s.i%(this.size<20?13:10)===4,edge=big?.62:.46;
+      const x=along,y=across*w*edge,tone=this.rnd();
+      if(big)this.sparkle(g,x,y,w*(.13+this.rnd()*.13)+1.5,Math.abs(across*edge)>.42?tint(c,.25):'#fff');
+      else{const q=w*(.018+this.rnd()*.028)+.5;dot(x,y,q,tone<.45?'rgba(255,255,255,.95)':tone<.75?tint(c,.6):tone<.9?tint(c,-.22):'#ffe37a')}
+      break}
+    case'heart':{const k=even?r:r*.7;g.rotate(even?-.18:.2);this.heart(g,k,even?c:tint(c,.45));break}
+    case'star':{const k=even?r*1.08:r*.7;g.rotate((this.rnd()-.5)*.9);this.star(g,k,even?c:tint(c,.45));break}
+    case'flower':
+      if(even){g.rotate(this.rnd()*6);const k=r*.98;for(let i=0;i<5;i++){const a=i*Math.PI*.4;dot(Math.cos(a)*k*.55,Math.sin(a)*k*.55,k*.43,s.i%4?tint(c,.4):c)}dot(0,0,k*.33,/^#ff(d60a|e)/i.test(c)?'#ff9f0a':'#ffd60a')}
+      else{g.rotate(s.angle);const side=s.i%4===1?1:-1;g.rotate(side*.9);dot(r*.42,0,r*.44,'#34c759',r*.2)}
+      break;
+    case'bead':{const k=r*.6,fill=[c,tint(c,.5),'#fff6ea'][s.i%3];dot(0,0,k,tint(s.i%3===2?'#e6d3b8':c,s.i%3===1?.25:-.18));dot(-k*.05,-k*.07,k*.88,fill);dot(-k*.32,-k*.36,k*.24,'rgba(255,255,255,.9)',k*.17,-.7);break}
+    case'bubble':{
+      const k=r*(.28+this.rnd()*.5),x=(this.rnd()*2-1)*r*.75,y=(this.rnd()*2-1)*r*.75;
+      dot(x,y,k,tint(c,.7,.6));g.strokeStyle=tint(c,.1);g.lineWidth=Math.max(1.4,k*.12);g.beginPath();g.arc(x,y,k*.94,0,7);g.stroke();
+      dot(x-k*.36,y-k*.38,k*.2,'#fff',k*.14,-.7);break}
+    case'paw':{
+      g.rotate(s.angle+Math.PI/2);const k=r*.62;g.translate((even?-1:1)*r*.5,0);
+      dot(0,k*.32,k*.56,c,k*.46);for(const[x,y,q]of[[-.68,-.2,.2],[-.27,-.62,.23],[.27,-.62,.23],[.68,-.2,.2]])dot(x*k,y*k,q*k,c,q*k*1.25);break}
+    }
+    g.restore();
+  }
+  sparkle(g,x,y,k,fill){g.fillStyle=fill;g.beginPath();g.moveTo(x,y-k);for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1]])g.quadraticCurveTo(x,y,x+dx*k,y+dy*k);g.fill()}
+  heart(g,k,fill){g.fillStyle=fill;g.beginPath();g.moveTo(0,k*.85);g.bezierCurveTo(-k*1.35,-k*.1,-k*.75,-k*1.05,0,-k*.38);g.bezierCurveTo(k*.75,-k*1.05,k*1.35,-k*.1,0,k*.85);g.fill()}
+  star(g,k,fill){g.fillStyle=g.strokeStyle=fill;g.lineJoin='round';g.lineWidth=k*.24;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=(i%2?.46:.86)*k;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();g.stroke()}
+}
+const cv=document.getElementById('c'),g=cv.getContext('2d');g.scale(2,2);
+function run(pen,pts){let last=pts[0],mid=pts[0];pen.segment(g,last,last,{x:last.x+.01,y:last.y});for(const p of pts.slice(1)){const m={x:(p.x+last.x)/2,y:(p.y+last.y)/2};pen.segment(g,mid,last,m);last=p;mid=m}pen.segment(g,mid,mid,last);pen.flush(g)}
+const COLORS=['#ff3b30','#ff9f0a','#ffd60a','#34c759','#0a84ff','#a259e6','#ff8fa3','#1c1c1e'];
+function sheet(){ // 每种笔三档粗细
+  g.clearRect(0,0,800,600);const use=['#ff3b30','#0a84ff','#ff3b30','#ff8fa3','#ffd60a','#a259e6','#0a84ff','#ff9f0a'];
+  KINDS.forEach(([k],row)=>{let x0=20;[[12,170],[26,240],[46,300]].forEach(([size,len],i)=>{const y=40+row*74,pts=[];for(let j=0;j<=len-20;j+=6)pts.push({x:x0+j+8,y:y+Math.sin(j/38)*11});run(new MagicPen(k,use[row],size,row*31+i+5),pts);x0+=len+20})})}
+let kind='glitter',color='#ff3b30',size=26;
+const bar=(id,items,get,set)=>{const el=document.getElementById(id);const draw=()=>{el.innerHTML='';for(const[v,label,bg]of items){const b=document.createElement('button');b.textContent=label;if(bg)b.style.background=bg;if(get()===v)b.className='on';if(get()===v&&bg)b.style.outline='3px solid #1c1c1e';b.onclick=()=>{set(v);draw()};el.append(b)}};draw()};
+bar('kinds',[...KINDS,['sheet','看样张'],['clear','清空']],()=>kind,v=>{if(v==='sheet')return sheet();if(v==='clear')return g.clearRect(0,0,800,600);kind=v});
+bar('colors',COLORS.map(c=>[c,' ',c]),()=>color,v=>color=v);bar('sizes',[[12,'细'],[26,'中'],[46,'粗']],()=>size,v=>size=v);
+let pen,last,mid;const at=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*800,y:(e.clientY-b.top)/b.height*600}};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=mid=at(e);pen=new MagicPen(kind,color,size,Math.random()*1e9);pen.segment(g,last,last,{x:last.x+.01,y:last.y})};
+cv.onpointermove=e=>{if(!pen)return;const p=at(e),m={x:(p.x+last.x)/2,y:(p.y+last.y)/2};pen.segment(g,mid,last,m);last=p;mid=m};
+cv.onpointerup=()=>{if(!pen)return;pen.segment(g,mid,mid,last);pen.flush(g);pen=null};
+sheet();
+</script>
+</html>

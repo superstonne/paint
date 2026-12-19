@@ -1,14 +1,14 @@
 import UIKit
 
 enum Tool: String, CaseIterable, Identifiable {
-    case fill, pen, crayon, rainbow, star, eraser
+    case fill, pen, crayon, magic, star, eraser
     var id: String { rawValue }
     var name: String {
         switch self {
         case .fill: return "填色"
         case .pen: return "画笔"
         case .crayon: return "蜡笔"
-        case .rainbow: return "彩虹笔"
+        case .magic: return "魔法笔"
         case .star: return "贴纸"
         case .eraser: return "橡皮"
         }
@@ -28,6 +28,7 @@ final class PaperEngine {
     var size: CGFloat = 26
     var stayInside = true
     var stickerKind = StickerKind.all[0].id
+    var magic = MagicKind.rainbow
 
     private(set) var fills: [String: String]
     private(set) var hasBrush: Bool
@@ -61,7 +62,7 @@ final class PaperEngine {
         var mid: CGPoint
         var distance: CGFloat = 0
         var sinceStamp: CGFloat = 0
-        let hue = CGFloat.random(in: 0..<360)
+        var pen: MagicPen?
     }
 
     init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil,
@@ -167,6 +168,7 @@ final class PaperEngine {
             }
         }
         if tool == .eraser { peel(near: p) }
+        if tool == .magic { stroke?.pen = MagicPen(kind: magic, color: color, size: size) }
         segment(from: p, control: p, to: CGPoint(x: p.x + 0.01, y: p.y), width: width)
         onBrush?()
     }
@@ -208,6 +210,7 @@ final class PaperEngine {
             return
         }
         segment(from: s.mid, control: s.mid, to: s.last, width: 1)
+        stroke?.pen?.finish(in: brush)
         brush.restoreGState()
         stroke = nil
         var step = UndoHistory.Step(brush: (BrushPatch(image: s.before, rect: pixels(s.touched)), hasBrush), painted: painted)
@@ -286,14 +289,14 @@ final class PaperEngine {
             crayon(from: from, to: to, width: size * width)
             return
         }
+        if tool == .magic {
+            stroke?.pen?.segment(in: brush, from: from, control: control, to: to, width: width)
+            return
+        }
         switch tool {
         case .eraser:
             brush.setLineWidth(size * 1.5)
             brush.setStrokeColor(Paper.ink)
-        case .rainbow:
-            let hue = ((stroke?.hue ?? 0) + (stroke?.distance ?? 0) * 0.9).truncatingRemainder(dividingBy: 360)
-            brush.setLineWidth(size * width)
-            brush.setStrokeColor(UIColor(hue: hue / 360, saturation: 0.84, brightness: 0.965, alpha: 1).cgColor)
         default:
             brush.setLineWidth(size * width)
             brush.setStrokeColor(UIColor(hex: color).cgColor)

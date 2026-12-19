@@ -134,6 +134,19 @@ enum Demo {
         switch target {
         case "done": model.finish()
         case "rest": model.overlay = .rest
+        case "magic": // 每种魔法笔画一笔，再打开选笔的面板
+            model.start(Page.find("blank"))
+            guard let engine = model.engine else { break }
+            for (i, kind) in MagicKind.allCases.enumerated() {
+                engine.magic = kind
+                let x: CGFloat = i.isMultiple(of: 2) ? 60 : 440, y = 70 + CGFloat(i / 2) * 115
+                line(engine, .magic, ["#ff3b30", "#0a84ff", "#ff3b30", "#ff8fa3", "#ffd60a", "#a259e6", "#0a84ff", "#ff9f0a"][i],
+                     [CGPoint(x: x, y: y), CGPoint(x: x + 150, y: y + 35), CGPoint(x: x + 300, y: y)])
+            }
+            model.pick(color: "#ff8fa3")
+            model.pick(tool: .magic)
+            model.pick(magic: .flower)
+            model.pick(tool: .magic)
         case "back": // 画完靠后的一张回图库，应该停在它旁边
             model.start(PageCategory.named("dino").pages(mine: []).last ?? Page.find("trex"))
             model.category = .named("dino")
@@ -207,7 +220,7 @@ enum Demo {
         fill(engine, "#ff8fa3", [CGPoint(x: 285, y: 385), CGPoint(x: 515, y: 385), CGPoint(x: 300, y: 160),
                                  CGPoint(x: 498, y: 160), CGPoint(x: 400, y: 362)])
         line(engine, .star, "#ffd60a", [CGPoint(x: 90, y: 480), CGPoint(x: 230, y: 560)])
-        line(engine, .rainbow, "#ff3b30", [CGPoint(x: 640, y: 90), CGPoint(x: 700, y: 130),
+        line(engine, .magic, "#ff3b30", [CGPoint(x: 640, y: 90), CGPoint(x: 700, y: 130),
                                            CGPoint(x: 690, y: 190), CGPoint(x: 750, y: 240)])
         line(engine, .crayon, "#34c759", [CGPoint(x: 335, y: 490), CGPoint(x: 385, y: 505), CGPoint(x: 335, y: 520)])
         line(engine, .pen, "#0a84ff", [CGPoint(x: 80, y: 120), CGPoint(x: 140, y: 70), CGPoint(x: 200, y: 130)])

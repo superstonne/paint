@@ -42,6 +42,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var size: CGFloat = 26
     @Published private(set) var sticker = StickerKind.all[0].id
     @Published private(set) var isPickingSticker = false
+    @Published private(set) var magic = MagicKind.rainbow
+    @Published private(set) var isPickingMagic = false
     /// 颜色栏现在显示第几盒。
     @Published private(set) var colorBox = 0
 
@@ -198,7 +200,9 @@ final class AppModel: ObservableObject {
         engine.color = color
         engine.size = size
         engine.stickerKind = sticker
+        engine.magic = magic
         isPickingSticker = false
+        isPickingMagic = false
         engine.stayInside = stayInside
         engine.onEdit = { [weak self] in self?.saveSoon() }
         histories[engine.artID] = engine.history
@@ -262,12 +266,22 @@ final class AppModel: ObservableObject {
 
     func pick(tool: Tool) {
         guard engine?.isDrawing != true else { return }
-        // 再点一次贴纸按钮可以收起来
+        // 再点一次贴纸或魔法笔按钮可以收起来
+        isPickingMagic = tool == .magic && !(self.tool == .magic && isPickingMagic)
         isPickingSticker = tool == .star && !(self.tool == .star && isPickingSticker)
         self.tool = tool
         engine?.tool = tool
         sound.tone(700, 0.06, volume: 0.1)
-        speech.say(tool == .star && isPickingSticker ? "选一个贴纸" : tool.name)
+        speech.say(isPickingSticker ? "选一个贴纸" : isPickingMagic ? "选一支魔法笔" : tool.name)
+    }
+
+    func pick(magic: MagicKind) {
+        guard engine?.isDrawing != true else { return }
+        self.magic = magic
+        engine?.magic = magic
+        isPickingMagic = false
+        sound.tone(760, 0.08, volume: 0.12, slide: 980)
+        speech.say(magic.name)
     }
 
     func pick(sticker: String) {
@@ -317,6 +331,7 @@ final class AppModel: ObservableObject {
 
     func touched(tool: Tool, changed: Bool) {
         if isPickingSticker { isPickingSticker = false }
+        if isPickingMagic { isPickingMagic = false }
         switch tool {
         case .fill:
             if changed {
