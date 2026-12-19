@@ -105,7 +105,12 @@ const L={
   s2:['grandpa','“快快长，快快长，长得大大的！”','“Grow, grow, grow big!”'],
   s3:['narr','萝卜越长越大，越长越大，长得比爷爷还胖！','It grew and grew. It was enormous!'],
   s4:['grandpa','“该拔萝卜啦！”','“Time to pull it up!”'],
-  go:['all','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go1:['all1','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go2:['all2','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go3:['all3','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go4:['all4','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go5:['all5','“嘿哟，嘿哟！”','“Pull! Pull!”'],
+  go6:['all6','“嘿哟，嘿哟！”','“Pull! Pull!”'],
   no:['narr','拔呀拔，拔呀拔，拔不动！','They pulled and pulled. It would not come out!'],
   no1:['narr','爷爷拔呀拔，拔呀拔，拔不动！','He pulled and pulled. It would not come out!'],
   c1:['grandpa','“老奶奶，老奶奶，快来帮忙！”','“Grandma, Grandma! Come and help!”'],
@@ -120,7 +125,7 @@ const L={
 /* 引导：一次只说一句，只说要干什么。怎么点、怎么选，用小手指，不用嘴说 */
 const ASK={me:['来，做一个你自己！','Let us make you!'],self:['给自己涂上颜色吧！','Color yourself!'],water:['给萝卜浇浇水吧！','Water the turnip!'],
   'no-grandpa':['给爷爷涂上颜色吧！','Color Grandpa!'],'no-turnip':['给大萝卜涂上颜色吧！','Color the big turnip!'],'no-grandma':['给奶奶涂上颜色吧！','Color Grandma!'],'no-dog':['给小狗涂上颜色吧！','Color the dog!'],'no-cat':['给小猫涂上颜色吧！','Color the cat!'],'no-mouse':['给小老鼠涂上颜色吧！','Color the mouse!']};
-for(const k in ASK)L['ask-'+k]=['narr',...ASK[k]];
+for(const k in ASK)L['ask-'+k]=[k==='water'?'grandpa':'narr',...ASK[k]];
 /* 单词卡：点谁就认识谁 */
 const WORDS={turnip:['萝卜','turnip'],grandpa:['爷爷','grandpa'],grandma:['奶奶','grandma'],girl:['小姑娘','girl'],dog:['小狗','dog'],cat:['小猫','cat'],mouse:['小老鼠','mouse']};
 const LINEUP=['grandpa','grandma','girl','dog','cat','mouse'];
@@ -201,25 +206,26 @@ const meter={on:false,v:0,node:null},PACK=window.FAMILY||{};let alive=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const MALE=/yunxi|yunjian|yunyang|yunye|kangkang|guy|davis|ryan|eric|david|mark/i;
 function pickVoice(lang,who){const man=who==='grandpa'||who==='dog',vs=speechSynthesis.getVoices().filter(v=>lang==='en'?/^en[-_](US|GB)/i.test(v.lang):/^zh[-_]CN/i.test(v.lang));const score=v=>(/natural|premium|enhanced|优质|增强/i.test(v.name)?10:0)+(MALE.test(v.name)===man?4:0)+(/xiaoxiao|xiaoyi|aria|jenny|ana/i.test(v.name)&&!man?1:0);return vs.sort((a,b)=>score(b)-score(a))[0]}
-const PITCH={narr:1.05,grandpa:.75,grandma:.95,girl:1.4,dog:1.05,cat:1.5,mouse:1.85,all:1.2};
+const PITCH={narr:1.05,grandpa:.75,grandma:.95,girl:1.4,dog:1.05,cat:1.5,mouse:1.85,all1:.8,all2:.9,all3:1.1,all4:1.1,all5:1.2,all6:1.2};
+let turnNo=0;
 async function voice(key,text,lang,who,onlen){
-  hush();/* 一次只有一个声音 */
+  hush();const turn=turnNo;/* 一次只有一个声音 */
   if(MUTE.speech)return false;
   const b64=PACK[key];
-  if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer),src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();const late=()=>setTimeout(()=>resting?late():r(),buf.duration*1000+1500);late();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
+  if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer);if(turn!==turnNo)return true;const src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();const late=()=>setTimeout(()=>resting?late():r(),buf.duration*1000+1500);late();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
   if(!APP&&audio&&'speechSynthesis'in window){const v=pickVoice(lang,who);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,''));u.voice=v;u.lang=v.lang;u.rate=lang==='en'?.8:.9;u.pitch=/natural/i.test(v.name)?1+(PITCH[who]-1)*.4:PITCH[who];await Promise.race([new Promise(r=>{u.onend=u.onerror=r;voice.stop=r;speechSynthesis.speak(u)}),wait(text.length*(lang==='en'?130:420)+2500)]);return true}}
   return false}
 let resting=false;
 /* 休息提醒弹出来、切到后台时停住，回来接着讲 */
 window.nap=on=>{resting=on;if(audio)on?audio.suspend():audio.resume()};
 document.addEventListener('visibilitychange',()=>nap(document.hidden));addEventListener('pointerdown',()=>{if(audio&&!resting&&audio.state!=='running')audio.resume()},true);
-function hush(){voice.stop&&voice.stop();if('speechSynthesis'in window)speechSynthesis.cancel();meter.on=false}
+function hush(){turnNo++;voice.stop&&voice.stop();if('speechSynthesis'in window)speechSynthesis.cancel();meter.on=false}
 const langNow=()=>CAST.lang;
 async function say(id){
   const my=alive,lang=langNow(),text=textOf(id,lang),who=L[id][0],P=$('text');P.innerHTML='';
   const bits=(lang==='en'?text.match(/\S+\s*/g):[...text]).map(c=>{const b=document.createElement('b');b.textContent=c;P.append(b);return b}),loud=b=>/[\u4e00-\u9fa5A-Za-z]/.test(b.textContent)?(lang==='en'?1.7:1):/[，。！？]/.test(b.textContent)?.9:.1,sum=bits.reduce((n,b)=>n+loud(b),0);let timers=[];
   const light=ms=>{timers.forEach(clearTimeout);let t=0;timers=bits.map(b=>{const at=t;t+=loud(b)/sum*ms*.96;return setTimeout(()=>b.classList.add('on'),at)})};
-  const est=sum*(lang==='en'?250:235)+200;light(est);const mouths=who==='all'?S.team:who==='narr'?[]:S.team.filter(a=>a.who===who);mouths.forEach(a=>a.talk=true);
+  const est=sum*(lang==='en'?250:235)+200;light(est);const mouths=who.startsWith('all')?S.team:who==='narr'?[]:S.team.filter(a=>a.who===who);mouths.forEach(a=>a.talk=true);
   await Promise.all([voice(lang+':'+id,text,lang,who,light),wait(PACK[lang+':'+id]?0:est)]);mouths.forEach(a=>a.talk=false);if(my===alive){timers.forEach(clearTimeout);bits.forEach(b=>b.classList.add('on'))}
   check(my);await wait(420);check(my)}
 const check=my=>{if(my!==alive)throw'stop'};
@@ -274,8 +280,8 @@ async function story(){
     S.can.setAttribute('visibility','hidden');S.turnip.mood='calm';gp.mood='wow';await say('s3');await colored(S.turnip,TX,GY-30);gp.mood='happy';await say('s4');gp.x=SPOT[0];await wait(400);
     for(let n=1;n<=6;n++){
       if(n>1){const caller=S.team[n-2],a=LINEUP[n-1];S.team.forEach(q=>{q.hold=false;q.lean=0});caller.pose='call';caller.look=[.9,0];await say('c'+(n-1));caller.pose=null;caller.look=null;const b=join(n-1);b.y+=6;b.cx=S.to.x+400/S.to.z+60;b.x=S.to.x+400/S.to.z-58;b.pose='cheer';b.mood='happy';SFX.plop();await wait(700);check(my);await colored(b,b.x,GY-40);point(b.x,GY-40);await until(1,()=>{SFX.shine();b.play('hop')},'c'+(n-1));b.pose=null;b.x=SPOT[n-1];b.y=GY+16;while(Math.abs(b.x-b.cx)>4){await wait(60);check(my)}b.play('hop');await word(a,true);if(a==='mouse')await say('m1')}
-      S.mode='busy';S.team.forEach(q=>{q.hold=true;q.mood='calm'});S.turnip.mood='calm';await wait(250);check(my);say('go').catch(()=>{});
-      point(TX+34,232,1);await until(3,i=>{S.pull=1;S.rise=n===6?[14,30,52][i]:[8,15,20][i];S.turnip.mood='wow';S.team.forEach(q=>q.mood='wow');tone(190+i*40+n*14,.3,300+i*60+n*14,.13,'triangle');burst(TX+rnd(-60,60),GY,4,['#a9713f','#7c4d28'],200)},'go');check(my);
+      S.mode='busy';S.team.forEach(q=>{q.hold=true;q.mood='calm'});S.turnip.mood='calm';await wait(250);check(my);say('go'+n).catch(()=>{});/* 场上有几个人，就几个人喊 */
+      point(TX+34,232,1);await until(3,i=>{S.pull=1;S.rise=n===6?[14,30,52][i]:[8,15,20][i];S.turnip.mood='wow';S.team.forEach(q=>q.mood='wow');tone(190+i*40+n*14,.3,300+i*60+n*14,.13,'triangle');burst(TX+rnd(-60,60),GY,4,['#a9713f','#7c4d28'],200)},'go'+n);check(my);
       if(n<6){S.rise=0;S.team.forEach(q=>{q.lean=0;q.mood='sad'});S.turnip.mood='happy';tone(320,.4,140,.13,'triangle');S.team.forEach(q=>q.hold=false);await say(n===1?'no1':'no');S.team.forEach(q=>q.mood='calm')}
     }
     S.out={t:0};S.top.append(S.turnip.g);S.turnip.mood='happy';tone(150,.18,900,.3,'triangle');SFX.splash();burst(TX,GY,34,['#a9713f','#7c4d28','#c98f5a'],520);S.team.forEach((q,i)=>{q.hold=false;q.lean=0;setTimeout(()=>{q.fall=true;tone(240-i*16,.14,110,.14,'triangle')},90+i*90)});

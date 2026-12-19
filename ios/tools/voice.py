@@ -24,7 +24,7 @@ CAST = {
     "cat": {"zh": ("zh_female_mizai_uranus_bigtts", 1), "en": (DACEY, 1.1)},
     "mouse": {"zh": ("zh_male_naiqimengwa_uranus_bigtts", 1), "en": (DACEY, 1.32)},
 }
-CHORUS = ("grandpa", "grandma", "girl")  # “嘿哟嘿哟”大家一起喊
+TEAM = ("grandpa", "grandma", "girl", "dog", "cat", "mouse")  # “嘿哟嘿哟”：all3 就是前三个人一起喊
 
 
 def run(*args):
@@ -38,7 +38,7 @@ def story_lines(page):
 const s=require('fs').readFileSync(process.argv[1],'utf8'),cut=(a,b)=>{const i=s.indexOf(a);return s.slice(i,s.indexOf(b,i)+b.length)};
 const get=(n,e)=>new Function(cut('\\nconst '+n+'={',e)+';return '+n)(),L=get('L','\\n};'),A=get('ASK','};'),W=get('WORDS','};'),o=[];
 for(const k in L){o.push(['zh:'+k,L[k][0],'zh',L[k][1]],['en:'+k,L[k][0],'en',L[k][2]])}
-for(const k in A)o.push(['zh:ask-'+k,'narr','zh',A[k][0]],['en:ask-'+k,'narr','en',A[k][1]]);
+for(const k in A){const w=k==='water'?'grandpa':'narr';o.push(['zh:ask-'+k,w,'zh',A[k][0]],['en:ask-'+k,w,'en',A[k][1]])}
 for(const k in W)o.push(['zh:w-'+k,'narr','zh',W[k][0]],['en:w-'+k,'narr','en',W[k][1]]);
 console.log(JSON.stringify(o))"""
     return [tuple(t) for t in json.loads(run("node", "-e", code, str(page)).decode("utf-8"))]
@@ -113,7 +113,7 @@ def polish(clips, rate, out):
             chain += (f"[{i}]{trim},areverse,{trim},areverse,asetrate={int(rate * pitch)},aresample={rate},"
                       f"atempo={1 / pitch:.4f}[a{i}];")
         names = "".join(f"[a{i}]" for i in range(len(clips)))
-        chain += f"{names}amix=inputs={len(clips)}:normalize=0,loudnorm=I=-17:TP=-1.5,apad=pad_dur=0.1"
+        chain += f"{names}amix=inputs={len(clips)}:normalize=0,volume={1 / len(clips) ** .5:.2f},loudnorm=I=-17:TP=-1.5,apad=pad_dur=0.1"
         run("ffmpeg", "-y", *args, "-filter_complex", chain, "-ar", "24000", "-ac", "1", "-b:a", "48k", str(out))
 
 
@@ -152,7 +152,7 @@ def main():
     scores = json.loads(book.read_text("utf-8")) if book.exists() else {}
 
     def roles(line):
-        return [CAST[who][line[2]] for who in (CHORUS if line[1] == "all" else (line[1],))]
+        return [CAST[who][line[2]] for who in (TEAM[:int(line[1][3:])] if line[1].startswith("all") else (line[1],))]
 
     def name(line):
         return hashlib.sha1(json.dumps([line[3], roles(line)], ensure_ascii=False).encode()).hexdigest()[:16]
