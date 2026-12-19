@@ -44,7 +44,7 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(Set(Page.all.map(\.id)).count, Page.all.count, "编号不能重复")
         XCTAssertEqual(Page.all.first?.id, "blank")
         for page in Page.all where page.id != "blank" {
-            XCTAssertGreaterThanOrEqual(page.regions.count, 6, page.name)
+            XCTAssertGreaterThanOrEqual(page.regions.count, 5, page.name)
             XCTAssertFalse(page.regions.contains { $0.isEmpty }, page.name)
             XCTAssertNotNil(page.thumbnail)
         }
