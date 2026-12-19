@@ -27,7 +27,11 @@ struct HomeView: View {
                             }
                         }
                         .overlay(alignment: .topTrailing) {
-                            if let progress { Badge(progress: progress).padding(10 * u) }
+                            if let progress {
+                                Badge(progress: progress).padding(10 * u)
+                            } else if model.newPages.contains(page.id) {
+                                NewDot(size: 24 * u).padding(14 * u)
+                            }
                         }
                         .accessibilityHint(hint(progress))
                     }
@@ -106,13 +110,16 @@ private struct CategoryBar: View {
 
     private var chips: some View {
         HStack(spacing: (theme.isNight ? 8 : 2) * u) {
-            ForEach(PageCategory.allCases.filter { $0 != .mine || !library.pages.isEmpty }) { category in
+            ForEach(PageCategory.visible(mine: library.pages)) { category in
                 let on = model.category == category
                 Button {
                     model.pick(category: category)
                 } label: {
                     HStack(spacing: 5 * u) {
-                        StickerIcon(kind: category.icon.sticker, color: category.icon.color, size: 36 * u)
+                        StickerIcon(kind: category.sticker, color: category.color, size: 36 * u)
+                            .overlay(alignment: .topTrailing) {
+                                if hasNew(category) { NewDot(size: 13 * u) }
+                            }
                         Text(category.name).font(.round(17.5 * u)).foregroundColor(textColor(on))
                     }
                         .padding(.leading, 11 * u)
@@ -129,6 +136,10 @@ private struct CategoryBar: View {
         .background(
             RoundedRectangle(cornerRadius: 21 * u, style: .continuous)
                 .fill(theme.isNight ? Color.clear : theme.track))
+    }
+
+    private func hasNew(_ category: PageCategory) -> Bool {
+        !model.newPages.isEmpty && Page.all.contains { $0.category == category.id && model.newPages.contains($0.id) }
     }
 
     private func textColor(_ on: Bool) -> Color {
@@ -255,6 +266,19 @@ struct AlbumView: View {
             }
         }
         .padding(.top, 38 * u)
+    }
+}
+
+/// 红点：刚同步来、还没点开过。
+private struct NewDot: View {
+    let size: CGFloat
+
+    var body: some View {
+        Circle().fill(Color.hex("#ff3b30"))
+            .overlay(Circle().strokeBorder(Color.white, lineWidth: size * 0.12))
+            .frame(width: size, height: size)
+            .allowsHitTesting(false)
+            .accessibilityLabel("新的")
     }
 }
 

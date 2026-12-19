@@ -137,7 +137,7 @@ enum Demo {
         case "album": model.go(.album)
         case "dino":
             model.go(.home)
-            model.category = .dino
+            model.category = .named("dino")
         case "progress", "again":
             model.finish()
             model.overlay = nil
@@ -152,11 +152,11 @@ enum Demo {
                 model.overlay = nil
                 model.go(.home)
             }
-            model.category = target == "again" ? .all : .dino
+            model.category = .named(target == "again" ? "all" : "dino")
             if target == "again" { model.tap(Page.find("cat")) }
         case "space", "house", "world", "ultraman", "kaiju":
             model.go(.home)
-            model.category = PageCategory(rawValue: target) ?? .all
+            model.category = .named(target)
         case "stickers":
             for (i, kind) in StickerKind.all.prefix(6).enumerated() {
                 engine(model, sticks: kind.id, color: ColorBox.all[1].colors[i + 5].hex,

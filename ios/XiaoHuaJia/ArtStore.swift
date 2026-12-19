@@ -99,6 +99,9 @@ final class ArtStore: ObservableObject {
         }
     }
 
+    /// 画纸更新后重新算一遍进度。
+    func refreshProgress() { arts = arts }
+
     /// 等后台写完，App 退到后台前调用。
     func flush() { queue.sync {} }
 

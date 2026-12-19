@@ -19,12 +19,12 @@ struct Sticker: Codable, Equatable {
     }
 }
 
-/// 贴纸图案，数据在 stickers.json，由 tools/stickers.js 导出。画在 100×100 的格子里。
+/// 贴纸图案，数据在 content.json，由 tools/stickers.js 导出。画在 100×100 的格子里。
 struct StickerKind: Identifiable {
     let id: String
     let name: String
     /// 只当分类图标用，不在贴纸里出现。
-    private let isIconOnly: Bool
+    let isIconOnly: Bool
     private let parts: [Part]
 
     private struct Part {
@@ -47,23 +47,25 @@ struct StickerKind: Identifiable {
         let parts: [Part]
     }
 
-    /// 给孩子挑的 24 种。
-    static let all = library.filter { !$0.isIconOnly }
+    /// 给孩子挑的，不含只当分类图标的。
+    static var all: [StickerKind] { library.filter { !$0.isIconOnly } }
+    private static var library: [StickerKind] { Content.current.stickers }
 
-    private static let library: [StickerKind] = {
-        guard let url = Bundle.main.url(forResource: "stickers", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let raw = try? JSONDecoder().decode([Raw].self, from: data)
-        else { fatalError("缺少 stickers.json") }
-        return raw.map { kind in
-            StickerKind(id: kind.id, name: kind.name, isIconOnly: kind.icon == true, parts: kind.parts.map { part in
+    private struct File: Decodable { let stickers: [Raw] }
+
+    static func decode(_ data: Data) throws -> [StickerKind] {
+        try JSONDecoder().decode(File.self, from: data).stickers.map { kind in
+            guard kind.parts.allSatisfy({ PathParser.isValid($0.d) }) else {
+                throw Content.Problem.broken("贴纸“\(kind.name)”的线条读不懂")
+            }
+            return StickerKind(id: kind.id, name: kind.name, isIconOnly: kind.icon == true, parts: kind.parts.map { part in
                 Part(path: PathParser.parse(part.d),
                      fill: part.fill == "cur" ? nil : part.fill.map { UIColor(hex: $0).cgColor },
                      line: part.line.map { UIColor(hex: $0).cgColor },
                      hasOutline: part.bare != true)
             })
         }
-    }()
+    }
 
     static func find(_ id: String) -> StickerKind { library.first { $0.id == id } ?? library[0] }
 

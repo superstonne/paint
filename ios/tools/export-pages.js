@@ -64,9 +64,22 @@ const I={
 };
 const icons=Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.map(({d,turn:t,...r})=>({d:norm(d,t?turn(t):undefined),...r}))]));
 const stickers=require('./stickers.js').map(k=>({...k,parts:k.parts.map(q=>({...q,d:norm(q.d)}))}));
-fs.writeFileSync(path.join(out,'stickers.json'),JSON.stringify(stickers,null,1));
-fs.writeFileSync(path.join(out,'pages.json'),JSON.stringify(pages,null,1));
+// 画纸、贴纸、分类合成一份，App 自带，也给 iPad 同步。内容变了才换版本号（导出时间，单位秒）
+const categories=require('./categories.js'),file=path.join(out,'content.json');
+for(const p of pages)if(p.cat!=='all'&&!categories.some(c=>c.id===p.cat))throw new Error(`“${p.name}”的分类 ${p.cat} 不在 categories.js 里`);
+if(new Set(pages.map(p=>p.id)).size!==pages.length)throw new Error('画纸编号重复');
+let old={version:0};try{old=JSON.parse(fs.readFileSync(file,'utf8'))}catch(e){}
+for(const o of old.pages||[]){ // 孩子画过的画按块编号存颜色，已有画纸的块不能增减，也不能删
+  const n=pages.find(p=>p.id===o.id);
+  if(!n||n.regions.length!==o.regions.length){
+    const why=n?`“${o.name}”的色块从 ${o.regions.length} 变成 ${n.regions.length}`:`“${o.name}”不见了`;
+    if(!process.argv.includes('--force'))throw new Error(why+'，孩子以前画的会乱。确定要改就加 --force');
+  }
+}
+const same=JSON.stringify([old.categories,old.pages,old.stickers])===JSON.stringify([categories,pages,stickers]);
+const version=same?old.version:Math.floor(Date.now()/1000);
+fs.writeFileSync(file,JSON.stringify({version,categories,pages,stickers}));
 fs.writeFileSync(path.join(out,'icons.json'),JSON.stringify(icons,null,1));
 module.exports={PAGES,pages,icons,I,norm};
-if(require.main===module)console.log('贴纸',stickers.length,'种');
+if(require.main===module)console.log(same?'内容没变，':'有更新，','版本',version,'；贴纸',stickers.length,'种');
 if(require.main===module)console.log('画纸',pages.length,'张；可填色块',pages.map(p=>p.name+p.regions.length).join(' '));

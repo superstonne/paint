@@ -105,7 +105,18 @@ struct ParentView: View {
     var body: some View {
         Panel(title: "家长区") {
             VStack(spacing: 0) {
-                row("画纸") { small("加画纸", color: theme.text) { model.overlay = .pages } }
+                row("画纸") {
+                    HStack(spacing: 8 * u) {
+                        if let message = model.syncMessage {
+                            Text(message).font(.system(size: 14 * u)).foregroundColor(theme.secondary)
+                                .lineLimit(2).multilineTextAlignment(.trailing)
+                        }
+                        small("同步新画纸", color: theme.text) { Task { await model.sync() } }
+                            .disabled(model.isSyncing)
+                            .opacity(model.isSyncing ? 0.4 : 1)
+                        small("加画纸", color: theme.text) { model.overlay = .pages }
+                    }
+                }
                 line
                 row("外观") { Segments(options: LookSetting.allCases.map { Choice($0, $0.name) }, value: $model.look) }
                 line

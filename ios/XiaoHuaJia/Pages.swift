@@ -2,6 +2,22 @@ import UIKit
 
 /// 解析 tools/export-pages.js 输出的路径：只含绝对坐标的 M L Q C Z，用空格分隔。
 enum PathParser {
+    /// 命令认识，后面的数字也不多不少。同步来的内容先过这一关。
+    static func isValid(_ text: String) -> Bool {
+        let need = ["M": 2, "L": 2, "Q": 4, "C": 6, "Z": 0]
+        var left = 0
+        for token in text.split(separator: " ") {
+            if let count = need[String(token)] {
+                guard left == 0 else { return false }
+                left = count
+            } else {
+                guard left > 0, let number = Double(token), number.isFinite else { return false }
+                left -= 1
+            }
+        }
+        return left == 0
+    }
+
     static func parse(_ text: String) -> CGPath {
         let path = CGMutablePath()
         let tokens = text.split(separator: " ")
@@ -93,7 +109,7 @@ final class Page: Identifiable {
         sourceImage = nil
     }
 
-    init(id: String, name: String, folder: URL, regionCount: Int, category: String = PageCategory.mine.rawValue, sourceImage: URL? = nil) {
+    init(id: String, name: String, folder: URL, regionCount: Int, category: String = "mine", sourceImage: URL? = nil) {
         importedRegions = regionCount
         self.id = id
         self.name = name
@@ -136,13 +152,19 @@ final class Page: Identifiable {
             .appendingPathComponent(id, isDirectory: true)
     }
 
-    static let all: [Page] = {
-        guard let url = Bundle.main.url(forResource: "pages", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let raw = try? JSONDecoder().decode([Raw].self, from: data)
-        else { fatalError("缺少 pages.json") }
+    /// 自带或同步来的画纸。
+    static var all: [Page] { Content.current.pages }
+
+    private struct File: Decodable { let pages: [Raw] }
+
+    static func decode(_ data: Data) throws -> [Page] {
+        let raw = try JSONDecoder().decode(File.self, from: data).pages
+        for page in raw {
+            let paths = page.regions + [page.lines, page.ink] + page.parts.flatMap { [$0.lines, $0.ink] }
+            guard paths.allSatisfy(PathParser.isValid) else { throw Content.Problem.broken("“\(page.name)”的线条读不懂") }
+        }
         return raw.map(Page.init)
-    }()
+    }
 
     /// 内置光栅画纸。加页只需往 Resources/raster 放 PNG，并在 raster-pages.json 写一条。
     static let bundled: [Page] = {
@@ -196,54 +218,6 @@ final class Page: Identifiable {
         }
         return context.makeImage().map { UIImage(cgImage: $0) }
     }()
-}
-
-enum PageCategory: String, CaseIterable, Identifiable {
-    case all, mine, hero, ultraman, kaiju, dino, space, house, world, count, animal, go, nature, food
-    var id: String { rawValue }
-    var name: String {
-        switch self {
-        case .all: return "全部"
-        case .mine: return "我的图"
-        case .hero: return "英雄怪兽"
-        case .ultraman: return "奥特曼"
-        case .kaiju: return "奥特怪兽"
-        case .dino: return "恐龙"
-        case .space: return "星球"
-        case .house: return "房子"
-        case .world: return "世界"
-        case .count: return "数一数"
-        case .animal: return "动物"
-        case .go: return "车和船"
-        case .nature: return "大自然"
-        case .food: return "好吃的"
-        }
-    }
-    /// 孩子不识字，看图认分类。图案借用贴纸。
-    var icon: (sticker: String, color: String) {
-        switch self {
-        case .all: return ("rainbow", "#ff3b30")
-        case .mine: return ("heart", "#ff3b30")
-        case .hero: return ("bolt", "#ffd60a")
-        case .ultraman: return ("crown", "#ff3b30")
-        case .kaiju: return ("mushroom", "#34c759")
-        case .dino: return ("dino", "#34c759")
-        case .space: return ("rocket", "#0a84ff")
-        case .house: return ("house", "#ff9f0a")
-        case .world: return ("globe", "#34c759")
-        case .count: return ("star", "#ffd60a")
-        case .animal: return ("paw", "#a2845e")
-        case .go: return ("car", "#ff3b30")
-        case .nature: return ("flower", "#ff8fa3")
-        case .food: return ("cake", "#ff8fa3")
-        }
-    }
-    /// 空白画纸在每个分类里都排第一。
-    func pages(mine: [Page]) -> [Page] {
-        let builtIn = (Page.all + Page.bundled).filter { self == .all || $0.category == rawValue || $0.id == "blank" }
-        guard self == .all || self == .mine else { return builtIn }
-        return Array(builtIn.prefix(1)) + mine + Array(builtIn.dropFirst())
-    }
 }
 
 struct PaintColor: Identifiable {

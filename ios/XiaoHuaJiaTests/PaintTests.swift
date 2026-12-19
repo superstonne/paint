@@ -1,3 +1,4 @@
+import Network
 import XCTest
 @testable import XiaoHuaJia
 
@@ -38,8 +39,8 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(PageCategory.space.pages(mine: []).count, 12)
         XCTAssertEqual(PageCategory.house.pages(mine: []).count, 13)
         XCTAssertEqual(PageCategory.world.pages(mine: []).count, 12)
-        for category in PageCategory.allCases {
-            XCTAssertEqual(StickerKind.find(category.icon.sticker).id, category.icon.sticker, "分类图标要存在")
+        for category in Content.current.categories {
+            XCTAssertEqual(StickerKind.find(category.sticker).id, category.sticker, "分类图标要存在")
         }
         XCTAssertEqual(Set(Page.all.map(\.id)).count, Page.all.count, "编号不能重复")
         XCTAssertEqual(Page.all.first?.id, "blank")
@@ -446,6 +447,110 @@ final class PaintTests: XCTestCase {
         }
     }
 
+    // MARK: 同步新画纸
+
+    /// 改一改自带的内容，当作电脑上更新过的版本。
+    private func edited(_ change: (inout [String: Any]) -> Void) throws -> Data {
+        var root = try XCTUnwrap(JSONSerialization.jsonObject(with: Content.bundledData) as? [String: Any])
+        root["version"] = Content.current.version + 1
+        change(&root)
+        return try JSONSerialization.data(withJSONObject: root)
+    }
+
+    private func addMermaid(_ root: inout [String: Any]) {
+        var pages = root["pages"] as? [[String: Any]] ?? [], categories = root["categories"] as? [[String: Any]] ?? []
+        categories.append(["id": "sea", "name": "海底世界", "sticker": "fish", "color": "#0a84ff"])
+        var page = pages[1]
+        page["id"] = "mermaid"
+        page["name"] = "美人鱼"
+        page["cat"] = "sea"
+        pages.append(page)
+        root["pages"] = pages
+        root["categories"] = categories
+    }
+
+    func testSyncAddsPagesAndCategory() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer {
+            Content.reset()
+            try? FileManager.default.removeItem(at: Content.syncedFile)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try? FileManager.default.removeItem(at: Content.syncedFile)
+        Content.reset()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        let before = Page.all.count, data = try edited { root in self.addMermaid(&root) }
+        XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "sea" })
+
+        await model.sync { data }
+        XCTAssertEqual(model.syncMessage, "来了 1 张新画纸")
+        XCTAssertEqual(Page.all.count, before + 1)
+        XCTAssertEqual(PageCategory.visible(mine: []).last?.name, "海底世界")
+        XCTAssertEqual(model.newPages, ["mermaid"])
+        XCTAssertEqual(Content.load().pages.count, before + 1, "重开 App 还在")
+
+        await model.sync { data }
+        XCTAssertEqual(model.syncMessage, "已经是最新的了")
+        model.tap(.find("mermaid"))
+        XCTAssertEqual(model.speech.last, "美人鱼")
+        XCTAssertTrue(model.newPages.isEmpty, "点开过就没有红点了")
+
+        await model.sync { throw ContentSync.Failure.notFound }
+        XCTAssertTrue(try XCTUnwrap(model.syncMessage).contains("没找到电脑"))
+        XCTAssertEqual(Page.all.count, before + 1, "失败不影响已有的画纸")
+    }
+
+    func testBrokenContentIsRefused() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let before = Content.current.version
+        func breakPage(_ key: String, _ value: Any) throws -> Data {
+            try edited { root in
+                var pages = root["pages"] as? [[String: Any]] ?? []
+                pages[1][key] = value
+                root["pages"] = pages
+            }
+        }
+        let bad = [Data("<html>".utf8), try breakPage("lines", "M 1 2 X 3"), try breakPage("lines", "M 1"),
+                   try breakPage("id", "bear"), try breakPage("regions", [String]()), try edited { root in root["pages"] = [Any]() }]
+        for data in bad { XCTAssertThrowsError(try Content.install(data, to: file)) }
+        XCTAssertNil(try Content.install(Content.bundledData, to: file), "一样的版本不重装")
+        XCTAssertEqual(Content.current.version, before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        try Data("坏了".utf8).write(to: file)
+        XCTAssertEqual(Content.load(synced: file).version, Content.load(synced: URL(fileURLWithPath: "/none")).version)
+    }
+
+    func testReplyMustBeComplete() throws {
+        func reply(_ text: String) -> Data { Data(text.utf8) }
+        XCTAssertEqual(try ContentSync.body(of: reply("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")), Data("hi".utf8))
+        for text in ["HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nhi", "HTTP/1.1 404 Not Found\r\nContent-Length: 2\r\n\r\nhi", "hi"] {
+            XCTAssertThrowsError(try ContentSync.body(of: reply(text)), text)
+        }
+    }
+
+    /// 真的走一遍网络：本机开个小服务器，把内容取回来。
+    func testDownloadsOverNetwork() async throws {
+        let listener = try NWListener(using: .tcp), queue = DispatchQueue(label: "test-server")
+        defer { listener.cancel() }
+        let content = Content.bundledData
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
+                let head = Data("HTTP/1.1 200 OK\r\nContent-Length: \(content.count)\r\n\r\n".utf8)
+                connection.send(content: head + content, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in })
+            }
+        }
+        let ready = expectation(description: "listening")
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        listener.start(queue: queue)
+        await fulfillment(of: [ready], timeout: 10)
+        let port = try XCTUnwrap(listener.port)
+        let got = try await ContentSync.get("/content.json", from: .hostPort(host: "127.0.0.1", port: port))
+        XCTAssertEqual(got, content)
+    }
+
     // MARK: 动起来
 
     func testEveryPageHasActors() {
@@ -712,4 +817,17 @@ final class PaintTests: XCTestCase {
         model.tick(seconds: 5)
         XCTAssertEqual(model.overlay, .rest)
     }
+}
+
+/// 测试里用得到的分类。
+extension PageCategory {
+    static var hero: Self { named("hero") }
+    static var dino: Self { named("dino") }
+    static var count: Self { named("count") }
+    static var space: Self { named("space") }
+    static var house: Self { named("house") }
+    static var world: Self { named("world") }
+    static var animal: Self { named("animal") }
+    static var ultraman: Self { named("ultraman") }
+    static var kaiju: Self { named("kaiju") }
 }

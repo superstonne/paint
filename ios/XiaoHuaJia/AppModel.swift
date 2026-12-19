@@ -24,6 +24,10 @@ final class AppModel: ObservableObject {
     /// 画好后会动的舞台。系统开了“减弱动态效果”时没有，只显示图片。
     @Published private(set) var stage: PlayScene?
     @Published var category = PageCategory.all
+    /// 同步来的、还没点开过的画纸，卡片上有红点。
+    @Published private(set) var newPages: Set<String> = []
+    @Published private(set) var isSyncing = false
+    @Published private(set) var syncMessage: String?
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
@@ -91,6 +95,7 @@ final class AppModel: ObservableObject {
         speechOn = defaults.bool(forKey: "speech")
         stayInside = defaults.bool(forKey: "stay")
         restMinutes = defaults.integer(forKey: "rest")
+        newPages = Set(defaults.stringArray(forKey: "newPages") ?? [])
         sound.enabled = soundOn
         speech.enabled = speechOn
         updateLook()
@@ -106,6 +111,31 @@ final class AppModel: ObservableObject {
     func sayPageName() {
         guard let page = engine?.page else { return }
         speech.say(page.spokenName)
+    }
+
+    // MARK: 同步新画纸
+
+    /// 从家里的电脑取最新的画纸。取不到就保持原样，不影响画画。
+    func sync(download: () async throws -> Data = ContentSync.download) async {
+        guard !isSyncing else { return }
+        isSyncing = true
+        syncMessage = "正在找电脑……"
+        defer { isSyncing = false }
+        do {
+            let data = try await download()
+            guard let added = try Content.install(data) else {
+                syncMessage = "已经是最新的了"
+                return
+            }
+            newPages.formUnion(added)
+            defaults.set(Array(newPages), forKey: "newPages")
+            category = PageCategory.named(category.id)
+            store.refreshProgress()
+            syncMessage = added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸"
+            speech.say(added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸")
+        } catch {
+            syncMessage = error.localizedDescription
+        }
     }
 
     // MARK: 外观
@@ -134,6 +164,7 @@ final class AppModel: ObservableObject {
 
     /// 在图库里点一张画纸：没画过就开始，画到一半就接着画，画好的让孩子选。
     func tap(_ page: Page) {
+        if newPages.remove(page.id) != nil { defaults.set(Array(newPages), forKey: "newPages") }
         guard let progress = store.progress[page.id] else {
             start(page)
             return
