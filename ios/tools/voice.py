@@ -1,7 +1,7 @@
 """给故事书配音。用 Qwen3-TTS 自带的现成音色，在本机显卡上算，不联网。
 
 用法：F:/tts/venv/Scripts/python.exe ios/tools/voice.py 拔萝卜
-      只做还没配的句子。加 --only "zh:c3|en:w-dog" 重做其中几句
+      只做没配过、原文改过、或念得不对的句子。加 --only "zh:c3|en:w-dog" 重做其中几句
 结果：原型/拔萝卜配音.js，打开 原型/拔萝卜.html 就会用上。
 每句念完都用语音识别听写一遍，和原文对不上就重念，最后列出仍然可疑的句子。
 """
@@ -69,6 +69,19 @@ def plain(text, lang):
     return lazy_pinyin(text.replace(" ", ""))
 
 
+def load(target):
+    """返回 {键: 声音}、{键: [原文, 听写得分]}。"""
+    if not target.exists():
+        return {}, {}
+    got = [json.loads(x.split("=", 1)[1].rstrip(";")) for x in target.read_text("utf-8").splitlines() if "=" in x]
+    return got[0], got[1] if len(got) > 1 else {}
+
+
+def store(target, pack, notes):
+    dump = lambda x: json.dumps(x, ensure_ascii=False)
+    target.write_text(f"window.FAMILY={dump(pack)};\nwindow.FAMILY_NOTES={dump(notes)};\n", encoding="utf-8")
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("story")
@@ -80,17 +93,44 @@ def main():
     from faster_whisper import WhisperModel
     from qwen_tts import Qwen3TTSModel
     target = ROOT / "原型" / f"{a.story}配音.js"
-    pack = json.loads(target.read_text("utf-8").split("=", 1)[1].rstrip(";\n")) if target.exists() else {}
+    pack, notes = load(target)
     everything = lines(a.story)
-    todo = [t for t in everything if (re.search(a.only, t[0]) if a.only else t[0] not in pack)]
-    if not todo:
-        print("每一句都配好了")
-        return
+    known = {t[0]: t[3] for t in everything}
+    # 删掉不用的；原文改过的要重念；没检查过的先听一遍
+    pack = {k: v for k, v in pack.items() if k in known and notes.get(k, [known[k]])[0] == known[k]}
+    notes = {k: v for k, v in notes.items() if k in pack}
     ears = WhisperModel("medium", device="cpu", compute_type="int8", local_files_only=True, cpu_threads=4, num_workers=4)
-    model = Qwen3TTSModel.from_pretrained(MODEL, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
     work = a.keep or Path(tempfile.mkdtemp())
     work.mkdir(parents=True, exist_ok=True)
-    best, began, spoken, known = {}, time.time(), 0.0, {t[0] for t in everything}
+    began, spoken, best = time.time(), 0.0, {}
+
+    def judge(path, lang, text):
+        """听写一遍，返回 (和原文有多像, 文件, 原文, 听到的, 秒数)。"""
+        hint = "以下是普通话。" if lang == "zh" else "Turnip, grandpa, grandma."
+        heard = "".join(x.text for x in ears.transcribe(str(path), language=lang, initial_prompt=hint)[0]).strip()
+        want, got = plain(text, lang), plain(heard, lang)
+        score = difflib.SequenceMatcher(None, want, got).ratio()
+        seconds = float(run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)))
+        if seconds > 1.2 + len(want) * (.5 if lang == "zh" else .75):  # 拖太长多半是多念了东西
+            score -= .3
+        return score, path, text, heard, seconds
+
+    def recheck(t):
+        path = work / (re.sub(r"\W", "_", t[0]) + "_old.mp3")
+        path.write_bytes(base64.b64decode(pack[t[0]]))
+        return t[0], judge(path, t[2], t[3])
+
+    with ThreadPoolExecutor(4) as pool:
+        for key, found in pool.map(recheck, [t for t in everything if t[0] in pack and t[0] not in notes]):
+            best[key], notes[key] = found, [known[key], round(found[0], 2)]
+    todo = [t for t in everything if (re.search(a.only, t[0]) if a.only else notes.get(t[0], ["", 0])[1] < .99)]
+    print(f"一共 {len(everything)} 句，要念 {len(todo)} 句，检查旧的用了 {time.time() - began:.0f} 秒", flush=True)
+    if not todo:
+        store(target, pack, notes)
+        return
+    model = Qwen3TTSModel.from_pretrained(MODEL, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    if a.only:
+        best = {}
     for attempt in range(a.tries):
         left = [t for t in todo if best.get(t[0], (0,))[0] < .99]
         if not left:
@@ -107,35 +147,26 @@ def main():
                 clips.setdefault(t[0], []).append((wav, r[2]))
                 spoken += len(wav) / rate
         def listen(t):
-            """合成 mp3，听写一遍，返回和原文有多像。"""
-            key, _, lang, text = t
-            path = work / (re.sub(r"\W", "_", key) + f"_{attempt}.mp3")
-            polish(clips[key], rate, path)
-            hint = "以下是普通话。" if lang == "zh" else "Turnip, grandpa, grandma."
-            heard = "".join(s.text for s in ears.transcribe(str(path), language=lang, initial_prompt=hint)[0]).strip()
-            want, got = plain(text, lang), plain(heard, lang)
-            score = difflib.SequenceMatcher(None, want, got).ratio()
-            longest = 1.2 + len(want) * (.5 if lang == "zh" else .75)
-            seconds = float(run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)))
-            if seconds > longest:  # 拖太长多半是多念了东西
-                score -= .3
-            return key, (score, path, text, heard, seconds)
+            path = work / (re.sub(r"\W", "_", t[0]) + f"_{attempt}.mp3")
+            polish(clips[t[0]], rate, path)
+            return t[0], judge(path, t[2], t[3])
 
         with ThreadPoolExecutor(4) as pool:  # 四句同时查
             for key, found in pool.map(listen, left):
                 if found[0] > best.get(key, (-1,))[0]:
                     best[key] = found
-        # 每一遍都存，中途停了也不白做
-        pack.update({k: base64.b64encode(v[1].read_bytes()).decode() for k, v in best.items()})
-        pack = {k: v for k, v in pack.items() if k in known}
-        target.write_text("window.FAMILY=" + json.dumps(pack) + ";\n", encoding="utf-8")
+        for t in todo:  # 每一遍都存，中途停了也不白做
+            if t[0] in best:
+                pack[t[0]] = base64.b64encode(best[t[0]][1].read_bytes()).decode()
+                notes[t[0]] = [t[3], round(best[t[0]][0], 2)]
+        store(target, pack, notes)
         print(f"第 {attempt + 1} 遍：{len(left)} 句，用时 {time.time() - began:.0f} 秒", flush=True)
     doubtful = [(k, *v) for k, v in best.items() if v[0] < .99]
     for key, score, _, text, heard, seconds in sorted(doubtful, key=lambda d: d[1]):
         print(f"可疑 {score:.2f} {key} {seconds:.1f}秒 | {text} | 听到：{heard}")
-    print(f"配好 {len(best)} 句，其中 {len(doubtful)} 句可疑；一共生成 {spoken:.0f} 秒声音，"
+    print(f"念了 {len(todo)} 句，其中 {len(doubtful)} 句可疑；一共生成 {spoken:.0f} 秒声音，"
           f"显存最高 {torch.cuda.max_memory_allocated() / 1e9:.1f} GB，文件 {target.stat().st_size / 1e6:.1f} MB，"
-          f"还缺 {len(known - set(pack))} 句")
+          f"还缺 {len(set(known) - set(pack))} 句")
 
 
 if __name__ == "__main__":

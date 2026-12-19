@@ -114,15 +114,12 @@ const L={
   out:['narr','“嘭！”大萝卜，拔出来啦！','Pop! Out came the turnip!'],
   end:['narr','一个人拔不动，大家一起，就拔动啦。','One could not do it. Together, they did!']
 };
-/* 引导：每一步都说出来。孩子不动，过一会儿再说一遍 */
-const ASK={water:['点一点水壶，给萝卜浇浇水！','Tap the watering can!'],pull:['点一点萝卜，一起拔！','Tap the turnip. Pull!'],grandma:['点一点奶奶，请她过来！','Tap Grandma!'],girl:['这是你呀！点一点，你也来帮忙！','That is you! Tap!'],dog:['点一点小狗，叫它过来！','Tap the dog!'],cat:['点一点小猫，叫它过来！','Tap the cat!'],mouse:['点一点小老鼠，叫它过来！','Tap the mouse!'],
-  face:['先来做一个你自己！你的脸像哪一个？','Let us make you! Which face is yours?'],hair:['你的头发是哪一种呀？','Which hair is yours?'],eyes:['你的眼睛像哪一个？','Which eyes are yours?'],clothes:['今天想穿什么衣服？','What will you wear?'],extra:['再挑一样喜欢的！','Pick one more thing!'],
-  me:['给自己涂上颜色吧！选一个颜色，再点一点。','Now color yourself! Pick a color, then tap.'],how:['选一个颜色，再点一点！','Pick a color, then tap!'],check:['涂好了，就点绿色的勾！','All done? Tap the green button!'],wow:['哇，真好看！','Wow, beautiful!'],
-  'no-grandpa':['咦，爷爷还没有颜色！点一点，帮他涂上吧！','Oh! Grandpa has no colors. Tap to color him!'],'no-turnip':['萝卜长大了，可是还没有颜色！点一点，帮它涂上吧！','The turnip has no colors. Tap to color it!'],'no-grandma':['奶奶也没有颜色！点一点，帮她涂上吧！','Grandma has no colors. Tap to color her!'],'no-dog':['小狗没有颜色！点一点，帮它涂上吧！','The dog has no colors. Tap to color it!'],'no-cat':['小猫没有颜色！点一点，帮它涂上吧！','The cat has no colors. Tap to color it!'],'no-mouse':['小老鼠没有颜色！点一点，帮它涂上吧！','The mouse has no colors. Tap to color it!'],
-  names:['点一点他们，他们会说自己的名字！','Tap your friends!']};
+/* 引导：一次只说一句，只说要干什么。怎么点、怎么选，用小手指，不用嘴说 */
+const ASK={me:['来，做一个你自己！','Let us make you!'],self:['给自己涂上颜色吧！','Color yourself!'],water:['给萝卜浇浇水吧！','Water the turnip!'],
+  'no-grandpa':['给爷爷涂上颜色吧！','Color Grandpa!'],'no-turnip':['给大萝卜涂上颜色吧！','Color the big turnip!'],'no-grandma':['给奶奶涂上颜色吧！','Color Grandma!'],'no-dog':['给小狗涂上颜色吧！','Color the dog!'],'no-cat':['给小猫涂上颜色吧！','Color the cat!'],'no-mouse':['给小老鼠涂上颜色吧！','Color the mouse!']};
 for(const k in ASK)L['ask-'+k]=['narr',...ASK[k]];
 /* 单词卡：点谁就认识谁 */
-const WORDS={turnip:['萝卜','turnip'],grandpa:['爷爷','grandpa'],grandma:['奶奶','grandma'],girl:['小姑娘','girl'],dog:['小狗','dog'],cat:['小猫','cat'],mouse:['小老鼠','mouse'],water:['浇水','water'],pull:['拔','pull'],big:['大','big']};
+const WORDS={turnip:['萝卜','turnip'],grandpa:['爷爷','grandpa'],grandma:['奶奶','grandma'],girl:['小姑娘','girl'],dog:['小狗','dog'],cat:['小猫','cat'],mouse:['小老鼠','mouse']};
 const LINEUP=['grandpa','grandma','girl','dog','cat','mouse'];
 const textOf=(id,lang)=>{const v=L[id][lang==='en'?2:1];return typeof v==='function'?v():v};
 
@@ -203,6 +200,7 @@ const MALE=/yunxi|yunjian|yunyang|yunye|kangkang|guy|davis|ryan|eric|david|mark/
 function pickVoice(lang,who){const man=who==='grandpa'||who==='dog',vs=speechSynthesis.getVoices().filter(v=>lang==='en'?/^en[-_](US|GB)/i.test(v.lang):/^zh[-_]CN/i.test(v.lang));const score=v=>(/natural|premium|enhanced|优质|增强/i.test(v.name)?10:0)+(MALE.test(v.name)===man?4:0)+(/xiaoxiao|xiaoyi|aria|jenny|ana/i.test(v.name)&&!man?1:0);return vs.sort((a,b)=>score(b)-score(a))[0]}
 const PITCH={narr:1.05,grandpa:.75,grandma:.95,girl:1.4,dog:1.05,cat:1.5,mouse:1.85,all:1.2};
 async function voice(key,text,lang,who,onlen){
+  hush();/* 一次只有一个声音 */
   const b64=PACK[key];
   if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer),src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
   if(audio&&'speechSynthesis'in window){const v=pickVoice(lang,who);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,''));u.voice=v;u.lang=v.lang;u.rate=lang==='en'?.8:.9;u.pitch=/natural/i.test(v.name)?1+(PITCH[who]-1)*.4:PITCH[who];await Promise.race([new Promise(r=>{u.onend=u.onerror=r;voice.stop=r;speechSynthesis.speak(u)}),wait(text.length*(lang==='en'?130:420)+2500)]);return true}}
@@ -215,11 +213,12 @@ async function say(id){
   const light=ms=>{timers.forEach(clearTimeout);let t=0;timers=bits.map(b=>{const at=t;t+=loud(b)/sum*ms*.96;return setTimeout(()=>b.classList.add('on'),at)})};
   const est=sum*(lang==='en'?250:235)+200;light(est);const mouths=who==='all'?S.team:who==='narr'?[]:S.team.filter(a=>a.who===who);mouths.forEach(a=>a.talk=true);
   await Promise.all([voice(lang+':'+id,text,lang,who,light),wait(PACK[lang+':'+id]?0:est)]);mouths.forEach(a=>a.talk=false);if(my===alive){timers.forEach(clearTimeout);bits.forEach(b=>b.classList.add('on'))}
-  check(my);await wait(260);check(my)}
+  check(my);await wait(420);check(my)}
 const check=my=>{if(my!==alive)throw'stop'};
 let cardT=0;
-async function word(w,quiet){const [zh,en]=WORDS[w],c=$('card'),my=alive;c.innerHTML=CAST.lang==='en'?`<b>${en}</b>`:`<b>${zh}</b><i>${en}</i>`;c.classList.add('on');const n=++cardT;S.met&&S.met.add(w);
-  if(!quiet){if(CAST.lang!=='en')await voice('zh:w-'+w,zh,'zh','narr',()=>{});check(my);await voice('en:w-'+w,en,'en','narr',()=>{})}await wait(quiet?1500:900);if(n===cardT)c.classList.remove('on');check(my)}
+async function word(w,flow){const [zh,en]=WORDS[w],c=$('card'),my=alive;c.innerHTML=CAST.lang==='en'?`<b>${en}</b>`:`<b>${zh}</b><i>${en}</i>`;c.classList.add('on');const n=++cardT;S.met&&S.met.add(w);
+  if(CAST.lang!=='en'&&!flow)await voice('zh:w-'+w,zh,'zh','narr',()=>{});check(my);await voice('en:w-'+w,en,'en','narr',()=>{})
+  ;await wait(900);if(n===cardT)c.classList.remove('on');check(my)}
 
 /* ================= 舞台 ================= */
 const S={team:[]},GY=446,TX=190,SPOT=[322,440,548,648,734,802],SIZE=[.43,.42,.37,.37,.33,.24];
@@ -247,28 +246,28 @@ let hint=null;const point=(x,y,up=0)=>{hint=x==null?null:{x,y,up};S.hand.setAttr
 const HELP=[7000,8000,5000,3000];/* 第几次没反应，等多久 */
 const until=(n,each,ask)=>new Promise((ok,no)=>{
   const my=alive;let left=n,busy=0,lazy=0,timer,over=false;
-  const nap=()=>{clearTimeout(timer);if(over)return;timer=setTimeout(()=>{if(my!==alive)return;lazy++;S.big=true;setTimeout(()=>S.big=false,1600);if(lazy>=3)hit(true);else if(ask)say('ask-'+ask).catch(()=>{});nap()},HELP[Math.min(lazy,3)])};
+  const nap=()=>{clearTimeout(timer);if(over)return;timer=setTimeout(()=>{if(my!==alive)return;lazy++;S.big=true;setTimeout(()=>S.big=false,1600);if(lazy>=3)hit(true);else if(ask&&lazy<3)say(ask).catch(()=>{});nap()},HELP[Math.min(lazy,3)])};
   const hit=auto=>{if(over)return;if(my!==alive)return no('stop');const t=performance.now();if(t<busy)return;busy=t+430;if(!auto)lazy=0;nap();each(n-left);if(--left<=0){over=true;S.onTap=null;clearTimeout(timer);point();hush();setTimeout(()=>my===alive?ok():no('stop'),520)}};
   S.onTap=()=>hit(false);S.kill=()=>{over=true;clearTimeout(timer);no('stop')};nap()});
 function tapped(a){if(S.onTap){S.onTap();return}if(S.mode==='busy'&&a.who==='turnip')return;a.play(a.who==='turnip'?'wiggle':'hop');SFX.giggle();if(S.mode==='free')word(a.who==='turnip'?'turnip':a.who).catch(()=>{})}
 
 /* 还没上色的角色：点一下进去涂，涂完当场活过来。涂过一次，以后都是她涂的样子 */
 async function colored(a,x,y){
-  if(CAST.done[a.who])return;const my=alive,mood=a.mood;a.mood='calm';point(x,y);const tip=say('ask-no-'+a.who);tip.catch(()=>{});await until(1,()=>SFX.shine(),'no-'+a.who);await paint(a.who);check(my);a.redress();a.mood='happy';a.play('hop');SFX.party();
+  if(CAST.done[a.who])return;const my=alive,mood=a.mood;a.mood='calm';point(x,y);const tip=say('ask-no-'+a.who);tip.catch(()=>{});await until(1,()=>SFX.shine(),'ask-no-'+a.who);await paint(a.who);check(my);a.redress();a.mood='happy';a.play('hop');SFX.party();
   for(let i=0;i<16;i++)S.parts.push({x:a.cx+rnd(-60,60),y:a.y-rnd(60,220),vx:rnd(-120,120),vy:rnd(-260,-60),r:rnd(5,10),e:add(S.fx,'circle',{fill:['#ffd45e','#ff9fc6','#8fd3ff','#b9f08f'][i%4]}),life:1,age:0});
-  await say('ask-wow');a.mood=mood}
+  await wait(1300);check(my);a.mood=mood}
 /* ================= 故事自己往下走，只在要她动手时停下来等 ================= */
 async function story(){
   hush();const my=++alive;S.kill&&S.kill();S.kill=null;S.onTap=null;build();point();$('card').classList.remove('on');$('over').classList.remove('on');S.talking=true;
   try{
     const gp=join(0,true);gp.look=[-.8,.3];gp.x=gp.cx=450;gp.mood='happy';await wait(500);check(my);await colored(gp,450,388);await say('s1');
-    S.can.setAttribute('visibility','visible');S.canPos=[292,262];S.canTilt=0;gp.pose='call';await say('s2');gp.pose=null;await word('water');const a1=say('ask-water');a1.catch(()=>{});
-    point(300,262);await until(3,i=>{S.canTilt=1;setTimeout(()=>S.canTilt=0,620);[0,.12,.24].forEach(w=>tone(900,.1,500,.05,'sine',w));for(let k=0;k<14;k++)setTimeout(()=>my===alive&&S.parts.push({x:196+rnd(-14,14),y:262,vx:rnd(-20,10),vy:rnd(40,120),r:rnd(4,7),e:add(S.fx,'circle',{fill:'#8fd6ff',stroke:'#4bb4e6','stroke-width':2}),life:.75,age:0}),k*36);setTimeout(()=>{S.grow=[.4,.7,1][i];tone(300+i*130,.35,620+i*180,.1,'triangle');S.turnip.play('wiggle')},430)},'water');
-    S.can.setAttribute('visibility','hidden');S.turnip.mood='calm';gp.mood='wow';await say('s3');await colored(S.turnip,TX,GY-30);await word('big');gp.mood='happy';await say('s4');gp.x=SPOT[0];await wait(400);
+    S.can.setAttribute('visibility','visible');S.canPos=[292,262];S.canTilt=0;gp.pose='call';await say('s2');gp.pose=null;const a1=say('ask-water');a1.catch(()=>{});
+    point(300,262);await until(3,i=>{S.canTilt=1;setTimeout(()=>S.canTilt=0,620);[0,.12,.24].forEach(w=>tone(900,.1,500,.05,'sine',w));for(let k=0;k<14;k++)setTimeout(()=>my===alive&&S.parts.push({x:196+rnd(-14,14),y:262,vx:rnd(-20,10),vy:rnd(40,120),r:rnd(4,7),e:add(S.fx,'circle',{fill:'#8fd6ff',stroke:'#4bb4e6','stroke-width':2}),life:.75,age:0}),k*36);setTimeout(()=>{S.grow=[.4,.7,1][i];tone(300+i*130,.35,620+i*180,.1,'triangle');S.turnip.play('wiggle')},430)},'ask-water');
+    S.can.setAttribute('visibility','hidden');S.turnip.mood='calm';gp.mood='wow';await say('s3');await colored(S.turnip,TX,GY-30);gp.mood='happy';await say('s4');gp.x=SPOT[0];await wait(400);
     for(let n=1;n<=6;n++){
-      if(n>1){const caller=S.team[n-2],a=LINEUP[n-1];S.team.forEach(q=>{q.hold=false;q.lean=0});caller.pose='call';caller.look=[.9,0];await say('c'+(n-1));caller.pose=null;caller.look=null;const b=join(n-1);b.y+=6;b.cx=S.to.x+400/S.to.z+60;b.x=S.to.x+400/S.to.z-58;b.pose='cheer';b.mood='happy';SFX.plop();await wait(700);check(my);await colored(b,b.x,GY-40);point(b.x,GY-40);const aa=say('ask-'+a);aa.catch(()=>{});await until(1,()=>{SFX.shine();b.play('hop')},a);b.pose=null;b.x=SPOT[n-1];b.y=GY+16;while(Math.abs(b.x-b.cx)>4){await wait(60);check(my)}b.play('hop');await word(a);if(a==='mouse')await say('m1')}
-      S.mode='busy';S.team.forEach(q=>{q.hold=true;q.mood='calm'});S.turnip.mood='calm';await wait(250);check(my);if(n===1)await word('pull');const chant=(async()=>{await say('go');if(n<3&&S.onTap)await say('ask-pull')})();chant.catch(()=>{});
-      point(TX+34,232,1);await until(3,i=>{S.pull=1;S.rise=n===6?[14,30,52][i]:[8,15,20][i];S.turnip.mood='wow';S.team.forEach(q=>q.mood='wow');tone(190+i*40+n*14,.3,300+i*60+n*14,.13,'triangle');burst(TX+rnd(-60,60),GY,4,['#a9713f','#7c4d28'],200)},'pull');check(my);
+      if(n>1){const caller=S.team[n-2],a=LINEUP[n-1];S.team.forEach(q=>{q.hold=false;q.lean=0});caller.pose='call';caller.look=[.9,0];await say('c'+(n-1));caller.pose=null;caller.look=null;const b=join(n-1);b.y+=6;b.cx=S.to.x+400/S.to.z+60;b.x=S.to.x+400/S.to.z-58;b.pose='cheer';b.mood='happy';SFX.plop();await wait(700);check(my);await colored(b,b.x,GY-40);point(b.x,GY-40);await until(1,()=>{SFX.shine();b.play('hop')},'c'+(n-1));b.pose=null;b.x=SPOT[n-1];b.y=GY+16;while(Math.abs(b.x-b.cx)>4){await wait(60);check(my)}b.play('hop');await word(a,true);if(a==='mouse')await say('m1')}
+      S.mode='busy';S.team.forEach(q=>{q.hold=true;q.mood='calm'});S.turnip.mood='calm';await wait(250);check(my);say('go').catch(()=>{});
+      point(TX+34,232,1);await until(3,i=>{S.pull=1;S.rise=n===6?[14,30,52][i]:[8,15,20][i];S.turnip.mood='wow';S.team.forEach(q=>q.mood='wow');tone(190+i*40+n*14,.3,300+i*60+n*14,.13,'triangle');burst(TX+rnd(-60,60),GY,4,['#a9713f','#7c4d28'],200)},'go');check(my);
       if(n<6){S.rise=0;S.team.forEach(q=>{q.lean=0;q.mood='sad'});S.turnip.mood='happy';tone(320,.4,140,.13,'triangle');S.team.forEach(q=>q.hold=false);await say(n===1?'no1':'no');S.team.forEach(q=>q.mood='calm')}
     }
     S.out={t:0};S.top.append(S.turnip.g);S.turnip.mood='happy';tone(150,.18,900,.3,'triangle');SFX.splash();burst(TX,GY,34,['#a9713f','#7c4d28','#c98f5a'],520);S.team.forEach((q,i)=>{q.hold=false;q.lean=0;setTimeout(()=>{q.fall=true;tone(240-i*16,.14,110,.14,'triangle')},90+i*90)});
@@ -280,15 +279,15 @@ function finish(){
   const c=$('friends');c.innerHTML='';['turnip',...LINEUP].forEach(w=>{const d=document.createElement('div'),b=document.createElement('button'),v=add(b,'svg',{viewBox:BOX[w]}),draw=()=>{v.innerHTML='';RIG[w](add(v,'g')).update(1,{},{energy:0,look:[0,0],mood:'happy'})};draw();
     const n=document.createElement('span');n.textContent=WORDS[w][CAST.lang==='en'?1:0];b.append(n);b.onclick=()=>{hush();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');word(w).catch(()=>{})};
     const q=document.createElement('button');q.className='brush';q.ariaLabel='换颜色';q.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1.2-4.6L16.5 4.1a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L9.6 17.8Z"/></svg>';q.onclick=()=>{hush();paint(w).then(draw)};d.append(b,q);c.append(d)});
-  $('over').classList.add('on');voice(CAST.lang+':ask-names',ASK.names[CAST.lang==='en'?1:0],CAST.lang,'narr',()=>{})}
+  $('over').classList.add('on')}
 
 /* ================= 小手：指着现在要点的地方 ================= */
 {const v=$('finger');add(v,'circle',{r:40,fill:'#fff',opacity:.6});add(v,'path',{d:'M-12 44C-30 34 -44 12 -36 4C-30 -2 -22 4 -16 12V-34C-16 -46 2 -46 2 -34V-4C4 -14 20 -12 20 0C24 -8 36 -4 36 6V22C36 38 26 46 18 50Z',fill:'#fff',...LINE,'stroke-width':5})}
 let aim=null;/* 一个返回元素的函数 */
 function finger(t){const v=$('finger'),e=aim&&aim(t);if(!e){v.style.display='none';return}const a=$('app').getBoundingClientRect(),b=e.getBoundingClientRect(),w=v.clientWidth||100;v.style.display='block';v.style.transform=`translate(${b.left-a.left+b.width*.5-w*.42}px,${b.top-a.top+b.height*(b.height>w*.9?.7:.56)-w*.1-Math.abs(Math.sin(t*5))*w*.12}px)`}
 const speak=id=>voice(CAST.lang+':ask-'+id,ASK[id][CAST.lang==='en'?1:0],CAST.lang,'narr',()=>{});
-/* 提醒：先说一遍，没动静就隔一会儿再说；moved() 一下就重新计时 */
-function coach(id,{every=9000,most=4,idle}={}){let n=0,timer,now=id,off=false;const arm=()=>{clearTimeout(timer);if(!off&&n<most)timer=setTimeout(()=>{n++;idle&&idle(n);hush();speak(now);arm()},every)};speak(now);arm();return{moved(){n=0;arm()},say(x){now=x;n=0;hush();speak(x);arm()},stop(){off=true;clearTimeout(timer)}}}
+/* first：一开始说不说；没动静时再说一遍，之后就只有小手指着 */
+function coach(id,{every=9000,most=4,first=true,idle}={}){let n=0,timer,off=false;const arm=()=>{clearTimeout(timer);if(!off&&n<most)timer=setTimeout(()=>{n++;idle&&idle(n);if(id&&n===1){hush();speak(id)}arm()},every)};if(id&&first)speak(id);arm();return{moved(){n=Math.max(n,1);arm()},stop(){off=true;clearTimeout(timer)}}}
 
 /* ================= 涂色：选颜色，点一块，变颜色 ================= */
 const COLORS=['#ff5a4d','#ff9f0a','#ffd60a','#8fd14f','#34c759','#5ac8fa','#2f7bf6','#a259e6','#ff8fc0','#ffe0c8','#e9b48a','#a2704a','#9a9aa3','#33333a'];
@@ -298,13 +297,13 @@ function paint(who){return new Promise(done=>{
   const keys=()=>[...new Set([...v.querySelectorAll('[data-k]')].map(e=>e.dataset.k))],blank=()=>keys().filter(k=>!P[k]),enough=()=>keys().length-blank().length>=Math.min(4,keys().length);
   const C=$('colors');C.innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.style.background=c;b.ariaLabel='颜色';b.classList.toggle('on',c===pot);b.onclick=()=>{pot=c;touched=true;tone(420+COLORS.indexOf(c)*45,.1,undefined,.1);[...C.children].forEach((x,i)=>x.classList.toggle('on',COLORS[i]===c));tip.moved()};C.append(b)});
   const ok=$('painted'),look=()=>ok.classList.toggle('ready',enough());look();
-  const fill=k=>{const was=enough();P[k]=pot;v.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.setAttribute('fill',pot));save();tone(520,.16,900,.1);look();if(!was&&enough())tip.say('check');else tip.moved()};
+  const fill=k=>{const was=enough();P[k]=pot;v.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.setAttribute('fill',pot));save();tone(520,.16,900,.1);look();if(!was&&enough())SFX.shine();tip.moved()};
   v.onpointerdown=e=>{const k=e.target.dataset&&e.target.dataset.k;touched=true;if(k)fill(k);else SFX.plop()};
   $('paint').classList.add('on');
   const spot=()=>{const k=blank()[0];return k?[...v.querySelectorAll(`[data-k="${k}"]`)].sort((a,b)=>b.getBoundingClientRect().width-a.getBoundingClientRect().width)[0]:null};
   aim=t=>!open?null:enough()?(blank().length?(Math.floor(t/3)%2?ok:null):ok):touched?null:Math.floor(t/1.5)%2?spot():C.children[COLORS.indexOf(pot)];
   /* 一直没动：替她涂一块，示范一下 */
-  const tip=coach(who==='girl'?'me':'how',{idle:n=>{if(!touched&&n===2&&blank().length){const k=spot().dataset.k;P[k]=pot;v.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.setAttribute('fill',pot));tone(520,.16,900,.1);save();look()}}});
+  const tip=coach(who==='girl'?'self':'no-'+who,{first:who==='girl',idle:n=>{if(!touched&&n===2&&blank().length){const k=spot().dataset.k;P[k]=pot;v.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.setAttribute('fill',pot));tone(520,.16,900,.1);save();look()}}});
   const end=finished=>{if(!open)return;open=false;aim=null;tip.stop();hush();ok.onclick=null;if(finished){CAST.done[who]=true;save();SFX.shine()}covers();$('paint').classList.remove('on');done(finished)};
   ok.onclick=()=>enough()&&end(true);leave($('away'),()=>{end(false);show0()});paint.quit=()=>end(false)})}
 const isOpen=id=>$(id).classList.contains('on');
@@ -343,13 +342,13 @@ function makeMe(then){
   const self=()=>{$('self').innerHTML='';ROOM.me=new Actor($('self'),{who:'girl',x:400,y:566,s:1,mood:'happy',look:[.5,0]});ROOM.me.cx=400;ROOM.me.tap=()=>ROOM.me.play('hop')};self();
   const go=$('onward');
   const turn=()=>{
-    if(step>=PARTS.length){tip&&tip.stop();aim=null;paint('girl').then(ok=>{if(my!==alive)return;if(!ok)return;save();covers();self();voice(CAST.lang+':ask-wow',ASK.wow[CAST.lang==='en'?1:0],CAST.lang,'narr',()=>{}).then(()=>my===alive&&then())});return}
+    if(step>=PARTS.length){tip&&tip.stop();aim=null;paint('girl').then(ok=>{if(my!==alive)return;if(!ok)return;save();covers();self();ROOM.me.play('hop');SFX.party();setTimeout(()=>my===alive&&then(),1500)});return}
     const[key,n,box]=PARTS[step],C=$('choices');chosen=!first;C.innerHTML='';C.classList.toggle('two',n===4);go.classList.remove('ready');
     [...$('steps').children].forEach((d,i)=>{d.className=i===step?'on':i<step?'done':''});
     for(let i=0;i<n;i++){const b=document.createElement('button'),v=add(b,'svg',{viewBox:box});b.ariaLabel='第 '+(i+1)+' 种';face(v,{...M,[key]:i,...(key==='face'?{hair:-1,extra:0}:{})});if(!first&&M[key]===i)b.classList.add('on');b.onclick=()=>{M[key]=i;save();chosen=true;[...C.children].forEach((x,j)=>x.classList.toggle('on',j===i));self();ROOM.me.play('hop');SFX.shine();go.classList.add('ready');tip.moved()};C.append(b)}
-    if(!first)go.classList.add('ready');tip&&tip.stop();hush();
+    if(!first)go.classList.add('ready');tip&&tip.stop();
     /* 一直不选，就帮她选一个往下走 */
-    tip=coach(key,{idle:k=>{if(k<2)return;if(!chosen)C.children[M[key]].click();const at=step;setTimeout(()=>{if(my===alive&&step===at&&!isOpen('paint'))go.onclick()},2200)}});
+    tip=coach(step===0?'me':null,{idle:k=>{if(k<2)return;if(!chosen)C.children[M[key]].click();const at=step;setTimeout(()=>{if(my===alive&&step===at&&!isOpen('paint'))go.onclick()},2200)}});
     aim=t=>chosen?go:C.children[Math.floor(t/1.1)%n]};
   go.onclick=()=>{if(!chosen)return;tone(660,.12,990,.1);step++;turn()};turn()}
 const ROOM={me:null};
