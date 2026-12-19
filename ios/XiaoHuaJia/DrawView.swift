@@ -49,6 +49,13 @@ struct DrawView: View {
             HStack(spacing: 12 * u) {
                 BackButton()
                 Spacer()
+                PressButton(name: "对称画", isSelected: model.isMirrored, action: { model.toggleMirror() }) {
+                    StickerIcon(kind: "butterfly", color: "#a259e6", size: 46 * u)
+                        .frame(width: 64 * u, height: 64 * u)
+                        .background(Circle().fill(model.isMirrored ? theme.selected : Color.clear))
+                        .surface(Circle())
+                        .overlay(Circle().strokeBorder(model.isMirrored ? theme.ring : Color.clear, lineWidth: 3 * u))
+                }
                 PressButton(name: "撤销一步", action: { model.undo() }) {
                     Icon(name: "undo", size: 27 * u)
                         .frame(width: 64 * u, height: 64 * u)

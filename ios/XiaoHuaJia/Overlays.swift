@@ -130,10 +130,7 @@ struct ParentView: View {
             VStack(spacing: 0) {
                 row("画纸") {
                     HStack(spacing: 8 * u) {
-                        if let message = model.syncMessage {
-                            Text(message).font(.system(size: 14 * u)).foregroundColor(theme.secondary)
-                                .lineLimit(2).multilineTextAlignment(.trailing)
-                        }
+                        note(model.syncMessage)
                         small("同步新画纸", color: theme.text) { Task { await model.sync() } }
                             .disabled(model.isSyncing)
                             .opacity(model.isSyncing ? 0.4 : 1)
@@ -171,7 +168,20 @@ struct ParentView: View {
                 small("不清了", color: theme.text) { confirmClear = false }
             }
         } else {
-            small("清空全部作品", color: theme.secondary) { confirmClear = true }
+            HStack(spacing: 8 * u) {
+                note(model.exportMessage)
+                small("存到相册", color: theme.text) { Task { await model.exportArts() } }
+                    .disabled(model.isExporting)
+                    .opacity(model.isExporting ? 0.4 : 1)
+                small("清空全部作品", color: theme.secondary) { confirmClear = true }
+            }
+        }
+    }
+
+    @ViewBuilder private func note(_ text: String?) -> some View {
+        if let text {
+            Text(text).font(.system(size: 14 * u)).foregroundColor(theme.secondary)
+                .lineLimit(2).multilineTextAlignment(.trailing)
         }
     }
 

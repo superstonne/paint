@@ -32,7 +32,10 @@ final class PaintTests: XCTestCase {
     }
 
     func testPagesLoad() {
-        XCTAssertEqual(Page.all.count, 113)
+        XCTAssertEqual(Page.all.count, 139)
+        XCTAssertEqual(PageCategory.named("sea").pages(mine: []).count, 9)
+        XCTAssertEqual(PageCategory.named("fairy").pages(mine: []).count, 9)
+        XCTAssertEqual(PageCategory.named("hanzi").pages(mine: []).count, 11)
         XCTAssertEqual(PageCategory.named("trace").pages(mine: []).count, 21)
         XCTAssertEqual(PageCategory.hero.pages(mine: []).count, 9)
         XCTAssertEqual(PageCategory.dino.pages(mine: []).count, 29)
@@ -476,8 +479,9 @@ final class PaintTests: XCTestCase {
         let engine = PaperEngine(artID: "a", page: try XCTUnwrap(library.pages.first))
         engine.size = 46
         engine.magic = .glitter // 点最多的一种
-        for tool in [Tool.pen, .crayon, .magic] {
+        for (tool, mirrored) in [(Tool.pen, false), (Tool.crayon, false), (Tool.magic, false), (Tool.magic, true)] {
             engine.tool = tool
+            engine.isMirrored = mirrored
             engine.begin(at: CGPoint(x: 300, y: 250))
             let start = Date()
             for i in 1...60 {
@@ -501,13 +505,13 @@ final class PaintTests: XCTestCase {
         return try JSONSerialization.data(withJSONObject: root)
     }
 
-    private func addMermaid(_ root: inout [String: Any]) {
+    private func addPage(_ root: inout [String: Any]) {
         var pages = root["pages"] as? [[String: Any]] ?? [], categories = root["categories"] as? [[String: Any]] ?? []
-        categories.append(["id": "sea", "name": "海底世界", "sticker": "fish", "color": "#0a84ff"])
+        categories.append(["id": "test", "name": "测试分类", "sticker": "fish", "color": "#0a84ff"])
         var page = pages[1]
-        page["id"] = "mermaid"
-        page["name"] = "美人鱼"
-        page["cat"] = "sea"
+        page["id"] = "test-page"
+        page["name"] = "新来的画"
+        page["cat"] = "test"
         pages.append(page)
         root["pages"] = pages
         root["categories"] = categories
@@ -525,25 +529,89 @@ final class PaintTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
         model.soundOn = false
-        let before = Page.all.count, data = try edited { root in self.addMermaid(&root) }
-        XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "sea" })
+        let before = Page.all.count, data = try edited { root in self.addPage(&root) }
+        XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "test" })
 
-        await model.sync { data }
+        let computer: ContentSync.Fetch = { path in path == "/content.json" ? data : Data("[]".utf8) }
+        await model.sync { computer }
         XCTAssertEqual(model.syncMessage, "来了 1 张新画纸")
         XCTAssertEqual(Page.all.count, before + 1)
-        XCTAssertEqual(PageCategory.visible(mine: []).last?.name, "海底世界")
-        XCTAssertEqual(model.newPages, ["mermaid"])
+        XCTAssertEqual(PageCategory.visible(mine: []).last?.name, "测试分类")
+        XCTAssertEqual(model.newPages, ["test-page"])
         XCTAssertEqual(ContentStore.load().pages.count, before + 1, "重开 App 还在")
 
-        await model.sync { data }
+        await model.sync { computer }
         XCTAssertEqual(model.syncMessage, "已经是最新的了")
-        model.tap(.find("mermaid"))
-        XCTAssertEqual(model.speech.last, "美人鱼")
+        model.tap(.find("test-page"))
+        XCTAssertEqual(model.speech.last, "新来的画")
         XCTAssertTrue(model.newPages.isEmpty, "点开过就没有红点了")
 
         await model.sync { throw ContentSync.Failure.notFound }
         XCTAssertTrue(try XCTUnwrap(model.syncMessage).contains("没找到电脑"))
         XCTAssertEqual(Page.all.count, before + 1, "失败不影响已有的画纸")
+    }
+
+    /// 图片画纸也能同步：取回来、能打开涂色、重开还在；坏的不要。
+    func testSyncAddsPictures() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer {
+            Page.resetPictures()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        Page.resetPictures()
+        let root = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("raster/ultraman-shodai")
+        func server(_ id: String, broken: Bool = false) -> ContentSync.Fetch {
+            return { path in
+                if path == "/raster-pages.json" {
+                    return Data("[{\"id\":\"\(id)\",\"name\":\"新图\",\"cat\":\"hero\",\"image\":\"x.png\",\"regions\":26}]".utf8)
+                }
+                XCTAssertTrue(path.hasPrefix("/raster/\(id)/"))
+                if broken { return Data("坏了".utf8) }
+                return try Data(contentsOf: root.appendingPathComponent((path as NSString).lastPathComponent))
+            }
+        }
+        let before = Page.bundled.count
+        let added = try await Page.fetchPictures(server("new-one"), to: folder)
+        XCTAssertEqual(added, ["new-one"])
+        XCTAssertEqual(Page.bundled.count, before + 1)
+        let page = Page.find("new-one")
+        XCTAssertEqual(page.name, "新图")
+        XCTAssertNotNil(page.thumbnail)
+        XCTAssertTrue(PaperEngine(artID: "a", page: page).fill(at: CGPoint(x: 400, y: 300)))
+        let again = try await Page.fetchPictures(server("new-one"), to: folder)
+        XCTAssertTrue(again.isEmpty, "已经有的不再取")
+
+        for bad in [server("bad-one", broken: true), server("../up")] {
+            let result = try? await Page.fetchPictures(bad, to: folder)
+            XCTAssertTrue(result?.isEmpty ?? true)
+        }
+        XCTAssertEqual(Page.bundled.count, before + 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("bad-one").path))
+    }
+
+    func testExportsEachArtOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        for _ in 0..<2 {
+            let engine = cat()
+            engine.fill(at: face)
+            model.store.save(engine)
+        }
+        var sizes: [CGFloat] = []
+        await model.exportArts { sizes.append($0.size.width) }
+        XCTAssertEqual(sizes, [1600, 1600])
+        XCTAssertEqual(model.exportMessage, "存好了 2 张")
+        await model.exportArts { sizes.append($0.size.width) }
+        XCTAssertEqual(sizes.count, 2, "存过的不重复存")
+        let engine = model.store.open(try XCTUnwrap(model.store.arts.first))
+        engine.fill(at: CGPoint(x: 10, y: 10))
+        model.store.save(engine)
+        await model.exportArts { _ in throw PhotoAlbum.NotAllowed() }
+        XCTAssertTrue(try XCTUnwrap(model.exportMessage).contains("设置"))
+        await model.exportArts { sizes.append($0.size.width) }
+        XCTAssertEqual(sizes.count, 3, "改过的再存一次")
     }
 
     func testBrokenContentIsRefused() throws {
@@ -715,7 +783,7 @@ final class PaintTests: XCTestCase {
     /// 每张描线画纸都能从头描到尾；描完之前不能涂色，也不存。
     func testEveryTracePageCanBeTraced() throws {
         let pages = Page.all.filter { !$0.trace.isEmpty }
-        XCTAssertEqual(pages.count, 20)
+        XCTAssertEqual(pages.count, 30)
         for page in pages {
             let engine = PaperEngine(artID: "a", page: page)
             let strokes = try XCTUnwrap(engine.guide?.strokes, page.name)
@@ -787,6 +855,67 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(model.engine?.isTraced, true, "再打开不用重新描")
         model.store.flush()
         XCTAssertEqual(ArtStore(root: folder).arts.first?.traced, true)
+    }
+
+    // MARK: 对称画
+
+    /// 左边画什么，右边就有什么；一次撤销两边一起退；“不出线”两边各管各的。
+    func testMirrorPaintsBothSides() throws {
+        for kind in [Tool.pen, .crayon, .magic] {
+            let engine = PaperEngine(artID: "a", page: .find("blank"))
+            engine.isMirrored = true
+            engine.tool = kind
+            engine.magic = .glitter
+            engine.color = "#ff3b30"
+            stroke(engine, from: CGPoint(x: 80, y: 100), to: CGPoint(x: 300, y: 400))
+            var left = 0, right = 0
+            for i in 0..<10 {
+                let p = CGPoint(x: 91 + i * 22, y: 115 + i * 30)
+                if try color(engine.brushImage(), p)[3] > 0 { left += 1 }
+                if try color(engine.brushImage(), PaperEngine.across(p))[3] > 0 { right += 1 }
+            }
+            XCTAssertGreaterThan(left, 7, kind.name)
+            XCTAssertGreaterThan(right, 7, kind.name)
+            XCTAssertTrue(engine.undo())
+            XCTAssertNil(engine.brushImage(), kind.name)
+        }
+
+        let engine = cat() // 小猫左右对称
+        engine.isMirrored = true
+        engine.color = "#ff8fa3"
+        let ear = CGPoint(x: 270, y: 140)
+        XCTAssertTrue(engine.fill(at: ear))
+        assertColor(try color(engine.fillImage(), ear), 255, 143, 163)
+        assertColor(try color(engine.fillImage(), PaperEngine.across(ear)), 255, 143, 163)
+        XCTAssertEqual(engine.fills.count, 2)
+        engine.tool = .eraser
+        engine.begin(at: ear)
+        engine.end()
+        XCTAssertTrue(engine.fills.isEmpty, "橡皮点一下，两边都清掉")
+        engine.undo()
+        XCTAssertEqual(engine.fills.count, 2)
+        engine.undo()
+        XCTAssertTrue(engine.fills.isEmpty)
+
+        engine.tool = .pen
+        engine.size = 46
+        stroke(engine, from: ear, to: CGPoint(x: 270, y: 20))
+        for p in [CGPoint(x: 270, y: 25), CGPoint(x: 530, y: 25)] {
+            XCTAssertEqual(try color(engine.brushImage(), p)[3], 0, "没有出线")
+        }
+        engine.tool = .star
+        engine.begin(at: CGPoint(x: 100, y: 500))
+        engine.end()
+        XCTAssertEqual(engine.stickers.map(\.x).sorted(), [100, 700])
+        engine.begin(at: CGPoint(x: 400, y: 500))
+        engine.end()
+        XCTAssertEqual(engine.stickers.count, 3, "正中间只贴一张")
+
+        let replay = try XCTUnwrap(Replay(engine))
+        while replay.advance(0.1) {}
+        XCTAssertEqual(replay.engine.fills, engine.fills)
+        XCTAssertEqual(replay.engine.stickers, engine.stickers)
+        XCTAssertEqual(try color(replay.engine.brushImage(), CGPoint(x: 530, y: 138)), try color(engine.brushImage(), CGPoint(x: 530, y: 138)))
     }
 
     // MARK: 回放

@@ -33,6 +33,7 @@ module.exports=[
  {id:'smile',name:'笑脸',parts:[...cur(C(50,50,45)),...ink(E(34,42,5,7),E(66,42,5,7)),line('M26 58Q50 86 74 58'),...[[22,56],[78,56]].map(([x,y])=>({d:E(x,y,6,4),fill:'#ff8fa3',bare:true}))]},
  // 下面几个只当分类图标
  {id:'pencil',name:'铅笔',icon:true,parts:[...cur('M20 62L62 20L80 38L38 80Z'),...col('#ff8fa3','M62 20L70 12C74 8 80 8 84 12L88 16C92 20 92 26 88 30L80 38Z'),...col('#ffefdc','M20 62L38 80L10 90Z'),...col('#4a4a4f','M14 77L23 86L10 90Z')]},
+ {id:'zi',name:'汉字',icon:true,parts:[...col('#ffffff',R(8,8,84,84,18)),...[['M50 22V74'],['M26 44V74H74'],['M74 44V74']].map(([d])=>({...line(d,'#ff3b30')}))]},
  {id:'house',name:'房子',icon:true,parts:[...col('#ffefdc','M18 48H82V94H18Z'),...cur('M50 6L98 50H2Z'),...col('#a2845e','M40 94V66H60V94Z'),...col('#cdeeff','M24 56H34V68H24Z','M66 56H76V68H66Z')]},
  {id:'globe',name:'地球',icon:true,parts:[...col('#5ac8fa',C(50,50,45)),...cur('M14 28C22 14 36 8 46 8C52 18 44 26 36 28C36 40 24 44 10 42C9 36 11 32 14 28Z','M60 40C74 34 88 40 94 46C94 62 86 76 74 84C62 80 66 68 60 62C52 56 52 46 60 40Z','M22 60C34 58 42 68 38 78C36 86 32 88 28 88C18 80 12 70 10 62Z')]}
 ];

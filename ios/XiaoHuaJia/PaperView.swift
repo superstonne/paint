@@ -29,6 +29,8 @@ final class PaperView: UIView {
     private let fillLayer = CALayer(), revealLayer = CALayer(), brushLayer = CALayer(), lineLayer = CALayer()
     private let stickerLayer = CALayer()
     private var layers: [CALayer] { [fillLayer, revealLayer, brushLayer, lineLayer, stickerLayer] }
+    /// 对称画的中线。
+    private let axis = CAShapeLayer()
     private var active: UITouch?
     private var revealCount = 0
 
@@ -51,6 +53,13 @@ final class PaperView: UIView {
         engine.onStickers = { [weak self] in
             self?.withoutAnimation { self?.stickerLayer.contents = self?.engine.stickerImage() }
         }
+        axis.strokeColor = UIColor(hex: "#a259e6").withAlphaComponent(0.55).cgColor
+        axis.lineWidth = 3
+        axis.lineCap = .round
+        axis.lineDashPattern = [1, 12]
+        layer.addSublayer(axis)
+        engine.onMirror = { [weak self] in self?.showAxis() }
+        showAxis()
         if engine.guide != nil {
             let guide = GuideLayer()
             layer.addSublayer(guide)
@@ -69,6 +78,10 @@ final class PaperView: UIView {
         super.layoutSubviews()
         withoutAnimation {
             for item in layers { item.frame = bounds }
+            let middle = CGMutablePath()
+            middle.move(to: CGPoint(x: bounds.midX, y: 14))
+            middle.addLine(to: CGPoint(x: bounds.midX, y: bounds.maxY - 14))
+            axis.path = middle
             let k = bounds.width / Paper.size.width
             guideLayer?.position = .zero
             guideLayer?.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
@@ -114,6 +127,8 @@ final class PaperView: UIView {
         }
         CATransaction.commit()
     }
+
+    private func showAxis() { axis.isHidden = !engine.isMirrored || engine.isReplaying }
 
     private func showBrush() {
         withoutAnimation { brushLayer.contents = engine.brushImage() }

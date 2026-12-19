@@ -1,11 +1,11 @@
 // 给每张画纸分出背景、主角和前景，动画时只有主角在动。
 // 大部分按形状自动认，认不准的写在下面的表里。
 const KIND={ // 动作
-  wobble:'cat bear flower tree starhero cathero bunnyhero robot oneeye spiky slime hatch',
-  fly:'rocket ufo',drive:'car',sail:'boat',swim:'fish mosa ichthyo plesio',flutter:'butterfly ptera archae',
+  wobble:'cat bear flower tree starhero cathero bunnyhero robot oneeye spiky slime hatch crab pearl',
+  fly:'rocket ufo',drive:'car carriage',sail:'boat',swim:'fish mosa ichthyo plesio',flutter:'butterfly pixie ptera archae',
   mill:'windmill'
 };
-const BY_CAT={dino:'wobble',trace:'wobble',space:'planet',count:'count'};
+const BY_CAT={dino:'wobble',trace:'wobble',hanzi:'wobble',sea:'swim',fairy:'wobble',space:'planet',count:'count'};
 const kindOf=p=>Object.keys(KIND).find(k=>KIND[k].split(' ').includes(p.id))||BY_CAT[p.cat]||'bounce';
 
 // 早期画纸没有图层信息：背景和前景是哪几块，以及前几条线属于背景
@@ -18,7 +18,7 @@ const RAW={
 };
 // 有图层信息但自动认不准的：back 是前几层，front 是哪几层（负数从后往前数）
 const LAYERS={
-  moon:{back:6},'t-gift':{plain:true},astronaut:{back:4},greatwall:{back:6},tent:{front:[-1]},lighthouse:{front:[-1,-2]},ovi:{back:3},fuji:{back:5},treehouse:{plain:true},
+  moon:{back:6},'t-gift':{plain:true},'zi-shan':{plain:true},'zi-huo':{plain:true},astronaut:{back:4},greatwall:{back:6},tent:{front:[-1]},lighthouse:{front:[-1,-2]},ovi:{back:3},fuji:{back:5},treehouse:{plain:true},
   mosa:{front:[-1,-2]},ichthyo:{front:[-1,-2]}
 };
 const size=d=>{const n=(d.match(/-?[\d.]+/g)||[]).map(Number),x=n.filter((_,i)=>i%2===0),y=n.filter((_,i)=>i%2);return Math.max(Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y))};

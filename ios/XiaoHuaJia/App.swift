@@ -164,6 +164,16 @@ enum Demo {
         case "replay": // 回放到一半
             model.finish()
             model.toggleReplay()
+        case "mirror": // 打开对称画，只在左边画
+            model.start(Page.find("butterfly"))
+            model.toggleMirror()
+            guard let engine = model.engine else { break }
+            fill(engine, "#ff8fa3", [CGPoint(x: 250, y: 180)])
+            fill(engine, "#5ac8fa", [CGPoint(x: 270, y: 420)])
+            engine.magic = .flower
+            line(engine, .magic, "#a259e6", [CGPoint(x: 60, y: 560), CGPoint(x: 160, y: 500), CGPoint(x: 330, y: 560)])
+            engine.magic = .bead
+            line(engine, .magic, "#ff9f0a", [CGPoint(x: 60, y: 60), CGPoint(x: 200, y: 40), CGPoint(x: 350, y: 60)])
         case "back": // 画完靠后的一张回图库，应该停在它旁边
             model.start(PageCategory.named("dino").pages(mine: []).last ?? Page.find("trex"))
             model.category = .named("dino")
@@ -188,7 +198,7 @@ enum Demo {
             }
             model.category = .named(target == "again" ? "all" : "dino")
             if target == "again" { model.tap(Page.find("cat")) }
-        case "space", "house", "world", "ultraman", "kaiju":
+        case "space", "house", "world", "ultraman", "kaiju", "sea", "fairy", "hanzi":
             model.go(.home)
             model.category = .named(target)
         case "stickers":

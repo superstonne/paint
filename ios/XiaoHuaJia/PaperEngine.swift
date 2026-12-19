@@ -29,6 +29,10 @@ final class PaperEngine {
     var stayInside = true
     var stickerKind = StickerKind.all[0].id
     var magic = MagicKind.rainbow
+    /// 对称画：画一边，另一边自动出来。
+    var isMirrored = false {
+        didSet { if isMirrored != oldValue { onMirror?() } }
+    }
 
     private(set) var fills: [String: String]
     private(set) var hasBrush: Bool
@@ -49,6 +53,7 @@ final class PaperEngine {
     var onFill: ((CGPoint?) -> Void)?
     var onBrush: (() -> Void)?
     var onStickers: (() -> Void)?
+    var onMirror: (() -> Void)?
     /// 描线往前走了。
     var onTrace: ((TraceGuide.Progress) -> Void)?
     /// 完成了一次操作，该存了。
@@ -69,6 +74,11 @@ final class PaperEngine {
         let key: String
         let before: CGImage?
         let stickersBefore: [Sticker]
+        let isMirrored: Bool
+        /// 下笔的那一块，和对称的另一边。
+        let hit, twinHit: Int?
+        /// 图片画纸的范围。
+        var mask, twinMask: CGImage?
         /// 这一笔碰过的范围，画纸坐标。
         var touched: CGRect
         var last: CGPoint
@@ -76,7 +86,7 @@ final class PaperEngine {
         var distance: CGFloat = 0
         var sinceStamp: CGFloat = 0
         let seed: UInt32
-        var pen: MagicPen?
+        var pen, twinPen: MagicPen?
     }
 
     init(artID: String, page: Page, fills: [String: String] = [:], brushImage: CGImage? = nil,
@@ -84,7 +94,7 @@ final class PaperEngine {
          painted: [String] = [], isDone: Bool = false, stickers: [Sticker] = [], isTraced: Bool = false,
          log: [DrawStep]? = []) {
         self.log = log
-        guide = isTraced ? nil : TraceGuide(page.trace, anyDirection: !page.id.hasPrefix("num"))
+        guide = isTraced ? nil : TraceGuide(page.trace, anyDirection: page.category == "trace" && !page.id.hasPrefix("num"))
         self.stickers = stickers
         self.painted = Set(painted)
         self.isDone = isDone
@@ -162,14 +172,15 @@ final class PaperEngine {
     @discardableResult
     func fill(at p: CGPoint) -> Bool {
         guard guide == nil else { return false }
-        let key = hit(p).map(String.init) ?? "bg"
-        let previous = fills[key]
-        guard (previous ?? Paper.white) != color else { return false }
-        if !isReplaying { history.push(.init(fill: (key, previous), painted: painted)) }
-        record(DrawStep(tool: Tool.fill.rawValue, color: color, path: DrawStep.pack(p, 1)))
-        painted.insert(key)
-        fills[key] = color == Paper.white ? nil : color
-        if color == Paper.white, !hasBrush { painted.remove(key) }
+        let changing = keys(at: p, twin: isMirrored).filter { (fills[$0] ?? Paper.white) != color }
+        guard !changing.isEmpty else { return false }
+        if !isReplaying { history.push(.init(fills: changing.map { ($0, fills[$0]) }, painted: painted)) }
+        record(DrawStep(tool: Tool.fill.rawValue, color: color, mirror: isMirrored ? true : nil, path: DrawStep.pack(p, 1)))
+        for key in changing {
+            painted.insert(key)
+            fills[key] = color == Paper.white ? nil : color
+            if color == Paper.white, !hasBrush { painted.remove(key) }
+        }
         onFill?(p)
         onEdit?()
         return true
@@ -180,9 +191,9 @@ final class PaperEngine {
     /// seed 决定魔法笔的随机花样，回放时用同一个就画得一样。
     func begin(at p: CGPoint, width: CGFloat = 1, seed: UInt32 = .random(in: 0...UInt32.max)) {
         guard stroke == nil, guide == nil, tool != .fill, let brush else { return }
-        let hit = self.hit(p)
+        let hit = self.hit(p), twinHit = isMirrored ? self.hit(Self.across(p)) : nil
         stroke = Stroke(key: hit.map(String.init) ?? "bg", before: hasBrush && !isReplaying ? brush.makeImage() : nil,
-                        stickersBefore: stickers,
+                        stickersBefore: stickers, isMirrored: isMirrored, hit: hit, twinHit: twinHit,
                         touched: reach(p), last: p, mid: p, seed: seed)
         path = DrawStep.pack(p, width)
 
@@ -190,10 +201,26 @@ final class PaperEngine {
             place(at: p)
             return
         }
-        brush.saveGState()
-        if let trace, let hit, stayInside, tool != .eraser, let mask = trace.mask(hit) {
-            brush.clip(to: Paper.bounds(brush), mask: mask)
+        if let trace, stayInside, tool != .eraser {
+            stroke?.mask = hit.flatMap { trace.mask($0) }
+            stroke?.twinMask = twinHit.flatMap { trace.mask($0) }
         }
+        brush.saveGState()
+        // 只画一边时，整笔共用一个范围；对称画两边范围不同，每一小段单独设
+        if !isMirrored { prepare(brush, hit: hit, mask: stroke?.mask) }
+        if tool == .eraser { peel(near: p) }
+        if tool == .magic {
+            let pen = MagicPen(kind: magic, color: color, size: size, seed: seed)
+            stroke?.pen = pen
+            stroke?.twinPen = isMirrored ? pen : nil
+        }
+        segment(from: p, control: p, to: CGPoint(x: p.x + 0.01, y: p.y), width: width)
+        onBrush?()
+    }
+
+    /// 换成画纸坐标，并限制在下笔的那一块里。
+    private func prepare(_ brush: CGContext, hit: Int?, mask: CGImage?) {
+        if let mask { brush.clip(to: Paper.bounds(brush), mask: mask) }
         Paper.usePaperSpace(brush, scale: Self.scale)
         if tool == .eraser {
             brush.setBlendMode(.clear)
@@ -209,10 +236,35 @@ final class PaperEngine {
                 brush.clip(using: .evenOdd)
             }
         }
-        if tool == .eraser { peel(near: p) }
-        if tool == .magic { stroke?.pen = MagicPen(kind: magic, color: color, size: size, seed: seed) }
-        segment(from: p, control: p, to: CGPoint(x: p.x + 0.01, y: p.y), width: width)
-        onBrush?()
+    }
+
+    /// 画一次；对称画时在另一边再画一次，第二次的参数是 true。
+    private func onPaper(_ draw: (CGContext, Bool) -> Void) {
+        guard let brush, let s = stroke else { return }
+        guard s.isMirrored else {
+            draw(brush, false)
+            return
+        }
+        for twin in [false, true] {
+            brush.saveGState()
+            prepare(brush, hit: twin ? s.twinHit : s.hit, mask: twin ? s.twinMask : s.mask)
+            if twin { // 沿中线翻过去
+                brush.translateBy(x: Paper.size.width, y: 0)
+                brush.scaleBy(x: -1, y: 1)
+            }
+            draw(brush, twin)
+            brush.restoreGState()
+        }
+    }
+
+    static func across(_ p: CGPoint) -> CGPoint { CGPoint(x: Paper.size.width - p.x, y: p.y) }
+
+    /// 点到的块。对称时带上另一边的；一边是背景、另一边不是，就只算点到的。
+    private func keys(at p: CGPoint, twin: Bool) -> [String] {
+        let key = hit(p).map(String.init) ?? "bg"
+        guard twin else { return [key] }
+        let other = hit(Self.across(p)).map(String.init) ?? "bg"
+        return other != key && (other == "bg") == (key == "bg") ? [key, other] : [key]
     }
 
     /// width 是手写笔压感带来的粗细倍数，手指固定为 1。
@@ -224,6 +276,7 @@ final class PaperEngine {
         let from = s.mid, control = s.last
         s.distance += d
         s.touched = s.touched.union(reach(p))
+        if s.isMirrored { s.touched = s.touched.union(reach(Self.across(p))) }
         s.sinceStamp += d
         s.last = p
         s.mid = mid
@@ -254,22 +307,34 @@ final class PaperEngine {
             return
         }
         segment(from: s.mid, control: s.mid, to: s.last, width: 1)
-        stroke?.pen?.finish(in: brush)
+        onPaper { brush, twin in
+            guard twin else {
+                stroke?.pen?.finish(in: brush)
+                return
+            }
+            stroke?.twinPen?.finish(in: brush)
+        }
         brush.restoreGState()
         stroke = nil
         var step = UndoHistory.Step(brush: (BrushPatch(image: s.before, rect: pixels(s.touched)), hasBrush), painted: painted)
-        if tool != .eraser { painted.insert(s.key) }
+        if tool != .eraser {
+            painted.insert(s.key)
+            if s.isMirrored { painted.insert(s.twinHit.map(String.init) ?? "bg") }
+        }
         let peeled = stickers.count != s.stickersBefore.count
         if peeled { step.stickers = s.stickersBefore }
         // 橡皮轻点一下：有贴纸就揭掉贴纸，没有就清掉这一块的填色，撤销时一步恢复
-        if tool == .eraser, s.distance < 8, !peeled, let previous = fills[s.key] {
-            step.fill = (s.key, previous)
-            fills[s.key] = nil
-            painted.remove(s.key)
-            onFill?(nil)
+        if tool == .eraser, s.distance < 8, !peeled {
+            for key in keys(at: s.last, twin: s.isMirrored) {
+                guard let previous = fills[key] else { continue }
+                step.fills.append((key, previous))
+                fills[key] = nil
+                painted.remove(key)
+            }
+            if !step.fills.isEmpty { onFill?(nil) }
         }
         if !isReplaying { history.push(step) }
-        record(DrawStep(tool: tool.rawValue, color: color, size: size, stay: stayInside,
+        record(DrawStep(tool: tool.rawValue, color: color, size: size, stay: stayInside, mirror: s.isMirrored ? true : nil,
                         magic: tool == .magic ? magic.rawValue : nil, seed: tool == .magic ? s.seed : nil, path: path))
         path = []
         if tool != .eraser { hasBrush = true }
@@ -321,8 +386,8 @@ final class PaperEngine {
             hasBrush = old.hadBrush
             onBrush?()
         }
-        if let old = step.fill {
-            fills[old.key] = old.previous
+        if !step.fills.isEmpty {
+            for old in step.fills { fills[old.key] = old.previous }
             onFill?(nil)
         }
         onEdit?()
@@ -344,31 +409,33 @@ final class PaperEngine {
     // MARK: 笔触
 
     private func segment(from: CGPoint, control: CGPoint, to: CGPoint, width: CGFloat) {
-        guard let brush else { return }
-        if tool == .crayon {
-            crayon(from: from, to: to, width: size * width)
-            return
+        onPaper { brush, twin in
+            switch tool {
+            case .crayon:
+                crayon(in: brush, from: from, to: to, width: size * width)
+                return
+            case .magic:
+                if twin {
+                    stroke?.twinPen?.segment(in: brush, from: from, control: control, to: to, width: width)
+                } else {
+                    stroke?.pen?.segment(in: brush, from: from, control: control, to: to, width: width)
+                }
+                return
+            case .eraser:
+                brush.setLineWidth(size * 1.5)
+                brush.setStrokeColor(Paper.ink)
+            default:
+                brush.setLineWidth(size * width)
+                brush.setStrokeColor(UIColor(hex: color).cgColor)
+            }
+            brush.move(to: from)
+            brush.addQuadCurve(to: to, control: control)
+            brush.strokePath()
         }
-        if tool == .magic {
-            stroke?.pen?.segment(in: brush, from: from, control: control, to: to, width: width)
-            return
-        }
-        switch tool {
-        case .eraser:
-            brush.setLineWidth(size * 1.5)
-            brush.setStrokeColor(Paper.ink)
-        default:
-            brush.setLineWidth(size * width)
-            brush.setStrokeColor(UIColor(hex: color).cgColor)
-        }
-        brush.move(to: from)
-        brush.addQuadCurve(to: to, control: control)
-        brush.strokePath()
     }
 
     /// 蜡笔：沿路径撒半透明的小颗粒。
-    private func crayon(from: CGPoint, to: CGPoint, width: CGFloat) {
-        guard let brush else { return }
+    private func crayon(in brush: CGContext, from: CGPoint, to: CGPoint, width: CGFloat) {
         let steps = max(1, Int(hypot(to.x - from.x, to.y - from.y) / (width / 5)))
         let base = UIColor(hex: color)
         for k in 1...steps {
@@ -387,15 +454,21 @@ final class PaperEngine {
     private var stickerRadius: CGFloat { size * 1.5 }
 
     private func place(at p: CGPoint) {
-        stickers.append(Sticker(kind: stickerKind, color: color, x: p.x, y: p.y,
-                                radius: stickerRadius * .random(in: 0.92...1.08), turn: .random(in: -0.22...0.22)))
+        let radius = stickerRadius * .random(in: 0.92...1.08), turn = CGFloat.random(in: -0.22...0.22)
+        stickers.append(Sticker(kind: stickerKind, color: color, x: p.x, y: p.y, radius: radius, turn: turn))
+        let other = Self.across(p)
+        if isMirrored, abs(other.x - p.x) > radius { // 贴在正中间就只贴一张
+            stickers.append(Sticker(kind: stickerKind, color: color, x: other.x, y: other.y, radius: radius, turn: -turn))
+        }
         onStickers?()
     }
 
     /// 橡皮碰到的贴纸整张揭掉。
     private func peel(near p: CGPoint) {
         let count = stickers.count
-        stickers.removeAll { hypot($0.x - p.x, $0.y - p.y) < $0.radius * 0.75 + size * 0.4 }
+        for spot in isMirrored ? [p, Self.across(p)] : [p] {
+            stickers.removeAll { hypot($0.x - spot.x, $0.y - spot.y) < $0.radius * 0.75 + size * 0.4 }
+        }
         if stickers.count != count { onStickers?() }
     }
 }

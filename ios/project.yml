@@ -40,6 +40,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSLocalNetworkUsageDescription: 在家里的 Wi-Fi 上找到电脑，取回新画的画纸。不连外网。
         NSBonjourServices: [_xiaohuajia._tcp]
+        NSPhotoLibraryAddUsageDescription: 把孩子画好的作品存进相册。只添加，看不到你的其他照片。
         NSCameraUsageDescription: 拍下涂色书的一页，变成可以填色的画纸。照片只存在这台 iPad 里。
   XiaoHuaJiaTests:
     type: bundle.unit-test

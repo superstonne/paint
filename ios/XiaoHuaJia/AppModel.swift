@@ -32,6 +32,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var newPages: Set<String> = []
     @Published private(set) var isSyncing = false
     @Published private(set) var syncMessage: String?
+    @Published private(set) var isExporting = false
+    @Published private(set) var exportMessage: String?
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
@@ -52,6 +54,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isPickingSticker = false
     @Published private(set) var magic = MagicKind.rainbow
     @Published private(set) var isPickingMagic = false
+    /// 对称画开着没有。每张画打开时都是关的。
+    @Published private(set) var isMirrored = false
     /// 颜色栏现在显示第几盒。
     @Published private(set) var colorBox = 0
 
@@ -130,25 +134,58 @@ final class AppModel: ObservableObject {
     // MARK: 同步新画纸
 
     /// 从家里的电脑取最新的画纸。取不到就保持原样，不影响画画。
-    func sync(download: () async throws -> Data = ContentSync.download) async {
+    func sync(connect: () async throws -> ContentSync.Fetch = ContentSync.connect) async {
         guard !isSyncing else { return }
         isSyncing = true
         syncMessage = "正在找电脑……"
         defer { isSyncing = false }
         do {
-            let data = try await download()
-            guard let added = try ContentStore.install(data) else {
+            let fetch = try await connect()
+            syncMessage = "正在拿画纸……"
+            let drawn = try await ContentStore.install(fetch("/content.json"))
+            if let drawn { arrived(drawn) }
+            let pictures = try await Page.fetchPictures(fetch)
+            arrived(pictures)
+            guard drawn != nil || !pictures.isEmpty else {
                 syncMessage = "已经是最新的了"
                 return
             }
-            newPages.formUnion(added)
-            defaults.set(Array(newPages), forKey: "newPages")
-            category = PageCategory.named(category.id)
-            store.refreshProgress()
+            let added = (drawn ?? []) + pictures
             syncMessage = added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸"
             speech.say(added.isEmpty ? "更新好了" : "来了 \(added.count) 张新画纸")
         } catch {
             syncMessage = error.localizedDescription
+        }
+    }
+
+    private func arrived(_ pages: [String]) {
+        newPages.formUnion(pages)
+        defaults.set(Array(newPages), forKey: "newPages")
+        category = PageCategory.named(category.id)
+        store.refreshProgress()
+    }
+
+    // MARK: 存到相册
+
+    /// 把还没存过、或者存过又改了的作品，都存进系统相册。
+    func exportArts(add: (UIImage) async throws -> Void = PhotoAlbum.add) async {
+        guard !isExporting else { return }
+        isExporting = true
+        exportMessage = "正在存……"
+        defer { isExporting = false }
+        var saved = defaults.dictionary(forKey: "exported") as? [String: Double] ?? [:]
+        var count = 0
+        do {
+            for art in store.arts where !art.isBlank && saved[art.id] != art.updated.timeIntervalSince1970 {
+                guard let image = store.open(art).composed(scale: PaperEngine.scale) else { continue }
+                try await add(image)
+                saved[art.id] = art.updated.timeIntervalSince1970
+                defaults.set(saved, forKey: "exported") // 每张都记，中途停了不会重复存
+                count += 1
+            }
+            exportMessage = count == 0 ? "都已经存过了" : "存好了 \(count) 张"
+        } catch {
+            exportMessage = error.localizedDescription
         }
     }
 
@@ -211,6 +248,8 @@ final class AppModel: ObservableObject {
         engine.magic = magic
         isPickingSticker = false
         isPickingMagic = false
+        isMirrored = false
+        engine.isMirrored = false
         engine.stayInside = stayInside
         engine.onEdit = { [weak self] in self?.saveSoon() }
         histories[engine.artID] = engine.history
@@ -369,6 +408,14 @@ final class AppModel: ObservableObject {
         speech.say(PaintColor.spokenName(color))
         let index = ColorBox.all[colorBox].colors.firstIndex { $0.hex == color } ?? 0
         sound.tone(400 + Double(index) * 45, 0.09, volume: 0.12)
+    }
+
+    func toggleMirror() {
+        guard let engine, !engine.isDrawing, engine.guide == nil else { return }
+        isMirrored.toggle()
+        engine.isMirrored = isMirrored
+        sound.tone(isMirrored ? 620 : 480, 0.12, volume: 0.12, slide: isMirrored ? 930 : 320)
+        speech.say(isMirrored ? "对称画打开了，画一边，另一边自己出来" : "对称画关掉了")
     }
 
     func undo() {

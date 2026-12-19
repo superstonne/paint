@@ -5,7 +5,8 @@ import UIKit
 @MainActor
 final class UndoHistory {
     struct Step {
-        var fill: (key: String, previous: String?)?
+        /// 改了颜色的块和原来的颜色。对称画一次改两块。
+        var fills: [(key: String, previous: String?)] = []
         var brush: (patch: BrushPatch, hadBrush: Bool)?
         /// 这一步之前碰过的块。
         var painted: Set<String> = []

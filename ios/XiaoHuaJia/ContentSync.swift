@@ -16,8 +16,12 @@ enum ContentSync {
         }
     }
 
-    static func download() async throws -> Data {
-        try await get("/content.json", from: find(within: 20))
+    /// 给一个路径，取回那个文件。
+    typealias Fetch = (String) async throws -> Data
+
+    static func connect() async throws -> Fetch {
+        let computer = try await find(within: 20)
+        return { try await get($0, from: computer) }
     }
 
     /// 第一次会弹出“允许查找本地网络设备”，所以多等一会儿。

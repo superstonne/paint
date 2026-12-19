@@ -92,7 +92,7 @@ final class Page: Identifiable {
         let trace: [String]?
     }
 
-    private struct RasterRaw: Decodable {
+    private struct RasterRaw: Codable {
         let id, name, cat, image: String
         let regions: Int?
     }
@@ -171,8 +171,62 @@ final class Page: Identifiable {
         return raw.map(Page.init)
     }
 
+    /// 图片画纸：App 自带的，加上从电脑同步来的。
+    static private(set) var bundled = shipped + synced(in: pictureFolder)
+
+    /// 同步来的图片画纸放这里，每张一个目录，再加一份清单。
+    static var pictureFolder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("raster", isDirectory: true)
+    }
+
+    private static func synced(in folder: URL) -> [Page] {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("raster-pages.json")),
+              let list = try? JSONDecoder().decode([RasterRaw].self, from: data) else { return [] }
+        let known = Set(shipped.map(\.id)) // 以后新版 App 自带了，就用自带的
+        return list.filter { !known.contains($0.id) }.map { picture($0, in: folder) }
+    }
+
+    private static func picture(_ item: RasterRaw, in folder: URL) -> Page {
+        Page(id: item.id, name: item.name, folder: folder.appendingPathComponent(item.id, isDirectory: true),
+             regionCount: item.regions ?? 1, category: item.cat)
+    }
+
+    /// 把电脑上有、这里还没有的图片画纸取回来，返回新增的编号。取到一半断了，已经取好的留着。
+    @MainActor static func fetchPictures(_ fetch: ContentSync.Fetch, to folder: URL = pictureFolder) async throws -> [String] {
+        let list = try JSONDecoder().decode([RasterRaw].self, from: await fetch("/raster-pages.json"))
+        let files = FileManager.default
+        var added: [String] = []
+        for item in list where !(all + bundled).contains(where: { $0.id == item.id }) {
+            let letters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789-")
+            guard !item.id.isEmpty, item.id.unicodeScalars.allSatisfy(letters.contains) else { continue }
+            let target = folder.appendingPathComponent(item.id, isDirectory: true)
+            try files.createDirectory(at: target, withIntermediateDirectories: true)
+            do {
+                for file in ["labels.bin", "lines.png"] {
+                    try await fetch("/raster/\(item.id)/\(file)").write(to: target.appendingPathComponent(file), options: .atomic)
+                }
+                guard let art = TracedArt.read(from: target), art.regionCount > 0 else {
+                    throw ContentStore.Problem.broken("“\(item.name)”打不开")
+                }
+            } catch {
+                try? files.removeItem(at: target)
+                throw error
+            }
+            let index = folder.appendingPathComponent("raster-pages.json")
+            let old = (try? Data(contentsOf: index)).flatMap { try? JSONDecoder().decode([RasterRaw].self, from: $0) } ?? []
+            try JSONEncoder().encode(old.filter { $0.id != item.id } + [item]).write(to: index, options: .atomic)
+            bundled.append(picture(item, in: folder))
+            added.append(item.id)
+        }
+        return added
+    }
+
+    /// 测试用：只留 App 自带的图片画纸。
+    static func resetPictures() { bundled = shipped }
+
     /// 内置光栅画纸。加页只需往 Resources/raster 放 PNG，并在 raster-pages.json 写一条。
-    static let bundled: [Page] = {
+    private static let shipped: [Page] = {
         guard let url = Bundle.main.url(forResource: "raster-pages", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let raw = try? JSONDecoder().decode([RasterRaw].self, from: data),

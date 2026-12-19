@@ -6,6 +6,7 @@ struct DrawStep: Codable, Equatable {
     let color: String
     var size: CGFloat = 26
     var stay = true
+    var mirror: Bool?
     var magic: String?
     var seed: UInt32?
     /// 走过的点，每三个数一组：x、y 乘 4，粗细乘 100。
@@ -107,6 +108,7 @@ final class Replay {
             case .fill(let step):
                 guard let p = step.points.first else { continue }
                 engine.color = step.color
+                engine.isMirrored = step.mirror == true
                 engine.fill(at: p.at)
             case .begin(let step):
                 guard let p = step.points.first, let tool = Tool(rawValue: step.tool) else { continue }
@@ -114,6 +116,7 @@ final class Replay {
                 engine.color = step.color
                 engine.size = step.size
                 engine.stayInside = step.stay
+                engine.isMirrored = step.mirror == true
                 engine.magic = step.magic.flatMap(MagicKind.init(rawValue:)) ?? .rainbow
                 engine.begin(at: p.at, width: p.width, seed: step.seed ?? 0)
             case .move(let p, let width):

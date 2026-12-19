@@ -1,8 +1,11 @@
 // 电脑端的同步程序：把最新的画纸给家里的 iPad。
 // 用法：双击项目文件夹里的“开始同步.bat”，或运行 node ios/tools/serve.js
-// 只给一个文件 content.json，而且只理会家里网络来的请求，别的一概不给。
+// 只给画纸：content.json，和图片画纸的 labels.bin、lines.png。只理会家里网络来的请求，别的一概不给。
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
-const FILE=path.join(__dirname,'..','XiaoHuaJia','Resources','content.json');
+const ROOT=path.join(__dirname,'..','XiaoHuaJia','Resources'),FILE=path.join(ROOT,'content.json');
+// 图片画纸的清单。还没用 trace-raster.py 处理过的不给
+const pictures=()=>JSON.parse(fs.readFileSync(path.join(ROOT,'raster-pages.json'),'utf8'))
+  .filter(p=>/^[a-z0-9-]+$/.test(p.id)&&['labels.bin','lines.png'].every(f=>fs.existsSync(path.join(ROOT,'raster',p.id,f))));
 const PORT=Number(process.env.PORT)||8765,TYPE='_xiaohuajia._tcp';
 const now=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
 const isHome=ip=>/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip)||/^(::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);
@@ -11,14 +14,15 @@ const server=http.createServer((req,res)=>{
   const ip=(req.socket.remoteAddress||'').replace(/^::ffff:/,'');
   const no=(code,text)=>{res.writeHead(code,{'Content-Type':'text/plain; charset=utf-8','Connection':'close'});res.end(text)};
   if(!isHome(ip))return no(403,'只给家里的设备用');
-  if(req.method!=='GET'||req.url!=='/content.json')return no(404,'没有这个文件');
-  fs.readFile(FILE,(error,data)=>{
-    if(error)return no(500,'读不到画纸');
-    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':data.length,'Connection':'close'});
-    res.end(data);
-    const c=JSON.parse(data);
-    console.log(`${now()}  ${ip} 取走了画纸：${c.pages.length-1} 张`);
-  });
+  if(req.method!=='GET')return no(404,'没有这个文件');
+  const send=data=>{res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':data.length,'Connection':'close'});res.end(data)};
+  try{
+    if(req.url==='/content.json'){const data=fs.readFileSync(FILE);send(data);console.log(`${now()}  ${ip} 来取画纸，共 ${JSON.parse(data).pages.length-1} 张`);return}
+    if(req.url==='/raster-pages.json')return send(Buffer.from(JSON.stringify(pictures())));
+    const m=/^\/raster\/([a-z0-9-]+)\/(labels\.bin|lines\.png)$/.exec(req.url);
+    if(m&&pictures().some(p=>p.id===m[1])){send(fs.readFileSync(path.join(ROOT,'raster',m[1],m[2])));if(m[2]==='lines.png')console.log(`${now()}  ${ip} 取走了图片画纸 ${m[1]}`);return}
+    no(404,'没有这个文件');
+  }catch(e){no(500,'读不到画纸')}
 });
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'同步程序已经开着了，不用再开一次。':e.message);process.exit(1)});
 server.listen(PORT,'0.0.0.0',()=>{
