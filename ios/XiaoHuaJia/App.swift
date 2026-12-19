@@ -31,12 +31,17 @@ struct RootView: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
-        .task { if !Demo.isOn { await model.sync(quietly: true) } } // 打开时悄悄看看有没有新画纸、新故事
+        .task { if !Demo.isOn { await model.syncIfStale() } } // 打开时、回到前台时，悄悄看看有没有新画纸、新故事
         .onReceive(clock) { _ in
             if phase == .active { model.tick(seconds: 5) }
         }
         .onChange(of: phase) { phase in
-            if phase == .active { model.tick(seconds: 0) } else { model.enterBackground() }
+            if phase == .active {
+                model.tick(seconds: 0)
+                if !Demo.isOn { Task { await model.syncIfStale() } }
+            } else {
+                model.enterBackground()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             model.engine?.history.releaseMemory()
@@ -91,6 +96,7 @@ enum Demo {
     /// 截图和测试时不去网上取东西。
     static var isOn: Bool {
         UserDefaults.standard.string(forKey: "demo") != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
     }
 
     static func makeModel() -> AppModel {

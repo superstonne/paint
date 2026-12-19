@@ -139,7 +139,10 @@ enum VoicePack {
             have[text] = clip
             try JSONEncoder().encode(have).write(to: folder.appendingPathComponent("voices.json"), options: .atomic)
         }
-        if folder == syncedFolder { synced = have }
+        if folder == syncedFolder { // 孩子点东西时主线程正在读，换也在主线程换
+            let done = have
+            await MainActor.run { synced = done }
+        }
         return missing.count
     }
 }

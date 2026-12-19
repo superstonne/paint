@@ -40,7 +40,7 @@ const fs=require('fs'),path=require('path'),dir=process.argv[1],read=n=>fs.readF
 /* 书文件只是往 BOOKS 里放东西，用到的画图函数在这里都是空的 */
 const nothing=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:nothing,apply:()=>nothing,construct:()=>nothing,set:()=>true}),BOOKS=[];
 const room=new Proxy({BOOKS},{has:(t,k)=>typeof k==='string',get:(t,k)=>k===Symbol.unscopables?undefined:k in t?t[k]:k in globalThis?globalThis[k]:nothing});
-const names=[...read('index.html').matchAll(/<script src="([a-z0-9-]+)\.js"/g)].map(m=>m[1]).filter(n=>n!=='engine'&&n!=='base-voice'&&fs.existsSync(path.join(dir,n+'.js')));
+const names=[...read('index.html').matchAll(/<script src="([a-z0-9-]+)\.js"/g)].map(m=>m[1]).filter(n=>!['engine','base-voice','shelf'].includes(n)&&fs.existsSync(path.join(dir,n+'.js')));
 for(const n of names)new Function('room','with(room){'+read(n+'.js')+'}')(room);
 const e=read('engine.js'),part=(a,b)=>{const i=e.indexOf('\n'+a);return e.slice(i,e.indexOf(b,i)+b.length)},out=[];
 const {LINES0,BOXES,EN_COLORS}=new Function(part('const LINES0={','\n};')+part('const BOXES=','\n')+part('const EN_COLORS=','\n')+';return{LINES0,BOXES,EN_COLORS}')();

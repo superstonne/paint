@@ -11,6 +11,9 @@ put('raster-pages.json',JSON.stringify(pictures));for(const p of pictures)for(co
 // 故事逐个核对，免得传上去一份对不上的
 copy('stories/stories.json','stories.json');for(const f of json('stories/stories.json').files){const data=fs.readFileSync(path.join(from,'stories',f.name));if(crypto.createHash('sha256').update(data).digest('hex')!==f.sha256)throw new Error(`${f.name} 和清单对不上，先运行 export-stories.js`);put('stories/'+f.name,data)}
 copy('voices/voices.json','voices.json');for(const f of new Set(Object.values(json('voices/voices.json')).map(v=>v.file)))copy('voices/'+f);
+// 后台要用的故事目录：编号和书名，顺序和 index.html 里一样
+const page=fs.readFileSync(path.join(from,'stories','index.html'),'utf8'),stories=[...page.matchAll(/<script src="([a-z0-9-]+)\.js"/g)].map(m=>m[1]).filter(n=>!['engine','base-voice','shelf','voice'].includes(n)).map(n=>{const m=/\bid:\s*'([a-z0-9-]+)',\s*title:\s*\['([^']+)',\s*'([^']+)'\]/.exec(fs.readFileSync(path.join(from,'stories',n+'.js'),'utf8'));if(!m||m[1]!==n)throw new Error(n+'.js 里找不到书名');return{id:n,title:[m[2],m[3]]}});
+put('catalog.json',JSON.stringify({at:Math.floor(Date.now()/1000),stories}));
 console.log(`准备好了：${json('content.json').pages.length-1} 张画纸，${pictures.length} 张图片画纸，${json('stories/stories.json').files.length} 个故事文件`);
 if(process.argv.includes('--dry'))process.exit(0);
 // 密钥第一次自动生成，只留在这台电脑（cloud/key.txt）、Cloudflare 和 GitHub 的密钥库里
@@ -23,10 +26,17 @@ const run=(args,ready,input='')=>new Promise((ok,no)=>{
   for(const s of[p.stdout,p.stderr])s.on('data',d=>{said+=d;if(ready.test(said))setTimeout(()=>end(true),300);else if(/\[ERROR\]/.test(said))setTimeout(()=>end(false,'出错了'),500)});
   p.on('exit',c=>end(c===0||ready.test(said),'出错了'));p.stdin.end(input)});
 (async()=>{
+  await run(['d1','execute','xiaohuajia','--remote','--yes','--file','schema.sql'],/"success": true|Executed \d+ quer/);
   const said=await run(['deploy'],/Current Version ID: \S+/),host=(said.match(/https:\/\/\S+\.workers\.dev/)||[])[0]||process.env.SYNC_HOST;
-  if(!/SYNC_KEY/.test(await run(['secret','list'],/^\s*\[[\s\S]*\]\s*$/m)))await run(['secret','put','SYNC_KEY'],/Success/,key);
+  const have=await run(['secret','list'],/^\s*\[[\s\S]*\]\s*$/m);
+  if(!/SYNC_KEY/.test(have))await run(['secret','put','SYNC_KEY'],/Success/,key);
+  // 后台密码：第一次自动生成。想换，改 cloud/admin-password.txt 再加 --password 运行一次
+  const pass=path.join(cloud,'admin-password.txt');if(!fs.existsSync(pass))fs.writeFileSync(pass,crypto.randomBytes(9).toString('base64url'));
+  if(fs.readFileSync(pass,'utf8').trim().length<12)throw new Error('后台密码至少 12 位');
+  if(!/ADMIN_KEY/.test(have)||process.argv.includes('--password'))await run(['secret','put','ADMIN_KEY'],/Success/,fs.readFileSync(pass,'utf8').trim());
   // 真的取一次，核对和刚传的一样；没有密钥的取不到
-  let got;for(let i=0;i<8;i++){got=await fetch(`${host}/${key}/stories.json`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories.json'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
+  let got;for(let i=0;i<8;i++){got=await fetch(`${host}/${key}/stories/engine.js`).then(r=>r.ok?r.text():null).catch(()=>null);if(got===fs.readFileSync(path.join(out,'stories/engine.js'),'utf8'))break;got=null;await new Promise(r=>setTimeout(r,2500))}
+  const alive=await fetch(`${host}/${key}/content.json`).then(r=>r.ok).catch(()=>false);if(!alive)got=null;/* 这个要查数据库，顺便看数据库好不好 */
   const open=await fetch(`${host}/stories.json`).then(r=>r.status).catch(()=>0);
-  console.log('传好了：',host,got?'，取回来核对过，一致':'，但取回来不对，过一分钟再试',open===404?'；没有密钥看不到':`；注意：没有密钥也返回了 ${open}`);process.exit(got&&open===404?0:1);
+  console.log('后台：',host+'/admin');console.log('传好了：',host,got?'，取回来核对过，一致':'，但取回来不对，过一分钟再试',open===404?'；没有密钥看不到':`；注意：没有密钥也返回了 ${open}`);process.exit(got&&open===404?0:1);
 })().catch(e=>{console.error(e.message);process.exit(1)});

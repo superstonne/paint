@@ -560,6 +560,27 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(Page.all.count, before + 1, "失败不影响已有的画纸")
     }
 
+    /// 后台下架：图库和分类里都不显示，但还找得到，画过的能打开；空白画纸不能下架。
+    func testHiddenPagesLeaveTheShelf() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            ContentStore.reset()
+            try? FileManager.default.removeItem(at: file)
+        }
+        ContentStore.reset()
+        var raw = try XCTUnwrap(JSONSerialization.jsonObject(with: ContentStore.bundledData) as? [String: Any])
+        raw["version"] = ContentStore.current.version + 1
+        raw["hidden"] = ["trex", "space", "blank", "ultraman"]
+        let added = try ContentStore.install(JSONSerialization.data(withJSONObject: raw), to: file)
+        XCTAssertEqual(added, [])
+        let shown = PageCategory.all.pages(mine: [])
+        XCTAssertEqual(shown.first?.id, "blank")
+        XCTAssertFalse(shown.contains { $0.id == "trex" || $0.category == "space" || $0.category == "ultraman" })
+        XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "space" })
+        XCTAssertTrue(PageCategory.visible(mine: []).contains { $0.id == "dino" })
+        XCTAssertEqual(Page.find("trex").id, "trex", "画过的还要能打开")
+    }
+
     /// 图片画纸也能同步：取回来、能打开涂色、重开还在；坏的不要。
     func testSyncAddsPictures() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -691,7 +712,9 @@ final class PaintTests: XCTestCase {
         }
         let kept = try FileManager.default.contentsOfDirectory(atPath: root.path)
         XCTAssertEqual(kept.sorted(), [String(own.version + 1), String(own.version + 2)], "正开着的那份先留着")
-        // 少了文件就退回自带的
+        // 少了文件就退到上一份，上一份也坏了才用自带的
+        try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
+        XCTAssertEqual(StoryPack.current(synced: root).lastPathComponent, String(own.version + 1))
         try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
         XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
     }

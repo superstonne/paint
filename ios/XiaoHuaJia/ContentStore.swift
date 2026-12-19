@@ -8,6 +8,8 @@ enum ContentStore {
         let categories: [PageCategory]
         let pages: [Page]
         let stickers: [StickerKind]
+        /// 后台下架的画纸和分类编号。只是不在图库里显示，孩子画过的照样能打开。
+        let hidden: Set<String>
     }
 
     enum Problem: LocalizedError {
@@ -22,6 +24,7 @@ enum ContentStore {
     private struct Head: Decodable {
         let version: Int
         let categories: [PageCategory]
+        let hidden: [String]?
     }
 
     static private(set) var current = load()
@@ -63,18 +66,22 @@ enum ContentStore {
             try need(!page.regions.isEmpty, "“\(page.name)”没有能涂的地方")
             try need(page.parts.flatMap(\.regions).sorted() == Array(page.regions.indices), "“\(page.name)”分层不对")
         }
-        return Loaded(version: head.version, categories: head.categories, pages: pages, stickers: stickers)
+        return Loaded(version: head.version, categories: head.categories, pages: pages, stickers: stickers, hidden: Set(head.hidden ?? []))
+    }
+
+    static func isShown(_ page: Page) -> Bool {
+        page.id == "blank" || !(current.hidden.contains(page.id) || current.hidden.contains(page.category))
     }
 
     /// 装上同步来的内容，返回新增画纸的编号。不比现在新就返回 nil。
     static func install(_ data: Data, to file: URL = syncedFile) throws -> [String]? {
+        guard try JSONDecoder().decode(Head.self, from: data).version > current.version else { return nil } // 没更新就不用细看
         let fresh = try parse(data)
-        guard fresh.version > current.version else { return nil }
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file, options: .atomic)
         let known = Set(current.pages.map(\.id))
         current = fresh
-        return fresh.pages.map(\.id).filter { !known.contains($0) }
+        return fresh.pages.filter { !known.contains($0.id) && isShown($0) }.map(\.id)
     }
 
     /// 测试用：回到 App 自带的内容。
@@ -98,13 +105,13 @@ struct PageCategory: Decodable, Identifiable, Equatable {
 
     /// 图库里要显示的分类。没有画纸的不显示。
     static func visible(mine: [Page]) -> [PageCategory] {
-        let used = Set((Page.all + Page.bundled).map(\.category))
+        let used = Set((Page.all + Page.bundled).filter(ContentStore.isShown).map(\.category))
         return ContentStore.current.categories.filter { $0.id == "all" || (($0.id == "mine") ? !mine.isEmpty : used.contains($0.id)) }
     }
 
     /// 空白画纸在每个分类里都排第一。
     func pages(mine: [Page]) -> [Page] {
-        let builtIn = (Page.all + Page.bundled).filter { id == "all" || $0.category == id || $0.id == "blank" }
+        let builtIn = (Page.all + Page.bundled).filter(ContentStore.isShown).filter { id == "all" || $0.category == id || $0.id == "blank" }
         guard id == "all" || id == "mine" else { return builtIn }
         return Array(builtIn.prefix(1)) + mine + Array(builtIn.dropFirst())
     }

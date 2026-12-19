@@ -5,5 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   // public 由 ios/tools/upload.js 临时拼出来，不进仓库。所有请求先过 worker.js 核对密钥
-  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" }
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+  // 后台的发布记录
+  "d1_databases": [{ "binding": "DB", "database_name": "xiaohuajia", "database_id": "e8d12ef8-4e83-408a-b7fc-2fb6b343d177" }]
 }

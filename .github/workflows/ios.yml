@@ -37,6 +37,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 云端不能比安装包旧 # 不然下架过的会重新出现，新内容反而会被旧的换掉
+        env:
+          SYNC_URL: ${{ secrets.SYNC_URL }}
+        run: |
+          v() { python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])'; }
+          [ "$(curl -sf "$SYNC_URL/content.json" | v)" -ge "$(v < XiaoHuaJia/Resources/content.json)" ] &&
+          [ "$(curl -sf "$SYNC_URL/stories.json" | v)" -ge "$(v < XiaoHuaJia/Resources/stories/stories.json)" ] ||
+            { echo "先双击 上传到云端.bat，再来编译"; exit 1; }
+
       - name: 生成工程
         env:
           SYNC_URL: ${{ secrets.SYNC_URL }} # 取新内容的地址，带密钥

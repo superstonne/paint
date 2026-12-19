@@ -206,7 +206,8 @@ function build(){
   S.hand=add(S.world,'g',{visibility:'hidden',style:'pointer-events:none'});add(S.hand,'circle',{r:40,fill:'#fff',opacity:.55});add(S.hand,'path',{d:'M-12 44C-30 34 -44 12 -36 4C-30 -2 -22 4 -16 12V-34C-16 -46 2 -46 2 -34V-4C4 -14 20 -12 20 0C24 -8 36 -4 36 6V22C36 38 26 46 18 50Z',fill:'#fff',...LINE,'stroke-width':5});
 }
 function burst(x,y,n,colors,up=420){for(let i=0;i<n;i++){const c=colors[i%colors.length];S.parts.push({x:x+rnd(-50,50),y,vx:rnd(-260,260),vy:rnd(-up,-up*.35),r:rnd(5,13),e:add(S.fx,'circle',{fill:c}),life:rnd(.9,1.7),age:0})}}
-function confetti(){const C=['#ff6b6b','#ffd45e','#6bcb77','#4dabf7','#f783ac'];for(let i=0;i<60;i++)S.parts.push({x:rnd(0,860),y:rnd(-420,0),vx:rnd(-20,20),vy:rnd(90,170),r:7,e:add(S.fx,'rect',{width:11,height:15,rx:3,fill:C[i%5]}),life:6,age:0,paper:true})}
+/* 彩纸撒在镜头看得到的地方 */
+function confetti(){const X=S.to.x-400/S.to.z,W=800/S.to.z;const C=['#ff6b6b','#ffd45e','#6bcb77','#4dabf7','#f783ac'];for(let i=0;i<60;i++)S.parts.push({x:rnd(X,X+W),y:rnd(-420,0),vx:rnd(-20,20),vy:rnd(90,170),r:7,e:add(S.fx,'rect',{width:11,height:15,rx:3,fill:C[i%5]}),life:6,age:0,paper:true})}
 /* 现在只让孩子做一件事：小手在哪儿，就点哪儿 */
 let hint=null;const point=(x,y,up=0)=>{hint=x==null?null:{x,y,up};S.hand.setAttribute('visibility',hint?'visible':'hidden')};
 const HELP=[7000,8000,5000,3000].map(n=>n/SPEED);/* 第几次没反应，等多久 */
@@ -310,8 +311,9 @@ function makeMe(){
   self();draw();save();voice(CAST.lang+':ask-me',textOf('ask-me',CAST.lang),CAST.lang,'narr',()=>{});aim=t=>touched||pot.on?null:B.children[Math.floor(t/1.1)%PARTS.length]}
 const titleOf=b=>b.title[CAST.lang==='en'?1:0];
 function covers(){
-  const en=CAST.lang==='en',B=document.querySelector('.books');$('shelf').firstElementChild.textContent=en?'Stories':'听故事';B.innerHTML='';B.classList.toggle('one',BOOKS.length<4);
-  const n=BOOKS.length<4?BOOKS.length:Math.ceil(BOOKS.length/2);let row;BOOKS.forEach((k,i)=>{if(i%n===0){row=document.createElement('div');row.className='row';B.append(row)}
+  const en=CAST.lang==='en',B=document.querySelector('.books');$('shelf').firstElementChild.textContent=en?'Stories':'听故事';B.innerHTML='';
+  const shelf=ASKED.get('shelf')!=null?ASKED.get('shelf').split(','):window.SHELF,/* ?shelf=a,b 是后台预览用的 */shown=shelf?shelf.map(id=>BOOKS.find(b=>b.id===id)).filter(Boolean):BOOKS;B.classList.toggle('one',shown.length<4);
+  const n=shown.length<4?shown.length:Math.ceil(shown.length/2);let row;shown.forEach((k,i)=>{if(i%n===0){row=document.createElement('div');row.className='row';B.append(row)}
     const b=document.createElement('button'),v=add(b,'svg',{viewBox:'0 0 600 740'});b.className='cover';b.ariaLabel=titleOf(k);b.dataset.book=k.id;b.style.animationDelay=-i*.7+'s';const now=BOOK;BOOK=k;k.cover(v);BOOK=now;
     add(v,'rect',{x:50,y:40,width:500,height:118,rx:59,fill:'#fffdf6'});const x=add(v,'text',{x:300,y:en?117:122,'text-anchor':'middle','font-size':en?50:66,'font-weight':800,fill:'#2b2a33'});x.textContent=titleOf(k);if(en&&titleOf(k).length>16)set(x,{textLength:450,lengthAdjust:'spacingAndGlyphs'});b.onclick=()=>{wake();SFX.shine();begin(k)};row.append(b)});
   const m=$('mirror').firstElementChild;m.innerHTML='';RIG.girl(add(m,'g')).update(1,{},{energy:0,look:[0,0],mood:'happy'})}

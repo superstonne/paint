@@ -14,5 +14,6 @@ build.log
 ios/tools/voices/
 # 云端同步：密钥和临时拼出来的内容
 cloud/key.txt
+cloud/admin-password.txt
 cloud/public/
 cloud/.wrangler/

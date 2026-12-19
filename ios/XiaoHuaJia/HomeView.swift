@@ -160,7 +160,7 @@ private struct CategoryBar: View {
     }
 
     private func hasNew(_ category: PageCategory) -> Bool {
-        !model.newPages.isEmpty && Page.all.contains { $0.category == category.id && model.newPages.contains($0.id) }
+        !model.newPages.isEmpty && Page.all.contains { $0.category == category.id && model.newPages.contains($0.id) && ContentStore.isShown($0) }
     }
 
     private func textColor(_ on: Bool) -> Color {

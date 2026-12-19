@@ -110,6 +110,7 @@ final class AppModel: ObservableObject {
     /// 这次打开 App 以来画过的每张画的撤销记录，从画册重新打开时接着用。
     private var histories: [String: UndoHistory] = [:]
     private var drawnSeconds = 0
+    private var lastCheck = Date.distantPast
     private var pendingSave: Task<Void, Never>?
 
     init(store: ArtStore? = nil, library: PageLibrary? = nil, defaults: UserDefaults = .standard) {
@@ -168,13 +169,21 @@ final class AppModel: ObservableObject {
             if !quietly { speech.say(added.isEmpty ? .updated : .newPages) }
         } catch {
             syncMessage = quietly ? nil : error.localizedDescription
+            lastCheck = .distantPast // 没取到，下次回到前台再试
         }
+    }
+
+    /// 自动检查最多十分钟一次。
+    func syncIfStale(now: Date = Date()) async {
+        guard now.timeIntervalSince(lastCheck) > 600 else { return }
+        lastCheck = now
+        await sync(quietly: true)
     }
 
     private func arrived(_ pages: [String]) {
         newPages.formUnion(pages)
         defaults.set(Array(newPages), forKey: "newPages")
-        category = PageCategory.named(category.id)
+        category = PageCategory.visible(mine: library.pages).first { $0.id == category.id } ?? .all // 正看的分类可能下架了
         store.refreshProgress()
     }
 
