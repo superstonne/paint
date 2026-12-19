@@ -8,3 +8,5 @@ ios/shots/
 *.ipa
 build.log
 .DS_Store
+# 里面有本人的声音，不进仓库
+原型/音色试听.html
