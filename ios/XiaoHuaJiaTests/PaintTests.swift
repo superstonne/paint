@@ -314,6 +314,46 @@ final class PaintTests: XCTestCase {
         }
     }
 
+    // MARK: 朗读
+
+    func testSpokenNames() {
+        XCTAssertEqual(Page.find("trex").spokenName, "霸王龙")
+        XCTAssertEqual(Page.find("count3").spokenName, "三颗恐龙蛋")
+        XCTAssertEqual(Page.find("greatwall").spokenName, "中国，长城")
+        XCTAssertEqual(PaintColor.spokenName("#ff3b30"), "红色")
+        XCTAssertEqual(PaintColor.spokenName("#ffd9b8"), "肤色")
+        XCTAssertEqual(PaintColor.spokenName("#d9601a"), "南瓜色")
+        for page in Page.all { XCTAssertFalse(page.spokenName.contains { ($0.isASCII && $0.isNumber) || $0 == " " }, page.name) }
+    }
+
+    func testSpeaksWhatChildPicks() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
+        model.soundOn = false
+        XCTAssertTrue(model.speechOn, "默认打开")
+        model.pick(category: .dino)
+        XCTAssertEqual(model.speech.last, "恐龙")
+        model.tap(.find("stego"))
+        XCTAssertEqual(model.speech.last, "剑龙")
+        model.pick(color: "#34c759")
+        XCTAssertEqual(model.speech.last, "绿色")
+        model.pick(tool: .crayon)
+        XCTAssertEqual(model.speech.last, "蜡笔")
+        model.pick(tool: .star)
+        XCTAssertEqual(model.speech.last, "选一个贴纸")
+        model.pick(sticker: "crown")
+        XCTAssertEqual(model.speech.last, "皇冠")
+        model.speech.praise(.find("stego"))
+        XCTAssertTrue(try XCTUnwrap(model.speech.last).hasPrefix("剑龙画好啦"))
+
+        model.speechOn = false
+        model.pick(color: "#ff3b30")
+        XCTAssertNotEqual(model.speech.last, "红色", "关掉就不念")
+        XCTAssertFalse(defaults.bool(forKey: "speech"))
+    }
+
     // MARK: 颜色和贴纸
 
     func testColorsAndStickersAreComplete() {

@@ -32,7 +32,15 @@ struct DrawView: View {
 
     private var navigation: some View {
         ZStack {
-            Text(engine.page.name).font(.round(18.5 * u)).foregroundColor(theme.secondary)
+            PressButton(name: engine.page.name + "，再念一遍", action: { model.sayPageName() }) {
+                HStack(spacing: 8 * u) {
+                    Text(engine.page.name).font(.round(18.5 * u))
+                    if model.speechOn { Image(systemName: "speaker.wave.2.fill").font(.system(size: 16 * u)) }
+                }
+                .foregroundColor(theme.secondary)
+                .padding(.horizontal, 20 * u)
+                .frame(height: 56 * u)
+            }
             HStack(spacing: 12 * u) {
                 BackButton()
                 Spacer()

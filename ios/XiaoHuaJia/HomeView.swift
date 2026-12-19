@@ -109,8 +109,7 @@ private struct CategoryBar: View {
             ForEach(PageCategory.allCases.filter { $0 != .mine || !library.pages.isEmpty }) { category in
                 let on = model.category == category
                 Button {
-                    model.category = category
-                    model.sound.tone(600, 0.06, volume: 0.1)
+                    model.pick(category: category)
                 } label: {
                     HStack(spacing: 5 * u) {
                         StickerIcon(kind: category.icon.sticker, color: category.icon.color, size: 36 * u)

@@ -170,6 +170,12 @@ struct PaintColor: Identifiable {
 
     /// 打开就看到的那一盒。
     static var all: [PaintColor] { ColorBox.all[0].colors }
+
+    /// 单个字的颜色念成“红色”，“南瓜”这类念成“南瓜色”，孩子才知道说的是颜色。
+    static func spokenName(_ hex: String) -> String {
+        guard let name = ColorBox.all.lazy.flatMap(\.colors).first(where: { $0.hex == hex })?.name else { return "" }
+        return name.hasSuffix("色") ? name : name + "色"
+    }
 }
 
 /// 一盒 14 种颜色。一次只显示一盒，按钮就不用变小。

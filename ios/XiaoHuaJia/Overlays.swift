@@ -104,6 +104,8 @@ struct ParentView: View {
                 line
                 row("音效") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.soundOn) }
                 line
+                row("朗读") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.speechOn) }
+                line
                 row("涂色不出线") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.stayInside) }
                 line
                 row("休息提醒") {
@@ -142,7 +144,7 @@ struct ParentView: View {
             Spacer()
             control()
         }
-        .frame(height: 70 * u)
+        .frame(height: 64 * u)
     }
 
     private func small(_ title: String, color: Color, action: @escaping () -> Void) -> some View {

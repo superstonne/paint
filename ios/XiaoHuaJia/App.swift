@@ -95,6 +95,7 @@ enum Demo {
                              library: PageLibrary(root: folder.appendingPathComponent("pages", isDirectory: true)),
                              defaults: UserDefaults(suiteName: "demo") ?? .standard)
         model.soundOn = false
+        model.speech.enabled = false // 只关声音，界面照常显示朗读按钮
         model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
         if target == "home" { return model }
         if target == "parent" {
