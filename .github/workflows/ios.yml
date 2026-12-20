@@ -44,7 +44,7 @@ jobs:
           SYNC_URL="${SYNC_URL%% *}" # 有几个地址时看第一个
           v() { python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])'; }
           [ "$(curl -sf "$SYNC_URL/content.json" | v)" -ge "$(v < XiaoHuaJia/Resources/content.json)" ] &&
-          [ "$(curl -sf "$SYNC_URL/stories.json" | v)" -ge "$(v < XiaoHuaJia/Resources/stories/stories.json)" ] ||
+          [ "$(curl -sf "$SYNC_URL/english.json" | v)" -ge "$(v < XiaoHuaJia/Resources/english/english.json)" ] ||
             { echo "先双击 上传到云端.bat，再来编译"; exit 1; }
 
       - name: 生成工程
@@ -105,7 +105,7 @@ jobs:
           for screen in $SCREENS; do
             for look in day night; do
               xcrun simctl launch --terminate-running-process "$UDID" $APP -demo "$screen" -demoLook $look
-              case $screen in pages|photo) sleep 14;; story*) sleep 9;; *) sleep 4;; esac
+              case $screen in pages|photo) sleep 14;; english*|knock) sleep 16;; *) sleep 4;; esac
               xcrun simctl io "$UDID" screenshot "shots/$look-$screen.png"
             done
           done

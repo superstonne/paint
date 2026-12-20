@@ -1,4 +1,292 @@
 {
+ "en:animal": {
+  "file": "6ba6b8aff2bed11f.mp3",
+  "size": 4989
+ },
+ "en:astronaut": {
+  "file": "b29451a98ea1099d.mp3",
+  "size": 5997
+ },
+ "en:bear": {
+  "file": "e6acb33ed1cfc584.mp3",
+  "size": 3837
+ },
+ "en:bird": {
+  "file": "19c3881fa9488cfa.mp3",
+  "size": 3837
+ },
+ "en:black": {
+  "file": "fe7cc5d557884ca9.mp3",
+  "size": 4125
+ },
+ "en:blue": {
+  "file": "67b1ee7192f32777.mp3",
+  "size": 5133
+ },
+ "en:boat": {
+  "file": "9aa74828797375da.mp3",
+  "size": 4269
+ },
+ "en:brown": {
+  "file": "cb2c158d6fdcee22.mp3",
+  "size": 5133
+ },
+ "en:building": {
+  "file": "0fa6b407e156eef6.mp3",
+  "size": 4125
+ },
+ "en:butterfly": {
+  "file": "075ed81b074c0b38.mp3",
+  "size": 5853
+ },
+ "en:cake": {
+  "file": "f0ae197d153d4e07.mp3",
+  "size": 3693
+ },
+ "en:car": {
+  "file": "9cdf200c3acefe2f.mp3",
+  "size": 4413
+ },
+ "en:carriage": {
+  "file": "279a7adfbac8cd8d.mp3",
+  "size": 5277
+ },
+ "en:castle": {
+  "file": "0ff9fa4345586eb5.mp3",
+  "size": 4845
+ },
+ "en:cat": {
+  "file": "b093bca6340aaca5.mp3",
+  "size": 4557
+ },
+ "en:caterpillar": {
+  "file": "66d483eac8eb622a.mp3",
+  "size": 5997
+ },
+ "en:circle": {
+  "file": "a591f7fca47d84cb.mp3",
+  "size": 6573
+ },
+ "en:cloud": {
+  "file": "8be7efa7436894dc.mp3",
+  "size": 7005
+ },
+ "en:crab": {
+  "file": "849e0f7c209c8f39.mp3",
+  "size": 4413
+ },
+ "en:crown": {
+  "file": "606e96643e6f1873.mp3",
+  "size": 4269
+ },
+ "en:dinosaur": {
+  "file": "a6ce06646438c2a8.mp3",
+  "size": 6141
+ },
+ "en:dragon": {
+  "file": "98c33d5df8fdfb8e.mp3",
+  "size": 5277
+ },
+ "en:dress": {
+  "file": "8d160894b643cb72.mp3",
+  "size": 5133
+ },
+ "en:egg": {
+  "file": "d474d744261b6192.mp3",
+  "size": 3261
+ },
+ "en:fairy": {
+  "file": "c40e11021d978b55.mp3",
+  "size": 4125
+ },
+ "en:fish": {
+  "file": "9830be683cd49a0b.mp3",
+  "size": 4845
+ },
+ "en:flower": {
+  "file": "ec2b34484099ce2c.mp3",
+  "size": 4845
+ },
+ "en:frog": {
+  "file": "2511740b09abb8d6.mp3",
+  "size": 4557
+ },
+ "en:gray": {
+  "file": "d77682dcefec9d4c.mp3",
+  "size": 4125
+ },
+ "en:green": {
+  "file": "4eaa84675740c409.mp3",
+  "size": 4701
+ },
+ "en:heart": {
+  "file": "41120629d92d8ac0.mp3",
+  "size": 4845
+ },
+ "en:house": {
+  "file": "dfce3049e05fb2ac.mp3",
+  "size": 4413
+ },
+ "en:ice cream": {
+  "file": "60430fe26459c190.mp3",
+  "size": 5421
+ },
+ "en:jellyfish": {
+  "file": "60a6e873103016a2.mp3",
+  "size": 6285
+ },
+ "en:light blue": {
+  "file": "60747aea3ba97384.mp3",
+  "size": 8013
+ },
+ "en:light green": {
+  "file": "0f4b42ed0e3b95fe.mp3",
+  "size": 7149
+ },
+ "en:mermaid": {
+  "file": "b9d9b412956c9639.mp3",
+  "size": 5277
+ },
+ "en:monster": {
+  "file": "887c44801f934052.mp3",
+  "size": 5277
+ },
+ "en:moon": {
+  "file": "30d0f88083996657.mp3",
+  "size": 4413
+ },
+ "en:mountain": {
+  "file": "d27a857c3664b2f9.mp3",
+  "size": 5277
+ },
+ "en:octopus": {
+  "file": "ab4d78c4b3cff00b.mp3",
+  "size": 5709
+ },
+ "en:orange": {
+  "file": "b49f16e14ec46cb2.mp3",
+  "size": 5133
+ },
+ "en:peach": {
+  "file": "1562d37c9d8fb0a4.mp3",
+  "size": 4989
+ },
+ "en:pink": {
+  "file": "bbcead1f836f084f.mp3",
+  "size": 4269
+ },
+ "en:planet": {
+  "file": "e070787544761a94.mp3",
+  "size": 4989
+ },
+ "en:princess": {
+  "file": "b826d3974068b604.mp3",
+  "size": 5853
+ },
+ "en:purple": {
+  "file": "055f26ac99d113da.mp3",
+  "size": 4413
+ },
+ "en:pyramid": {
+  "file": "2d9f68e015407538.mp3",
+  "size": 5277
+ },
+ "en:rainbow": {
+  "file": "9be934140bdc0a16.mp3",
+  "size": 4845
+ },
+ "en:red": {
+  "file": "2591685dda101e6d.mp3",
+  "size": 4413
+ },
+ "en:robot": {
+  "file": "75da3ff3df7d49ad.mp3",
+  "size": 5421
+ },
+ "en:rocket": {
+  "file": "0bc7984f597f40b6.mp3",
+  "size": 4557
+ },
+ "en:seahorse": {
+  "file": "570f1e7120fa37e0.mp3",
+  "size": 6141
+ },
+ "en:shell": {
+  "file": "081e2907f34700c8.mp3",
+  "size": 5133
+ },
+ "en:snail": {
+  "file": "2a46398dec6cb019.mp3",
+  "size": 5709
+ },
+ "en:spaceship": {
+  "file": "ef2cabd90b20ed90.mp3",
+  "size": 5565
+ },
+ "en:square": {
+  "file": "eb3c24a47940157d.mp3",
+  "size": 5997
+ },
+ "en:star": {
+  "file": "2e8a4e18dc406687.mp3",
+  "size": 5277
+ },
+ "en:sun": {
+  "file": "1018aedd114791df.mp3",
+  "size": 4557
+ },
+ "en:superhero": {
+  "file": "956491c9736bfa4f.mp3",
+  "size": 8157
+ },
+ "en:tent": {
+  "file": "37abf640d1896fc2.mp3",
+  "size": 4557
+ },
+ "en:tower": {
+  "file": "40d5c3f29a510a35.mp3",
+  "size": 4845
+ },
+ "en:tree": {
+  "file": "ffe548bbff2304de.mp3",
+  "size": 5277
+ },
+ "en:triangle": {
+  "file": "c32bbe35ce0beaab.mp3",
+  "size": 6429
+ },
+ "en:turtle": {
+  "file": "eb1628eeee5047f4.mp3",
+  "size": 4701
+ },
+ "en:unicorn": {
+  "file": "36429f36caff9620.mp3",
+  "size": 6141
+ },
+ "en:wall": {
+  "file": "f7a8c19492eb2624.mp3",
+  "size": 4989
+ },
+ "en:wand": {
+  "file": "cc0ba9cfc804456d.mp3",
+  "size": 4989
+ },
+ "en:whale": {
+  "file": "d866f50108965dc2.mp3",
+  "size": 5421
+ },
+ "en:white": {
+  "file": "6b873338d381004b.mp3",
+  "size": 4701
+ },
+ "en:windmill": {
+  "file": "640beb9db41431d1.mp3",
+  "size": 5853
+ },
+ "en:yellow": {
+  "file": "e5fcea175bafe29b.mp3",
+  "size": 5277
+ },
  "一": {
   "file": "04f450a741661922.mp3",
   "size": 7149
@@ -613,7 +901,7 @@
  },
  "新画纸来啦！": {
   "file": "c6ab426050ebc2d5.mp3",
-  "size": 12909
+  "size": 10029
  },
  "无齿翼龙": {
   "file": "960d9f79501176c1.mp3",
@@ -649,7 +937,7 @@
  },
  "更新好啦！": {
   "file": "0e00f321535ab8e4.mp3",
-  "size": 9165
+  "size": 9021
  },
  "月亮": {
   "file": "fda6ea4fa6b092d7.mp3",
@@ -674,6 +962,10 @@
  "机器人勇士": {
   "file": "da9a2cfe432c7f7a.mp3",
   "size": 13197
+ },
+ "来和它玩！": {
+  "file": "acef43ef24c65aa0.mp3",
+  "size": 8013
  },
  "杰克奥特曼": {
   "file": "df1faa0a22b9727b.mp3",
@@ -749,7 +1041,7 @@
  },
  "欧米伽奥特曼": {
   "file": "a5e5bcf9b9d68f5e.mp3",
-  "size": 16941
+  "size": 14493
  },
  "正方形，礼物": {
   "file": "988b6ac896b73e50.mp3",
@@ -937,7 +1229,7 @@
  },
  "画好啦，你真棒！": {
   "file": "589496dd1d47bdee.mp3",
-  "size": 17229
+  "size": 17949
  },
  "画好啦，太好看了！": {
   "file": "91fe5969ddbc7177.mp3",
@@ -953,7 +1245,7 @@
  },
  "画好啦，真漂亮！": {
   "file": "48c32a838e1681b9.mp3",
-  "size": 13341
+  "size": 14061
  },
  "画好啦，颜色选得真好！": {
   "file": "3f2127de52fd13bc.mp3",
@@ -1001,7 +1293,7 @@
  },
  "竖线，下雨啦": {
   "file": "603093bf3038f297.mp3",
-  "size": 18093
+  "size": 17085
  },
  "章鱼": {
   "file": "4913d4ff1f158304.mp3",

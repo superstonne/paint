@@ -533,12 +533,12 @@ final class PaintTests: XCTestCase {
         let before = Page.all.count, data = try edited { root in self.addPage(&root) }
         XCTAssertFalse(PageCategory.visible(mine: []).contains { $0.id == "test" })
 
-        let stories = try Data(contentsOf: StoryPack.bundledFolder.appendingPathComponent("stories.json"))
+        let english = try Data(contentsOf: EnglishPack.bundledFolder.appendingPathComponent("english.json"))
         let voices = try Data(contentsOf: VoicePack.bundledFolder.appendingPathComponent("voices.json"))
         let computer: ContentSync.Fetch = { path in
             if path == "/content.json" { return data }
             if path == "/voices.json" { return voices }
-            return path == "/stories.json" ? stories : Data("[]".utf8)
+            return path == "/english.json" ? english : Data("[]".utf8)
         }
         await model.sync { computer }
         XCTAssertEqual(model.syncMessage, "来了 1 张新画纸")
@@ -619,104 +619,173 @@ final class PaintTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("bad-one").path))
     }
 
-    // MARK: 听故事
+    // MARK: 玩英语
 
-    private func storyPage(_ save: URL, folder: URL = StoryPack.bundledFolder, language: LanguageSetting = .chinese, onExit: @escaping () -> Void = {}) async throws -> StoryPage {
-        let page = StoryPage(folder: folder, saveFile: save, mute: .init(sound: true, speech: true), language: language, onExit: onExit)
+    /// 涂满颜色、贴了贴纸、画过几笔的画。
+    private func painted(_ id: String) -> PaperEngine {
+        let engine = PaperEngine(artID: id, page: .find(id))
+        Demo.colour(engine)
+        Demo.line(engine, .star, "#ffd60a", [CGPoint(x: 400, y: 300), CGPoint(x: 401, y: 300)])
+        Demo.line(engine, .star, "#ffd60a", [CGPoint(x: 30, y: 30), CGPoint(x: 31, y: 30)])
+        return engine
+    }
+
+    private func englishPage(_ lesson: Lesson, save: URL, onExit: @escaping () -> Void = {}) async throws -> EnglishPage {
+        let page = EnglishPage(folder: EnglishPack.bundledFolder, saveFile: save, lesson: lesson, mute: .init(sound: true, speech: false), onExit: onExit)
         page.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
-        for _ in 0..<100 {
-            if try await page.web.evaluateJavaScript("typeof covers==='function'&&document.readyState==='complete'") as? Bool == true { return page }
-            try await Task.sleep(nanoseconds: 100_000_000)
-        }
-        XCTFail("故事书没有打开")
+        for _ in 0..<200 where !page.isReady { try await Task.sleep(nanoseconds: 100_000_000) }
+        XCTAssertTrue(page.isReady, "英语游戏没有打开")
         return page
     }
 
-    /// App 里打开的故事书：每本只有一种语言、都有配音、能存档，重开还在；返回按钮能回小画家。
-    func testStoryBookOpensAndSaves() async throws {
+    /// 清单里的画纸都在，颜色就是打开看到的那一盒。
+    func testEnglishPackMatchesPages() throws {
+        let pack = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
+        let words = try XCTUnwrap(pack.words), hues = try XCTUnwrap(pack.hues)
+        XCTAssertGreaterThan(words.count, 100)
+        for id in words.keys { XCTAssertEqual(Page.find(id).id, id) }
+        XCTAssertEqual(Set(hues.keys), Set(PaintColor.all.map(\.hex)))
+        XCTAssertNil(words["blank"])
+        for id in AppModel.gang { XCTAssertNotNil(words[id], id) }
+    }
+
+    /// 她的画原样进到游戏里：认得出颜色，贴纸跟着，玩的是她涂的；听懂的词能存下来，返回能回图库。
+    func testEnglishPlaysWithHerPainting() async throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: save) }
+        let engine = painted("fish"), art = try XCTUnwrap(EnglishArt(engine)), car = try XCTUnwrap(EnglishArt(painted("car")))
+        XCTAssertNotNil(art.body, "贴在鱼身上的")
+        XCTAssertNotNil(art.scene, "贴在旁边的")
+        XCTAssertLessThan(art.image.count, 900_000)
         let left = expectation(description: "返回")
-        let page = try await storyPage(save) { left.fulfill() }
-        func ask(_ code: String, _ page: StoryPage) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
-        let books = try await ask("document.querySelectorAll('.cover').length", page) as? Int
-        let kinds = try await ask("BOOKS.length", page) as? Int
-        XCTAssertEqual(books, kinds, "每本书只放设定的那种语言")
-        XCTAssertGreaterThanOrEqual(kinds ?? 0, 5)
-        let title = try await ask("document.querySelector('.cover').ariaLabel", page) as? String
-        XCTAssertEqual(title, "拔萝卜")
-        let missing = try await page.web.callAsyncJavaScript("return await missing()", contentWorld: .page) as? String
+        let page = try await englishPage(Lesson(start: .play, arts: [art, car]), save: save) { left.fulfill() }
+        func ask(_ code: String) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
+        let missing = try await ask("Object.keys(LINES).filter(k=>!VOICE['en:'+k]||HELP.test(k)&&!VOICE['zh:'+k]).join()") as? String
         XCTAssertEqual(missing, "", "每句话都要有配音")
-        _ = try await ask("CAST.me={face:1,hair:4,eyes:2,clothes:3,extra:0};CAST.paint.dog={fur:'#5ac8fa'};save();1", page)
-        for _ in 0..<50 where StoryPack.saved(at: save) == "{}" { try await Task.sleep(nanoseconds: 50_000_000) }
-        XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
-        _ = try await ask("document.getElementById('out').click();1", page)
+        _ = try await page.web.callAsyncJavaScript("for(const a of ARTS)await DBG().prepare(a)", contentWorld: .page)
+        let seen = try XCTUnwrap(try await ask("DBG().ART.fish.hex") as? [String: String])
+        let wrong = engine.fills.filter { $0.key != "bg" && seen[$0.key] != $0.value }
+        XCTAssertGreaterThan(engine.fills.count, 8)
+        XCTAssertEqual(wrong, [:], "颜色要认对")
+        let found = try await ask("Object.entries(DBG().ART.car.hex).length") as? Int
+        XCTAssertGreaterThan(found ?? 0, 8)
+        _ = try await ask("begin();1")
+        for _ in 0..<100 where try await ask("window.STEP||''") as? String != "live" { try await Task.sleep(nanoseconds: 100_000_000) }
+        let drawn = try await ask("document.querySelectorAll('#self image').length") as? Int
+        XCTAssertGreaterThan(drawn ?? 0, 12, "一块块都是她的画")
+        _ = try await ask("DBG().learn('red',true);1")
+        for _ in 0..<50 where EnglishPack.note(at: save) == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertTrue(try XCTUnwrap(EnglishPack.note(at: save)).contains("第 1 单元·颜色"))
+        _ = try await ask("document.getElementById('back').click();1")
         await fulfillment(of: [left], timeout: 5)
 
-        // 换成英文，涂过的还在
-        let again = try await storyPage(save, language: .english)
-        let hair = try await ask("CAST.me.hair", again) as? Int, dog = try await ask("CAST.paint.dog.fur", again) as? String
-        XCTAssertEqual(hair, 4)
-        XCTAssertEqual(dog, "#5ac8fa")
-        let english = try await ask("document.querySelector('.cover').ariaLabel", again) as? String
-        XCTAssertEqual(english, "The Big Turnip")
         // 坏的存档不要
-        StoryPack.save("不是存档", to: save)
-        XCTAssertTrue(StoryPack.saved(at: save).contains("#5ac8fa"))
+        EnglishPack.save("不是存档", to: save)
+        XCTAssertTrue(EnglishPack.saved(at: save).contains("red"))
         try Data("坏了".utf8).write(to: save)
-        XCTAssertEqual(StoryPack.saved(at: save), "{}")
+        XCTAssertEqual(EnglishPack.saved(at: save), "{}")
+        XCTAssertNil(EnglishPack.note(at: save))
     }
 
     /// 反复打开关掉，每次都要打得开，不能是空白。
-    func testStoryOpensEveryTime() async throws {
+    func testEnglishOpensEveryTime() async throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let lesson = Lesson(start: .play, arts: [try XCTUnwrap(EnglishArt(painted("cat")))])
         var slowest = 0.0
-        for turn in 1...12 {
-            let began = Date(), page = StoryPage(folder: StoryPack.bundledFolder, saveFile: save, mute: .init(sound: true, speech: true), onExit: {})
-            page.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
-            for _ in 0..<200 where !page.isReady { try await Task.sleep(nanoseconds: 100_000_000) }
-            XCTAssertTrue(page.isReady, "第 \(turn) 次没打开")
-            let seconds = Date().timeIntervalSince(began)
-            print("第 \(turn) 次打开故事：\(String(format: "%.1f", seconds)) 秒，开了 \(page.openCount) 回")
+        for turn in 1...10 {
+            let began = Date(), page = try await englishPage(lesson, save: save), seconds = Date().timeIntervalSince(began)
+            print("第 \(turn) 次打开英语：\(String(format: "%.1f", seconds)) 秒，开了 \(page.openCount) 回")
             slowest = max(slowest, seconds)
             page.close()
         }
         XCTAssertLessThan(slowest, 15)
     }
 
-    /// 故事也能同步：新的换上，旧的、坏的、带路径的都不要。
-    func testStoriesSync() async throws {
+    /// 画好了能玩，玩完回图库；敲门一天一次，只请以前画好的，不满两种不来。
+    func testEnglishComesAfterPaintingAndKnocksOnceADay() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let model = AppModel(store: ArtStore(root: folder), defaults: defaults), tomorrow = Date().addingTimeInterval(86400)
+        model.soundOn = false
+        func finish(_ id: String) throws {
+            model.start(.find(id))
+            Demo.colour(try XCTUnwrap(model.engine))
+            model.finish()
+        }
+        func arrive() async throws {
+            for _ in 0..<100 where model.lesson == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        }
+        try finish("car")
+        try finish("trex")
+        XCTAssertEqual(model.overlay, .done)
+        model.playFinished()
+        XCTAssertEqual(model.screen, .english)
+        XCTAssertNil(model.overlay)
+        try await arrive()
+        XCTAssertEqual(model.lesson?.start, .play)
+        XCTAssertEqual(model.lesson?.arts.map(\.page), ["trex", "car"], "刚画的在最前，大家都来要用的跟在后面")
+        model.go(.home)
+        XCTAssertNil(model.lesson)
+
+        model.knockIfDue()
+        XCTAssertEqual(model.screen, .home, "今天画的明天才来敲门")
+        model.englishOn = false
+        model.knockIfDue(now: tomorrow)
+        XCTAssertEqual(model.screen, .home, "关掉就不来")
+        XCTAssertFalse(model.canPlay(.find("trex")))
+        model.englishOn = true
+        model.knockIfDue(now: tomorrow)
+        XCTAssertEqual(model.screen, .english)
+        try await arrive()
+        XCTAssertEqual(model.lesson?.start, .knock)
+        XCTAssertEqual(Set(model.lesson?.arts.map(\.page) ?? []), ["trex", "car"])
+        model.go(.home)
+        model.knockIfDue(now: tomorrow)
+        XCTAssertEqual(model.screen, .home, "一天只来一次")
+
+        model.clearAlbum()
+        try finish("trex")
+        try finish("trike")
+        model.overlay = nil
+        model.go(.home)
+        model.knockIfDue(now: tomorrow.addingTimeInterval(86400))
+        XCTAssertEqual(model.screen, .home, "都是 dinosaur，没法听名字找")
+    }
+
+    /// 英语游戏也能同步：新的换上，旧的、坏的、带路径的都不要。
+    func testEnglishSync() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let own = try XCTUnwrap(StoryPack.manifest(in: StoryPack.bundledFolder))
-        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
-        let body = Data("<!doctype html><p>新故事".utf8)
+        let own = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
+        XCTAssertEqual(EnglishPack.current(synced: root).path, EnglishPack.bundledFolder.path)
+        let body = Data("<!doctype html><p>新的".utf8)
         func server(version: Int, name: String = "index.html", sent: Data? = nil) throws -> ContentSync.Fetch {
             let hash = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
-            let list = try JSONEncoder().encode(StoryPack.Manifest(version: version, files: [.init(name: name, size: body.count, sha256: hash)]))
-            return { path in path == "/stories.json" ? list : (sent ?? body) }
+            let list = try JSONEncoder().encode(EnglishPack.Manifest(version: version, files: [.init(name: name, size: body.count, sha256: hash)]))
+            return { path in path == "/english.json" ? list : (sent ?? body) }
         }
-        let same = try await StoryPack.fetch(server(version: own.version), to: root)
+        let same = try await EnglishPack.fetch(server(version: own.version), to: root)
         XCTAssertFalse(same)
         for bad in [try server(version: own.version + 5, sent: Data("少了".utf8)), try server(version: own.version + 5, name: "../index.html")] {
             do {
-                _ = try await StoryPack.fetch(bad, to: root)
+                _ = try await EnglishPack.fetch(bad, to: root)
                 XCTFail("坏的不该收")
             } catch {}
         }
-        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
+        XCTAssertEqual(EnglishPack.current(synced: root).path, EnglishPack.bundledFolder.path)
         for step in 1...2 {
-            let fresh = try await StoryPack.fetch(server(version: own.version + step), to: root)
+            let fresh = try await EnglishPack.fetch(server(version: own.version + step), to: root)
             XCTAssertTrue(fresh)
-            XCTAssertEqual(StoryPack.current(synced: root).lastPathComponent, String(own.version + step))
+            XCTAssertEqual(EnglishPack.current(synced: root).lastPathComponent, String(own.version + step))
         }
         let kept = try FileManager.default.contentsOfDirectory(atPath: root.path)
         XCTAssertEqual(kept.sorted(), [String(own.version + 1), String(own.version + 2)], "正开着的那份先留着")
         // 少了文件就退到上一份，上一份也坏了才用自带的
-        try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
-        XCTAssertEqual(StoryPack.current(synced: root).lastPathComponent, String(own.version + 1))
-        try FileManager.default.removeItem(at: StoryPack.current(synced: root).appendingPathComponent("index.html"))
-        XCTAssertEqual(StoryPack.current(synced: root).path, StoryPack.bundledFolder.path)
+        try FileManager.default.removeItem(at: EnglishPack.current(synced: root).appendingPathComponent("index.html"))
+        XCTAssertEqual(EnglishPack.current(synced: root).lastPathComponent, String(own.version + 1))
+        try FileManager.default.removeItem(at: EnglishPack.current(synced: root).appendingPathComponent("index.html"))
+        XCTAssertEqual(EnglishPack.current(synced: root).path, EnglishPack.bundledFolder.path)
     }
 
     func testExportsEachArtOnce() async throws {
@@ -819,7 +888,7 @@ final class PaintTests: XCTestCase {
         let session = URLSession(configuration: setup), home = try XCTUnwrap(URL(string: "https://example.com/key"))
         let got = try await ContentSync.get("/raster/new-one/lines.png", from: home, headers: ["X-App": "1.1"], session: session)
         XCTAssertEqual(got, Web.content)
-        XCTAssertEqual(Set(ContentSync.versions().keys), ["X-App", "X-Content", "X-Stories", "X-Expires"], "只报版本号和到期日，别的不发")
+        XCTAssertEqual(Set(ContentSync.versions().keys), ["X-App", "X-Content", "X-English", "X-Expires"], "只报版本号和到期日，别的不发")
         XCTAssertEqual(ContentSync.versions()["X-Content"], String(ContentStore.current.version))
         for path in ["/none.json", "/offline"] {
             do {
@@ -905,6 +974,8 @@ final class PaintTests: XCTestCase {
         lines += StickerKind.all.map(\.name) + Tool.allCases.map(\.name) + MagicKind.allCases.map(\.name)
         lines += ColorBox.all.flatMap(\.colors).map { PaintColor.spokenName($0.hex) } + ColorBox.all.map { $0.name + "的颜色" }
         lines += Speech.numbers + Speech.Line.allCases.map(\.rawValue)
+        let pack = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
+        lines += Set([String](try XCTUnwrap(pack.words).values) + [String](try XCTUnwrap(pack.hues).values)).map { Speech.english($0) }
         XCTAssertEqual(lines.filter { VoicePack.clip(for: $0) == nil }, [], "这些还没配音")
         for line in Set(lines) {
             let player = try AVAudioPlayer(contentsOf: XCTUnwrap(VoicePack.clip(for: line)))
@@ -951,6 +1022,8 @@ final class PaintTests: XCTestCase {
         let model = AppModel(store: ArtStore(root: folder), defaults: defaults)
         model.soundOn = false
         XCTAssertTrue(model.speechOn, "默认打开")
+        XCTAssertTrue(model.englishOn, "默认打开")
+        model.englishOn = false
         model.pick(category: .dino)
         XCTAssertEqual(model.speech.last, "恐龙")
         model.tap(.find("stego"))
@@ -972,6 +1045,18 @@ final class PaintTests: XCTestCase {
         XCTAssertEqual(model.speech.last, "皇冠")
         model.speech.praise(.find("stego"))
         XCTAssertTrue(try XCTUnwrap(model.speech.last).hasPrefix("剑龙画好啦"))
+
+        // 开着英语：先念中文名再念英文词，颜色念英文；没有英文名的照旧
+        model.englishOn = true
+        model.start(.find("stego"))
+        XCTAssertEqual(model.speech.last, "剑龙en:dinosaur")
+        model.pick(color: "#34c759")
+        XCTAssertEqual(model.speech.last, "en:green")
+        model.pick(color: "#d9601a")
+        XCTAssertEqual(model.speech.last, "南瓜色")
+        model.start(.find("blank"))
+        model.pick(color: "#34c759")
+        XCTAssertEqual(model.speech.last, "绿色", "空白画纸不玩英语")
 
         model.speechOn = false
         model.pick(color: "#ff3b30")

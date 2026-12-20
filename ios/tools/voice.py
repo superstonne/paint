@@ -1,6 +1,6 @@
-"""配音：故事书和小画家的朗读，全部用火山语音提前念好，装进 App，孩子听的时候不联网。
+"""配音：英语游戏和小画家的朗读，全部用火山语音提前念好，装进 App，孩子听的时候不联网。
 
-用法：F:/tts/venv/Scripts/python.exe ios/tools/voice.py 故事       所有故事书，结果在 原型/听故事/*-voice.js
+用法：F:/tts/venv/Scripts/python.exe ios/tools/voice.py 英语       英语游戏，结果在 原型/英语/voice.js
       F:/tts/venv/Scripts/python.exe ios/tools/voice.py 小画家     App 朗读，结果在 Resources/voices
 只念没念过、台词改过、换了音色或念得不对的。加 --redo "小狗|爷爷" 重念文字里含这些词的。
 火山的密钥由 opus-video/llm-explained/tts_volc.py 读取，这里不经手；发出去的只有台词。
@@ -17,14 +17,13 @@ DACEY, TIM = "en_female_dacey_uranus_bigtts", "en_male_tim_uranus_bigtts"
 # 角色 -> {语言: (音色, 升降调的倍数)}
 CAST = {
     "narr": {"zh": (NARRATOR, 1), "en": (TEACHER, 1)},
-    "grandpa": {"zh": ("zh_male_yuanboxiaoshu_uranus_bigtts", .86), "en": (TIM, .86)},
-    "grandma": {"zh": ("zh_female_popo_uranus_bigtts", 1), "en": (DACEY, .86)},
-    "girl": {"zh": ("zh_female_mengyatou_uranus_bigtts", 1), "en": (DACEY, 1.16)},
-    "dog": {"zh": ("zh_male_liangsangmengzai_uranus_bigtts", 1), "en": (TIM, 1.08)},
-    "cat": {"zh": ("zh_female_mizai_uranus_bigtts", 1), "en": (DACEY, 1.1)},
-    "mouse": {"zh": ("zh_male_naiqimengwa_uranus_bigtts", 1), "en": (DACEY, 1.32)},
+    # 英语游戏里的四个声音，每个词固定用其中一个
+    "fish": {"en": (DACEY, 1.3)},
+    "car": {"en": (TIM, 1.08)},
+    "cat": {"en": (DACEY, 1.14)},
+    "flower": {"en": (DACEY, 1.22)},
 }
-STORIES = ROOT / "原型" / "听故事"
+ENGLISH = ROOT / "原型" / "英语"
 
 
 def run(*args):
@@ -33,31 +32,11 @@ def run(*args):
 
 # ---------- 要念什么：[(键, 角色, 语言, 文字)] ----------
 
-def story_lines():
-    """每本书里写的话，加上公用的颜色名。键是 书/语言:编号；谁说的已经换成 [(音色, 升降调)]。"""
-    code = r"""
-const fs=require('fs'),path=require('path'),dir=process.argv[1],read=n=>fs.readFileSync(path.join(dir,n),'utf8').replace(/\r\n/g,'\n');
-/* 书文件只是往 BOOKS 里放东西，用到的画图函数在这里都是空的 */
-const nothing=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:nothing,apply:()=>nothing,construct:()=>nothing,set:()=>true}),BOOKS=[];
-const room=new Proxy({BOOKS},{has:(t,k)=>typeof k==='string',get:(t,k)=>k===Symbol.unscopables?undefined:k in t?t[k]:k in globalThis?globalThis[k]:nothing});
-const names=[...read('index.html').matchAll(/<script src="([a-z0-9-]+)\.js"/g)].map(m=>m[1]).filter(n=>!['engine','base-voice','shelf'].includes(n)&&fs.existsSync(path.join(dir,n+'.js')));
-for(const n of names)new Function('room','with(room){'+read(n+'.js')+'}')(room);
-const e=read('engine.js'),part=(a,b)=>{const i=e.indexOf('\n'+a);return e.slice(i,e.indexOf(b,i)+b.length)},out=[];
-const {LINES0,BOXES,EN_COLORS}=new Function(part('const LINES0={','\n};')+part('const BOXES=','\n')+part('const EN_COLORS=','\n')+';return{LINES0,BOXES,EN_COLORS}')();
-const put=(book,k,who,zh,en)=>{zh&&out.push([book+'/zh:'+k,who,'zh',zh,{}]);en&&out.push([book+'/en:'+k,who,'en',en,{}])};
-for(const k in LINES0)put('base',k,...LINES0[k]);
-BOXES.forEach(([n,l],i)=>{put('base','box-'+i,'narr',n+'的颜色');l.forEach(([c,h],j)=>put('base','c-'+h.slice(1),'narr',c.endsWith('色')?c:c+'色',i?null:EN_COLORS[j]))});
-for(const b of BOOKS){for(const k in b.lines)put(b.id,k,...b.lines[k]);for(const k in b.words)put(b.id,'w-'+k,'narr',...b.words[k]);out.filter(x=>x[0].startsWith(b.id+'/')).forEach(x=>x[4]=b.voices||{})}
-console.log(JSON.stringify(out))"""
-
-    def role(who, lang, borrowed):
-        if who in borrowed:
-            (speaker, pitch), bend = CAST[borrowed[who][0]][lang], borrowed[who][1]
-            return speaker, round(pitch * bend, 3)
-        return CAST[who][lang]
-
-    lines = json.loads(run("node", "-e", code, str(STORIES)).decode("utf-8"))
-    return [(key, [role(w, lang, borrowed) for w in who.split("+")], lang, text) for key, who, lang, text, borrowed in lines]
+def english_lines():
+    """lines.js 里的每一句英文，加上一直点不对时才用的中文。"""
+    code = """const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify(new Function(s+`;const o=[];for(const k in LINES){const [w,zh,en]=LINES[k];o.push(['en:'+k,w,'en',en]);if(HELP.test(k))o.push(['zh:'+k,w,'zh',zh])}return o`)()))"""
+    lines = json.loads(run("node", "-e", code, str(ENGLISH / "lines.js")).decode("utf-8"))
+    return [(key, [CAST[who if lang == "en" else "narr"][lang]], lang, text) for key, who, lang, text in lines]
 
 
 def app_lines():
@@ -85,7 +64,9 @@ def app_lines():
     said += [f"{n}的颜色" for n in re.findall(r'\.init\(id: "\w+", name: "([^"]+)", colors', pages)]
     said += names(swift("PaperEngine.swift"), "Tool") + names(swift("MagicPen.swift"), "MagicKind")
     said += re.findall(r'case \w+ = "([^"]+)"', speech) + list("一二三四五六七八九十")
-    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)]
+    # 涂能玩英语的画时，颜色和画的名字念英文，键前面加 en:
+    words = json.loads(run("node", "-e", "const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify(new Function(s+';return [...HUES.map(h=>h.en),...Object.keys(NOUNS)]')()))", str(ENGLISH / "lines.js")).decode("utf-8"))
+    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)] + [("en:" + w, [CAST["narr"]["en"]], "en", w) for w in dict.fromkeys(words)]
 
 
 # ---------- 念 ----------
@@ -149,20 +130,29 @@ def likeness(path, lang, text, ears):
     return difflib.SequenceMatcher(None, plain(text, lang), plain(heard, lang)).ratio(), heard
 
 
+def ears():
+    """听写用显卡，cuDNN 的库借 torch 带的那份。"""
+    import importlib.util, os
+    libs = os.path.join(os.path.dirname(importlib.util.find_spec("torch").origin), "lib")
+    os.add_dll_directory(libs)
+    os.environ["PATH"] = libs + os.pathsep + os.environ["PATH"]
+    from faster_whisper import WhisperModel
+    return WhisperModel("medium", device="cuda", compute_type="float16", local_files_only=True)
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("what")
     ask.add_argument("--redo")
-    ask.add_argument("--tries", type=int, default=3)
+    ask.add_argument("--tries", type=int, default=2)
     a = ask.parse_args()
     sys.path.insert(0, str(VOLC))
     sys.dont_write_bytecode = True
     import tts_volc
-    from faster_whisper import WhisperModel
     is_app = a.what == "小画家"
-    if not is_app and a.what != "故事":
-        raise SystemExit("只有两种：故事、小画家")
-    lines = app_lines() if is_app else story_lines()
+    if not is_app and a.what != "英语":
+        raise SystemExit("只有两种：英语、小画家")
+    lines = app_lines() if is_app else english_lines()
     # 每句的声音存在这里，文件名由文字和音色决定；换了台词或音色，自然就是新的一句
     shelf = ROOT / "ios" / "tools" / "voices" / a.what
     shelf.mkdir(parents=True, exist_ok=True)
@@ -185,27 +175,23 @@ def main():
         for line in lines:
             if re.search(a.redo, line[3]):
                 scores.pop(name(line), None)
-    began, quick, careful = time.time(), None, None
+    began, quick = time.time(), None
     for attempt in range(a.tries):
         left = [t for t in lines if scores.get(name(t), [0])[0] < .99 or not (shelf / f"{name(t)}.mp3").exists()]
         left = list({name(t): t for t in left}.values())
         print(f"第 {attempt + 1} 遍，要念 {len(left)} 句（一共 {len(lines)} 句）", flush=True)
         if not left:
             break
-        quick = quick or WhisperModel("small", device="cpu", compute_type="int8", local_files_only=True, cpu_threads=4, num_workers=4)
-        with ThreadPoolExecutor(4) as pool:
+        quick = quick or ears()
+        with ThreadPoolExecutor(6) as pool:
             made = list(pool.map(speak, left))
 
             def check(item):
                 line, path, draft = item
                 return (*item, *likeness(draft, line[2], line[3], quick))
 
+        with ThreadPoolExecutor(1) as pool:  # 显卡一次听一句
             checked = list(pool.map(check, made))
-            doubt = [x for x in checked if x[3] < .99]
-            if doubt:  # 小模型听不准的，换大一点的再听
-                careful = careful or WhisperModel("medium", device="cpu", compute_type="int8", local_files_only=True, cpu_threads=4, num_workers=4)
-                again = {x[1]: likeness(x[2], x[0][2], x[0][3], careful) for x in doubt}
-                checked = [(*x[:3], *max((x[3:5], again[x[1]]), key=lambda s: s[0])) if x[1] in again else x for x in checked]
         for line, path, draft, score, heard in checked:
             if score >= scores.get(path.stem, [-1])[0] or not path.exists():
                 draft.replace(path)
@@ -233,12 +219,10 @@ def main():
         (out / "voices.json").write_text(json.dumps(index, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8", newline="\n")
         size = sum(f.stat().st_size for f in out.iterdir())
     else:
-        size = 0
-        for book in dict.fromkeys(t[0].split("/")[0] for t in lines):  # 每本书一个文件，打开那本才读
-            pack = {t[0].split("/")[1]: base64.b64encode((shelf / f"{name(t)}.mp3").read_bytes()).decode() for t in lines if t[0].startswith(book + "/")}
-            target = STORIES / f"{book}-voice.js"
-            target.write_text(f"VOICES[{json.dumps(book)}]=" + json.dumps(pack) + ";\n", "utf-8", newline="\n")
-            size += target.stat().st_size
+        pack = {t[0]: base64.b64encode((shelf / f"{name(t)}.mp3").read_bytes()).decode() for t in lines}
+        target = ENGLISH / "voice.js"
+        target.write_text("window.VOICE=" + json.dumps(pack) + ";\n", "utf-8", newline="\n")
+        size = target.stat().st_size
     doubtful = sorted((v for v in scores.values() if v[0] < .99), key=lambda v: v[0])
     for score, text, heard in doubtful:
         print(f"可疑 {score:.2f} | {text} | 听到：{heard}")

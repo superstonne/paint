@@ -17,21 +17,22 @@ section.cat{background:var(--card);border-radius:20px;padding:16px 18px;margin-b
 .star{position:absolute;top:0;right:0;width:42px;height:42px;font-size:17px;line-height:1;color:#6a6a70;border-radius:50%;background:radial-gradient(circle,#fff 14px,#cfcfd6 14.5px 15px,transparent 15.5px)}.star[aria-pressed=true]{color:#7a4a00;background:radial-gradient(circle,#ffc93c 15px,transparent 15.5px)}.new{background:var(--blue);color:#fff;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700}.page .new{position:absolute;top:10px;left:10px;pointer-events:none}
 #find{width:100%;max-width:340px;min-height:44px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 16px;margin-bottom:14px;display:block}
 .switch{width:52px;height:40px;position:relative;flex:none;border-radius:14px}.switch::before{content:"";position:absolute;left:2px;top:6px;width:48px;height:28px;border-radius:14px;background:#c7c7cc;transition:.15s}.switch::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:4px;top:8px;transition:.15s;box-shadow:0 1px 3px #0004}.switch[aria-checked=true]::before{background:#34c759}.switch[aria-checked=true]::after{left:24px}
-.two{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}.story{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px}.story b{display:block}.story small{color:var(--soft)}.story.off b{color:var(--soft)}.move{width:40px;height:40px;flex:none;border-radius:10px;background:var(--bg);font-size:17px;line-height:1}
-.frame{background:#fff;border-radius:20px;padding:10px;position:sticky;top:80px}.frame iframe{width:100%;aspect-ratio:4/3;border:0;border-radius:12px;display:block}.story .new{display:inline-block;margin-left:6px}.frame p{margin:8px 6px 2px;color:var(--soft);font-size:14px}
+.move{width:40px;height:40px;flex:none;border-radius:10px;background:var(--bg);font-size:17px;line-height:1}
+/* 和 iPad 一样 4:3，上面多一条挑画的；宽度按窗口的高来，不用滚动就看得全 */
+.frame{background:#fff;border-radius:20px;padding:10px;max-width:max(320px,calc((100dvh - 250px)*4/3));margin:auto}.frame div{container-type:inline-size}.frame iframe{width:100%;height:calc(75cqw + 52px);border:0;border-radius:12px;display:block}
 .row{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:13px 18px;margin-bottom:8px}.row .when{color:var(--soft);font-size:14px;min-width:130px}.live{background:#e3f6e8;color:var(--green);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile{background:#fff;border-radius:20px;padding:18px 20px;min-width:0}.tile.wide{grid-column:1/-1}.tile h2{font-size:14px;font-weight:600;color:var(--soft);margin:0 0 6px}.tile .big{font-size:20px;line-height:1.35;font-weight:800;margin:0}.tile p{margin:4px 0 0;color:var(--soft)}.tile p.big{color:var(--ink)}.tile p.ok{color:var(--green)}.tile p.bad{color:var(--red)}.tile.plan{background:#e4effc}.tile.plan h2,.tile.plan p:not(.big){color:#3d5268}.tile .btn{margin-top:14px}.ask{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ask b{display:block}.ask small{color:var(--soft)}.tile .story{background:var(--bg);margin:10px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile{background:#fff;border-radius:20px;padding:18px 20px;min-width:0}.tile.wide{grid-column:1/-1}.tile h2{font-size:14px;font-weight:600;color:var(--soft);margin:0 0 6px}.tile .big{font-size:20px;line-height:1.35;font-weight:800;margin:0}.tile p{margin:4px 0 0;color:var(--soft)}.tile p.big{color:var(--ink)}.tile p.ok{color:var(--green)}.tile p.bad{color:var(--red)}.tile.plan{background:#e4effc}.tile.plan h2,.tile.plan p:not(.big){color:#3d5268}.tile .btn{margin-top:14px}.ask{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ask b{display:block}.ask small{color:var(--soft)}
 .list{list-style:none;margin:12px 0 0;padding:4px 14px;background:var(--bg);border-radius:14px;overflow:auto;overscroll-behavior:contain;max-height:260px}.plan .list{background:#ffffffb0}.list li{display:flex;gap:10px;padding:7px 0;align-items:baseline}.list li+li{border-top:1px solid var(--line)}.kind{flex:none;min-width:38px;text-align:center;border-radius:7px;padding:0 6px;font-size:13px;font-weight:700;background:#dcdce2;color:#48484d}.kind.up{background:#d9f2df;color:#1c6e30}.kind.pin{background:#ffedc9;color:#8a5600}
 dialog{border:0;border-radius:24px;padding:22px;width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);color:inherit;box-shadow:0 20px 60px #0005;overflow:auto}dialog::backdrop{background:#0006}dialog h2{margin:0;font-size:20px;outline:0}dialog p{margin:6px 0 0;color:var(--soft)}dialog .list{max-height:min(38dvh,300px)}dialog .seg{margin-top:12px}dialog input{width:100%;min-height:44px;margin-top:12px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.quick .btn{flex:1}.quick .btn[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}dialog .bad{color:var(--red);font-weight:600}.foot{display:flex;gap:10px;margin-top:16px}.foot .btn{flex:1;min-height:46px}.foot .go{flex:2}
 #pub{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c1c1e;color:#fff;border-radius:20px;padding:12px 14px 12px 22px;display:none;align-items:center;gap:12px;box-shadow:0 10px 34px #0004;width:max-content;max-width:calc(100vw - 24px)}#pub.on{display:flex}#pub span{margin-right:8px}#pub .btn{border:0}#pub .quiet{background:#ffffff22;color:#fff}
 #say{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;border-radius:12px;padding:9px 18px;opacity:0;transition:.2s;pointer-events:none;z-index:9}#say.on{opacity:1}#say.bad{background:var(--red)}
 #login{max-width:340px;margin:16vh auto 0;background:#fff;border-radius:24px;padding:30px;text-align:center}#login h1{font-size:24px}#login input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:18px 0 10px}#login .btn{width:100%;padding:12px}#login p{color:var(--red);min-height:24px;margin:8px 0 0}[hidden]{display:none!important}
 @media(max-width:860px){.tiles{grid-template-columns:1fr}}
-@media(max-width:640px){input,#find{font-size:16px!important}.bar{padding:8px 14px;gap:8px 12px}nav{order:3;width:100%}nav button{padding:6px 12px;flex:1 0 auto}#seen{display:none}main{padding:14px 14px 130px}section.cat{padding:12px}.head{gap:6px}.tile{padding:16px}.row{flex-wrap:wrap;gap:4px 12px;padding:12px 14px}.row .when{min-width:0}.row b.gap{flex:1 0 55%}.row>:last-child:not(.gap){margin-left:auto}#find{max-width:none}dialog{padding:18px}#pub{padding:10px 10px 10px 16px;gap:8px}}
+@media(max-width:640px){input,#find{font-size:16px!important}.bar{padding:8px 14px;gap:8px 12px}nav{order:3;width:100%}nav button{padding:6px 12px;flex:1 0 auto}#seen{display:none}main{padding:14px 14px 130px}section.cat{padding:12px}.head{gap:6px}.tile{padding:16px}.frame{margin:0 -14px;padding:0;border-radius:0;max-width:none}.frame iframe{border-radius:0}.row{flex-wrap:wrap;gap:4px 12px;padding:12px 14px}.row .when{min-width:0}.row b.gap{flex:1 0 55%}.row>:last-child:not(.gap){margin-left:auto}#find{max-width:none}dialog{padding:18px}#pub{padding:10px 10px 10px 16px;gap:8px}}
 </style>
 <form id="login" hidden><h1>小画家后台</h1><input id="pass" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码"><button class="btn go">登录</button><p role="alert"></p></form>
 <div id="app" hidden>
-  <header><div class="bar"><h1>小画家后台</h1><nav role="tablist"><button role="tab" data-tab="home">概览</button><button role="tab" data-tab="pages">画纸</button><button role="tab" data-tab="stories">故事</button><button role="tab" data-tab="log">版本记录</button><button role="tab" data-tab="visits">同步记录</button></nav><span class="gap"></span><span class="count" id="seen"></span><button class="btn" id="out">退出</button></div></header>
+  <header><div class="bar"><h1>小画家后台</h1><nav role="tablist"><button role="tab" data-tab="home">概览</button><button role="tab" data-tab="pages">画纸</button><button role="tab" data-tab="english">英语</button><button role="tab" data-tab="log">版本记录</button><button role="tab" data-tab="visits">同步记录</button></nav><span class="gap"></span><span class="count" id="seen"></span><button class="btn" id="out">退出</button></div></header>
   <main id="main"></main>
   <div id="pub"><span></span><button class="btn quiet" id="undo">放弃</button><button class="btn go" id="send">发布</button></div>
 </div>
@@ -39,7 +40,7 @@ dialog{border:0;border-radius:24px;padding:22px;width:min(480px,calc(100vw - 24p
 <div id="say" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k.startsWith('on')?e[k]=v:k in e&&k!=='role'?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!=null));return e};
-const EMPTY={hidden:[],pinned:[],storiesOff:[],storyOrder:[],categoryOrder:[],review:false,known:null},NS='http://www.w3.org/2000/svg';
+const EMPTY={hidden:[],pinned:[],categoryOrder:[],review:false,known:null},NS='http://www.w3.org/2000/svg';
 let S=null,live=EMPTY,draft=structuredClone(EMPTY),todo=[],tab='home';/* live 孩子现在看到的，draft 手上正在改的，todo 两者差在哪 */
 const api=async(path,body)=>{const r=await fetch('/admin/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({error:'没有连上'}));if(r.status===401){gate();throw new Error('请先登录')}if(!r.ok)throw new Error(d.error||'出错了');return d};
 let sayT;const say=(text,bad)=>{const e=$('#say');e.textContent=text;e.className=bad?'on bad':'on';clearTimeout(sayT);sayT=setTimeout(()=>e.className='',2800)};
@@ -47,12 +48,12 @@ const day=s=>{const d=new Date(s*1000);return`${d.getMonth()+1}月${d.getDate()}
 const off=(id,list='hidden')=>draft[list].includes(id),flip=(id,list='hidden')=>{draft[list]=off(id,list)?draft[list].filter(x=>x!==id):[...draft[list],id];draw()};
 const order=(all,ids)=>{const at=new Map(ids.map((x,i)=>[x,i]));return all.map((x,i)=>[at.has(x.id)?at.get(x.id):1e6+i,x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
 /* 换成另一份设定，会变什么。一条一句，底部的数目和确认框里的清单都用它 */
-const changes=(a,b)=>{const out=[],name=x=>x.title?x.title[0]:x.name,closed=new Set(S.categories.filter(c=>b.hidden.includes(c.id)).map(c=>c.id)),cat=new Map(S.categories.map(c=>[c.id,c.name]));
+const changes=(a,b)=>{const out=[],closed=new Set(S.categories.filter(c=>b.hidden.includes(c.id)).map(c=>c.id)),cat=new Map(S.categories.map(c=>[c.id,c.name]));
   const each=(key,list,yes,no,text)=>{const x=new Set(a[key]),y=new Set(b[key]);for(const i of list)if(x.has(i.id)!==y.has(i.id))out.push([y.has(i.id)?yes:no,text(i)])};
-  const seq=(key,list,text)=>{const x=order(list,a[key]),y=order(list,b[key]);if(x.some((v,i)=>v!==y[i]))out.push(['顺序',text+y.map(name).join('、')])};
-  each('hidden',S.categories,'下架','上架',c=>`整个“${c.name}”分类`);each('hidden',S.pages,'下架','上架',p=>`${p.name}（${cat.get(p.cat)||'画纸'}${closed.has(p.cat)&&!b.hidden.includes(p.id)?'，这个分类关着，还看不到':''}）`);each('storiesOff',S.stories,'下架','上架',s=>`故事《${name(s)}》`);
+  const seq=(key,list,text)=>{const x=order(list,a[key]),y=order(list,b[key]);if(x.some((v,i)=>v!==y[i]))out.push(['顺序',text+y.map(v=>v.name).join('、')])};
+  each('hidden',S.categories,'下架','上架',c=>`整个“${c.name}”分类`);each('hidden',S.pages,'下架','上架',p=>`${p.name}（${cat.get(p.cat)||'画纸'}${closed.has(p.cat)&&!b.hidden.includes(p.id)?'，这个分类关着，还看不到':''}）`);
   each('pinned',S.pages,'置顶','取消置顶',p=>p.name);const both=S.pages.filter(p=>a.pinned.includes(p.id)&&b.pinned.includes(p.id));seq('pinned',both,'置顶的画纸：');
-  seq('categoryOrder',S.categories,'分类：');seq('storyOrder',S.stories,'故事：');if(a.review!==b.review)out.push(['开关',b.review?'新内容先不上架，等你点头':'新内容传上来就直接上架']);
+  seq('categoryOrder',S.categories,'分类：');if(a.review!==b.review)out.push(['开关',b.review?'新内容先不上架，等你点头':'新内容传上来就直接上架']);
   const rank=['上架','下架','置顶','取消置顶','顺序','开关'];return out.sort((x,y)=>rank.indexOf(x[0])-rank.indexOf(y[0]))};
 const listed=items=>el('ul',{className:'list',tabIndex:items.length>5?0:-1},...items.map(([kind,text])=>el('li',{},el('span',{className:'kind'+({上架:' up',置顶:' pin'}[kind]||'')},kind),text)));
 const waiting=()=>S.plan&&S.plan.at>Date.now()/1000?S.plan:null,newest=()=>S.releases[0]?.id||0;
@@ -86,43 +87,40 @@ function fillPages(box){ /* 打字时只换下面的画纸，搜索框不动 */
 const busy=v=>!v.done&&Date.now()/1000-v.at<120;
 function drawHome(m){
   const tile=(title,big,cls,...more)=>el('section',{className:'tile'},el('h2',{},title),el('p',{className:'big '+cls},big),...more),p=text=>el('p',{},text);
-  const now=S.releases[0],id=newest(),plan=waiting(),v=S.visits[0],has=new Set(live.hidden),pages=S.pages.filter(x=>!has.has(x.id)&&!has.has(x.cat)).length,books=S.stories.filter(s=>!live.storiesOff.includes(s.id)).length;
+  const now=S.releases[0],id=newest(),plan=waiting(),v=S.visits[0],has=new Set(live.hidden),pages=S.pages.filter(x=>!has.has(x.id)&&!has.has(x.cat)).length;
   const got=!v?['还没来取过','','装上新版 App，连着网打开一次，就会来取。']:busy(v)?['正在取…','','过一会儿再来看。']:v.release!==id||!v.done?[id?`还没拿到第 ${id} 版`:'还没取完','',v.release===id?'上次没取完，下次打开 App 会自动更新。':'下次打开 App 会自动更新。']:v.got_pages<(S.uploaded||0)?['还没拿到新传上来的','','下次打开 App 会自动更新。']:['已经拿到最新的','ok',''];
   const due=S.visits.find(x=>x.expires>0)?.expires,noon=s=>new Date(s*1000).setHours(12,0,0,0),left=due&&Math.round((noon(due)-noon(Date.now()/1000))/864e5),over=due<=Date.now()/1000,soon=due&&left<=2;
   const box=el('div',{className:'tiles'});m.append(box);
   if(plan){const list=changes(live,plan.config);box.append(el('section',{className:'tile wide plan'},el('h2',{},'定时发布，正在等'),el('p',{className:'big'},`${time(plan.at)} 自动发布`),p((plan.note?plan.note+'。':'')+`到时候会变 ${list.length} 处。等着的时候不能再发布别的，想先发就先取消它。`),listed(list),el('button',{className:'btn',onclick:unplan},'取消定时')))}
-  box.append(tile('孩子现在看到的',now?`第 ${id} 版`:'电脑上传的原样','',p(`上架 ${pages} 张画纸、${books} 本故事`),p(now?time(now.at)+' 发布':'还没在这里发布过')),
+  box.append(tile('孩子现在看到的',now?`第 ${id} 版`:'电脑上传的原样','',p(`上架 ${pages} 张画纸`),p(now?time(now.at)+' 发布':'还没在这里发布过'),p(S.english?`英语是 ${time(S.english)} 做的`:'英语还没传上来')),
     tile('iPad 拿到没有',got[0],got[1],got[2]?p(got[2]):null,v?p('最近来取：'+ago(v.at)):null),
     due?tile('App 到期',over?`${day(due)}已经到期`:`${day(due)}到期，${left?`还剩 ${left} 天`:'就是今天'}`,soon?'bad':'',p(soon?'用 Sideloadly 重新装一次，不要先删 App，画不会丢。':'到期以后 App 打不开，快到的时候这里会变红。')):tile('App 到期','还不知道','',p('装上新版以后这里会显示。')));
-  const fp=S.pages.filter(x=>S.fresh.pages.includes(x.id)),fs=S.stories.filter(x=>S.fresh.stories.includes(x.id)),n=fp.length+fs.length,rest=fp.filter(x=>off(x.id)).length+fs.filter(x=>off(x.id,'storiesOff')).length,shut=[...new Set(fp.filter(x=>!off(x.id)&&off(x.cat)).map(x=>S.categories.find(c=>c.id===x.cat)?.name))].filter(Boolean);
-  box.append(el('section',{className:'tile wide'},el('h2',{},'新传上来的'),el('p',{className:'big'},n?[fp.length&&fp.length+' 张画纸',fs.length&&fs.length+' 本故事'].filter(Boolean).join('、')+(live.review&&rest?'，等你点头':''):'没有新的'),
-    n?p(live.review?rest?'孩子还看不到。点一下就上架，改完要发布。':'都上架了，发布以后孩子就看得到。':'已经直接上架了，孩子下次打开 App 就有。不想要的点一下下架。'):p('上次发布以后，没有传过新的画纸和故事。'),shut.length?p(`“${shut.join('”“')}”分类关着，要在画纸里打开，孩子才看得到。`):null,
+  const fp=S.pages.filter(x=>S.fresh.pages.includes(x.id)),n=fp.length,rest=fp.filter(x=>off(x.id)).length,shut=[...new Set(fp.filter(x=>!off(x.id)&&off(x.cat)).map(x=>S.categories.find(c=>c.id===x.cat)?.name))].filter(Boolean);
+  box.append(el('section',{className:'tile wide'},el('h2',{},'新传上来的'),el('p',{className:'big'},n?n+' 张画纸'+(live.review&&rest?'，等你点头':''):'没有新的'),
+    n?p(live.review?rest?'孩子还看不到。点一下就上架，改完要发布。':'都上架了，发布以后孩子就看得到。':'已经直接上架了，孩子下次打开 App 就有。不想要的点一下下架。'):p('上次发布以后，没有传过新的画纸。'),shut.length?p(`“${shut.join('”“')}”分类关着，要在画纸里打开，孩子才看得到。`):null,
     fp.length?el('div',{className:'grid'},...fp.slice(0,12).map(pageCard)):null,fp.length>12?el('button',{className:'btn',onclick:()=>go('pages')},`还有 ${fp.length-12} 张，去画纸里看`):null,
-    ...fs.map(s=>el('div',{className:'story'+(off(s.id,'storiesOff')?' off':'')},el('div',{className:'gap'},el('b',{},s.title[0]),el('small',{},s.title[1])),toggle(!off(s.id,'storiesOff'),s.title[0],()=>flipStory(s.id)))),
-    rest?el('button',{className:'btn go',onclick:()=>{draft.hidden=draft.hidden.filter(x=>!S.fresh.pages.includes(x));draft.storiesOff=draft.storiesOff.filter(x=>!S.fresh.stories.includes(x));draw()}},'全部上架'):null,
-    el('div',{className:'ask'},el('div',{className:'gap'},el('b',{},'新内容先不上架，等我点头'),el('small',{},'打开以后，再传上来的画纸和故事会先在这里等着。要发布才生效。')),toggle(draft.review,'新内容先不上架，等我点头',()=>{draft.review=!draft.review;draw()}))))}
+    rest?el('button',{className:'btn go',onclick:()=>{draft.hidden=draft.hidden.filter(x=>!S.fresh.pages.includes(x));draw()}},'全部上架'):null,
+    el('div',{className:'ask'},el('div',{className:'gap'},el('b',{},'新内容先不上架，等我点头'),el('small',{},'打开以后，再传上来的画纸会先在这里等着。要发布才生效。英语不用等，传上来就有。')),toggle(draft.review,'新内容先不上架，等我点头',()=>{draft.review=!draft.review;draw()}))))}
 
-let frame;const flipStory=id=>!off(id,'storiesOff')&&S.stories.filter(s=>!off(s.id,'storiesOff')).length<2?say('至少留一本故事',true):flip(id,'storiesOff');
-function drawStories(m){
-  if(!S.stories.length){m.append(el('p',{className:'note'},'故事还没传上来。传好以后刷新这一页就有了。'));return}
-  const list=order(S.stories,draft.storyOrder),on=list.filter(s=>!off(s.id,'storiesOff')),left=el('div');
-  list.forEach((s,i)=>{const gone=off(s.id,'storiesOff');left.append(el('div',{className:'story'+(gone?' off':'')},el('div',{className:'gap'},el('b',{},s.title[0],S.fresh.stories.includes(s.id)?el('span',{className:'new'},'新'):null),el('small',{},s.title[1])),...arrows(i,list.length,d=>shift(list,i,d,'storyOrder')),toggle(!gone,s.title[0],()=>flipStory(s.id))))});
-  const want=on.map(s=>s.id).join();frame=frame||el('iframe',{title:'书架预览'});
-  m.append(el('p',{className:'note'},'预览就是孩子看到的书架，改了马上跟着变，点一本可以直接试玩。'),el('div',{className:'two'},left,el('div',{className:'frame'},frame,el('p',{},'预览。发布以后孩子才看得到。'))));
-  frame.src='/admin/files/stories/index.html?shelf='+encodeURIComponent(want)}
+/* ---------- 英语 ---------- */
+let frame;const playing=()=>tab==='english'&&!!frame?.isConnected&&frame.dataset.version===String(S.english);/* 正在试玩就别重画，网页重新放进来会从头开始 */
+function drawEnglish(m){
+  if(!S.english){m.append(el('p',{className:'note'},'英语还没传上来。传好以后刷新这一页就有了。'));return}
+  frame=el('iframe',{title:'英语试玩',src:'/admin/files/english/index.html'});frame.dataset.version=S.english;
+  m.append(el('p',{className:'note'},'孩子涂完小鱼、小汽车、小猫、花朵、彩虹以后能玩。这里可以试玩。'),el('div',{className:'frame'},el('div',{},frame)))}
 
 function drawLog(m){
   m.append(el('p',{className:'note'},'每发布一次记一条。退回会把那一版重新发布一次，中间的记录都还在。'+(waiting()?'现在有一次定时发布在等，要先在概览里取消它，才能退回。':'')));const n=S.releases.length,wait=!!waiting();
-  S.releases.forEach((r,i)=>m.append(el('div',{className:'row'},el('span',{className:'when'},time(r.at)),el('b',{className:'gap'},`第 ${r.id} 版`,r.note?'　'+r.note:''),el('span',{className:'count'},`下架 ${r.config.hidden.length+r.config.storiesOff.length} 处`),i===0?el('span',{className:'live'},'正在用'):el('button',{className:'btn',disabled:wait,onclick:()=>publish(r.config,`退回到第 ${r.id} 版`,`退回到第 ${r.id} 版`)},'退回这一版'))));
+  S.releases.forEach((r,i)=>m.append(el('div',{className:'row'},el('span',{className:'when'},time(r.at)),el('b',{className:'gap'},`第 ${r.id} 版`,r.note?'　'+r.note:''),el('span',{className:'count'},`下架 ${r.config.hidden.length} 处`),i===0?el('span',{className:'live'},'正在用'):el('button',{className:'btn',disabled:wait,onclick:()=>publish(r.config,`退回到第 ${r.id} 版`,`退回到第 ${r.id} 版`)},'退回这一版'))));
   m.append(el('div',{className:'row'},el('span',{className:'when'},S.uploaded?time(S.uploaded):''),el('b',{className:'gap'},'电脑上传的原样，全部上架'),n?el('button',{className:'btn',disabled:wait,onclick:()=>publish({...EMPTY,known:live.known},'恢复成原样','恢复成原样')},'恢复原样'):el('span',{className:'live'},'正在用')))}
 
 /* App 每次来取的结果。三种：本来就是最新、更新到了、来了没取完 */
 function drawVisits(m){
   const word=id=>id?`第 ${id} 版`:'电脑上传的原样',all=S.visits;
   m.append(el('p',{className:'note'},all.length?'App 打开或回到前台时会来看有没有新的，最多十分钟一次。只记时间和版本号，不记是哪台设备，也不记孩子的任何信息。只留最近 200 条。':'还没有 App 来取过。装上新版、连着网打开小画家，这里就会有记录。'));
-  all.forEach(v=>{const p=v.had_pages<v.got_pages,s=v.had_stories<v.got_stories,late=busy(v);
-    const [text,cls]=late?['正在取…','']:!v.done?['没取完，下次会再试','bad']:p||s?['更新到'+word(v.release),'live']:['已经是最新的',''];
-    m.append(el('div',{className:'row'},el('span',{className:'when'},time(v.at)),el('span',{className:'count'},'App '+v.app),el('b',{className:'gap'},(p||s)?[p&&'画纸',s&&'故事'].filter(Boolean).join('、')+'有更新':''),el('span',{className:cls==='live'?'live':'count',style:cls==='bad'?'color:var(--red)':''},text)))})}
+  all.forEach(v=>{const p=v.had_pages<v.got_pages,s=v.had_english<v.got_english,late=busy(v);
+    const [text,cls]=late?['正在取…','']:!v.done?['没取完，下次会再试','bad']:p?['更新到'+word(v.release),'live']:s?['更新好了','live']:['已经是最新的',''];
+    m.append(el('div',{className:'row'},el('span',{className:'when'},time(v.at)),el('span',{className:'count'},'App '+v.app),el('b',{className:'gap'},(p||s)?[p&&'画纸',s&&'英语'].filter(Boolean).join('、')+'有更新':''),el('span',{className:cls==='live'?'live':'count',style:cls==='bad'?'color:var(--red)':''},text)))})}
 
 /* ---------- 发布 ---------- */
 const sheet=$('#ask');
@@ -131,7 +129,7 @@ function ask({title,lead,items,warn,extra,yes,run}){ /* 说清会变什么，再
   ok.onclick=async()=>{bad.textContent='';ok.disabled=true;try{await run()}catch(e){sheet.open?bad.textContent=e.message:say(e.message,true)}ok.disabled=false};
   sheet.replaceChildren(el('h2',{id:'ask-title',tabIndex:-1,autofocus:true},title),el('p',{},lead),...(items.length?[listed(items)]:[]),...(warn||[]).map(x=>el('p',{},x)),...(extra||[]),bad,el('div',{className:'foot'},el('button',{className:'btn',onclick:()=>sheet.close()},'再看看'),ok));sheet.showModal();return ok}
 function publish(config,title,note){
-  const items=changes(live,config),left=S.fresh.pages.filter(id=>config.hidden.includes(id)).length+S.fresh.stories.filter(id=>config.storiesOff.includes(id)).length,own=config!==draft&&todo.length;
+  const items=changes(live,config),left=S.fresh.pages.filter(id=>config.hidden.includes(id)).length,own=config!==draft&&todo.length;
   const memo=el('input',{maxLength:60,value:note||'',placeholder:'这次改了什么（可不填）',ariaLabel:'这次改了什么'}),at=el('input',{type:'datetime-local',ariaLabel:'什么时候发布'});
   const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16),eight=n=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(8,0,0,0);return d},today=new Date().getDay(),sat=eight((6-today+7)%7),past=sat<=new Date();if(past)sat.setDate(sat.getDate()+7);
   const quick=[['明早 8 点',eight(1)],[(past||today===0?'下':'这')+'周六早上 8 点',sat]].map(([text,d])=>el('button',{className:'btn',value:local(d),onclick:()=>{at.value=local(d);paint()}},text));
@@ -145,14 +143,14 @@ function unplan(){const config=S.plan.config,mine=todo.length>0;
   ask({title:'取消定时发布？',lead:mine?'你手上还有别的没发布的改动，取消以后，下面这些定时的改动就没有了。':'下面这些先不发布，会留在手上，可以接着改，也可以马上发布。',items:changes(live,config),yes:'取消定时',run:async()=>{try{await api('unplan',{})}catch(e){if(!mine)await load().catch(()=>{});throw e}await load(mine?draft:config).finally(()=>sheet.close());say('定时取消了')}})}
 
 function draw(){
-  const y=scrollY,m=$('#main'),typing=document.activeElement===find,plan=waiting();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));m.replaceChildren();({home:drawHome,pages:drawPages,stories:drawStories,log:drawLog,visits:drawVisits})[tab](m);if(typing)find.focus({preventScroll:true});scrollTo(0,y);
+  const y=scrollY,m=$('#main'),typing=document.activeElement===find,plan=waiting();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));if(!playing())m.replaceChildren(),({home:drawHome,pages:drawPages,english:drawEnglish,log:drawLog,visits:drawVisits})[tab](m);if(typing)find.focus({preventScroll:true});scrollTo(0,y);
   todo=changes(live,draft);$('#pub').classList.toggle('on',todo.length>0);$('#send').disabled=!!plan;$('#pub span').textContent=`改了 ${todo.length} 处，${plan?time(plan.at)+' 有定时发布在等，先在概览里取消它，才能发布':'还没发布'}`;
   $('#seen').textContent=S.visits[0]?`App 最近来取：${ago(S.visits[0].at)}`:'App 还没来取过'}
 let planT;
 async function load(keep){S=await api('state');live={...EMPTY,...S.live};draft=structuredClone(keep||live);$('#login').hidden=true;$('#app').hidden=false;draw();
   clearTimeout(planT);const wait=waiting()&&S.plan.at*1000-Date.now()+1500;if(wait&&wait<864e5)planT=setTimeout(refresh,wait)}
 /* 切回这一页、定时到点时重新看一眼；手上有没发布的改动就不动 */
-const refresh=()=>{if(S&&!document.hidden&&!$('#app').hidden&&!todo.length&&!sheet.open&&tab!=='stories')load().catch(()=>{})};
+const refresh=()=>{if(S&&!document.hidden&&!$('#app').hidden&&!todo.length&&!sheet.open)load().catch(()=>{})};
 document.addEventListener('visibilitychange',refresh);
 const go=name=>{tab=name;scrollTo(0,0);draw();const b=$(`[data-tab=${name}]`),n=b.parentNode;n.scrollLeft=b.offsetLeft-n.offsetLeft-(n.clientWidth-b.offsetWidth)/2};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));

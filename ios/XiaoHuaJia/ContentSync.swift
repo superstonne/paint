@@ -1,6 +1,6 @@
 import Foundation
 
-/// 从网上取最新的画纸、故事和声音。网上那份由 tools/upload.js 传到 Cloudflare。
+/// 从网上取最新的画纸、英语游戏和声音。网上那份由 tools/upload.js 传到 Cloudflare。
 /// 来取时只报 App 和内容的版本号，还有这个 App 哪天到期，后台好知道更新到了没有、该不该重装；孩子的画、名字、设备信息一概不发。
 enum ContentSync {
     enum Failure: LocalizedError {
@@ -40,18 +40,18 @@ enum ContentSync {
         var problem: Error = Failure.notSetUp
         for home in homes {
             do {
-                _ = try await get("/stories.json", home)
+                _ = try await get("/english.json", home)
                 return { try await get($0, home) }
             } catch { problem = error }
         }
         throw problem
     }
 
-    /// App 版本，和现在手上的画纸、故事是哪一版。
+    /// App 版本，和现在手上的画纸、英语游戏是哪一版。
     static func versions() -> [String: String] {
         ["X-App": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
          "X-Content": String(ContentStore.current.version),
-         "X-Stories": String(StoryPack.manifest(in: StoryPack.current())?.version ?? 0),
+         "X-English": String(EnglishPack.manifest(in: EnglishPack.current())?.version ?? 0),
          "X-Expires": expiry(of: Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")).map { String(Int($0.timeIntervalSince1970)) } ?? "0"]
     }
 

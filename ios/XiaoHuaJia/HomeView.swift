@@ -57,7 +57,7 @@ struct HomeView: View {
             model.go(screen)
         } label: {
             HStack(spacing: 10 * u) {
-                Icon(name: icon, size: 28 * u, fill: icon == "book" ? .hex("#ffd60a") : .clear).foregroundColor(theme.accent)
+                Icon(name: icon, size: 28 * u).foregroundColor(theme.accent)
                 Text(title).font(.round(18 * u))
             }
             .padding(.horizontal, 20 * u)
@@ -95,7 +95,6 @@ struct HomeView: View {
             }
             Spacer()
             tally
-            door("听故事", icon: "book", to: .story)
             door("我的画册", icon: "album", to: .album)
             HoldButton(name: "家长区，按住两秒进入") {
                 model.overlay = .parent
@@ -336,14 +335,23 @@ struct AgainView: View {
 
     var body: some View {
         if let page = model.chosen, let latest = store.progress[page.id]?.latest {
+            let canPlay = latest.isDone == true && model.canPlay(page), width: CGFloat = canPlay ? 272 : 320
             Panel(title: page.name) {
                 HStack(spacing: 24 * u) {
-                    choice("接着画", icon: "pen") {
+                    if canPlay {
+                        choice("和它玩", icon: "hand", width: width) {
+                            model.play(latest)
+                        } picture: {
+                            ArtPicture(art: latest)
+                        }
+                        .modifier(Beckon())
+                    }
+                    choice("接着画", icon: "pen", width: width) {
                         model.resume(latest)
                     } picture: {
                         ArtPicture(art: latest)
                     }
-                    choice("画张新的", icon: "plus") {
+                    choice("画张新的", icon: "plus", width: width) {
                         model.start(page)
                     } picture: {
                         PagePicture(page: page)
@@ -353,7 +361,7 @@ struct AgainView: View {
         }
     }
 
-    private func choice<Picture: View>(_ title: String, icon: String, action: @escaping () -> Void,
+    private func choice<Picture: View>(_ title: String, icon: String, width: CGFloat, action: @escaping () -> Void,
                                        @ViewBuilder picture: () -> Picture) -> some View {
         let shape = RoundedRectangle(cornerRadius: 22 * u, style: .continuous)
         return Button {
@@ -362,7 +370,7 @@ struct AgainView: View {
         } label: {
             VStack(spacing: 14 * u) {
                 picture()
-                    .frame(width: 320 * u, height: 240 * u)
+                    .frame(width: width * u, height: width * 0.75 * u)
                     .background(Color.white)
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(Color.black.opacity(0.12), lineWidth: 1))

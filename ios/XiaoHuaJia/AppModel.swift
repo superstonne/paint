@@ -1,11 +1,7 @@
 import SwiftUI
 
-enum Screen: Equatable { case home, draw, album, story }
+enum Screen: Equatable { case home, draw, album, english }
 
-enum LanguageSetting: String, CaseIterable {
-    case chinese = "zh", english = "en"
-    var name: String { self == .chinese ? "中文" : "English" }
-}
 enum Overlay: Equatable { case done, parent, rest, pages, again }
 
 enum LookSetting: Int, CaseIterable {
@@ -42,6 +38,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var theme = Theme.day
     @Published private(set) var engine: PaperEngine?
     @Published private(set) var finished: UIImage?
+    /// 正在玩的英语，画还没准备好时是空的。
+    @Published private(set) var lesson: Lesson?
     /// 正在回放画画的过程。
     @Published private(set) var replay: Replay?
     /// 这张画有没有记录可以回放。
@@ -90,9 +88,9 @@ final class AppModel: ObservableObject {
             engine?.stayInside = stayInside
         }
     }
-    /// 故事用哪种语言讲。书架上只放这一种。
-    @Published var language: LanguageSetting {
-        didSet { defaults.set(language.rawValue, forKey: "language") }
+    /// 玩英语。关掉以后没有“玩”的按钮，也没有画来敲门，颜色念中文。
+    @Published var englishOn: Bool {
+        didSet { defaults.set(englishOn, forKey: "english") }
     }
     /// 休息提醒，单位分钟，0 表示关。
     @Published var restMinutes: Int {
@@ -114,7 +112,7 @@ final class AppModel: ObservableObject {
     private var pendingSave: Task<Void, Never>?
 
     init(store: ArtStore? = nil, library: PageLibrary? = nil, defaults: UserDefaults = .standard) {
-        defaults.register(defaults: ["sound": true, "speech": true, "stay": true])
+        defaults.register(defaults: ["sound": true, "speech": true, "stay": true, "english": true])
         self.library = library ?? PageLibrary()
         self.store = store ?? ArtStore()
         self.defaults = defaults
@@ -122,7 +120,7 @@ final class AppModel: ObservableObject {
         soundOn = defaults.bool(forKey: "sound")
         speechOn = defaults.bool(forKey: "speech")
         stayInside = defaults.bool(forKey: "stay")
-        language = LanguageSetting(rawValue: defaults.string(forKey: "language") ?? "") ?? .chinese
+        englishOn = defaults.bool(forKey: "english")
         restMinutes = defaults.integer(forKey: "rest")
         newPages = Set(defaults.stringArray(forKey: "newPages") ?? [])
         sound.enabled = soundOn
@@ -144,7 +142,7 @@ final class AppModel: ObservableObject {
 
     // MARK: 同步新画纸
 
-    /// 从网上取最新的画纸和故事。取不到就保持原样，不影响画画。
+    /// 从网上取最新的画纸和英语游戏。取不到就保持原样，不影响画画。
     /// 打开 App 时会悄悄做一次：不出声，也不报错，新画纸上照样有红点。
     func sync(quietly: Bool = false, connect: () async throws -> ContentSync.Fetch = ContentSync.connect) async {
         guard !isSyncing else { return }
@@ -157,15 +155,15 @@ final class AppModel: ObservableObject {
             if let drawn { arrived(drawn) }
             let pictures = try await Page.fetchPictures(fetch)
             arrived(pictures)
-            let hasStories = try await StoryPack.fetch(fetch)
+            let hasEnglish = try await EnglishPack.fetch(fetch)
             _ = try await VoicePack.fetch(fetch) // 新画纸的名字也要会念
             _ = try? await fetch("/done") // 告诉后台都取完了，说不上也不要紧
-            guard drawn != nil || !pictures.isEmpty || hasStories else {
+            guard drawn != nil || !pictures.isEmpty || hasEnglish else {
                 syncMessage = quietly ? nil : "已经是最新的了"
                 return
             }
             let added = (drawn ?? []) + pictures
-            let news = [added.isEmpty ? nil : "来了 \(added.count) 张新画纸", hasStories ? "故事也更新了" : nil].compactMap { $0 }
+            let news = [added.isEmpty ? nil : "来了 \(added.count) 张新画纸", hasEnglish ? "英语游戏更新了" : nil].compactMap { $0 }
             syncMessage = news.isEmpty ? "更新好了" : news.joined(separator: "，")
             if !quietly { speech.say(added.isEmpty ? .updated : .newPages) }
         } catch {
@@ -232,6 +230,7 @@ final class AppModel: ObservableObject {
     func go(_ target: Screen) {
         saveNow()
         engine?.history.releaseMemory()
+        lesson = nil
         screen = target
         updateLook()
     }
@@ -279,7 +278,9 @@ final class AppModel: ObservableObject {
         self.engine = engine
         lastPage = engine.page.id
         screen = .draw
-        speech.say(engine.page.spokenName, engine.guide == nil ? "" : Speech.Line.trace.rawValue)
+        // 先念中文名，再念一个简单的英文词：“霸王龙，dinosaur”
+        speech.say(engine.page.spokenName, canPlay(engine.page) ? Speech.english(EnglishPack.word(engine.page.id)) : "",
+                   engine.guide == nil ? "" : Speech.Line.trace.rawValue)
     }
 
     /// 描线画纸：碰到纸、描完一笔、全部描完。
@@ -319,15 +320,76 @@ final class AppModel: ObservableObject {
         if let stage, page.kind == "count" {
             // 跳一个念一个，数完再夸
             stage.onCount = { [weak self] n in self?.speech.say(Speech.numbers[min(n, 10) - 1]) }
-            stage.onFinish = { [weak self] in self?.speech.praise(page) }
+            stage.onFinish = { [weak self] in self?.praise(page) }
             return
         }
         Task { [weak self] in // 等音乐响完再夸
             try? await Task.sleep(nanoseconds: 700_000_000)
             guard let self, self.overlay == .done else { return }
-            self.speech.praise(page)
+            self.praise(page)
         }
     }
+
+    private func praise(_ page: Page) {
+        speech.praise(page, then: canPlay(page) ? .play : nil)
+    }
+
+    // MARK: 玩英语
+
+    /// 朗读关着就没法玩，全靠听。
+    func canPlay(_ page: Page) -> Bool { englishOn && speechOn && EnglishPack.word(page.id) != nil }
+
+    /// “画好啦”里点“玩”，玩的就是刚画好的这张。
+    func playFinished() {
+        guard let engine, canPlay(engine.page) else { return }
+        let page = engine.page.id
+        overlay = nil
+        begin(.play, fresh: engine, friends(of: page))
+    }
+
+    /// 图库里点一张画好的，直接去玩。
+    func play(_ art: Art) {
+        overlay = nil
+        lastPage = art.page
+        begin(.play, [art] + friends(of: art.page))
+    }
+
+    /// 每天第一次打开图库，以前画好的两三张来敲门。不满两种就不来。
+    func knockIfDue(now: Date = Date()) {
+        guard englishOn, speechOn, screen == .home, overlay == nil else { return }
+        let day = Calendar.current.startOfDay(for: now)
+        guard defaults.object(forKey: "knocked") as? Date != day else { return }
+        var seen = Set<String>()
+        let guests = store.progress.filter { $0.value.isDone && $0.value.latest.updated < day }.map(\.value.latest).shuffled()
+            .filter { art in EnglishPack.word(art.page).map { seen.insert($0).inserted } ?? false }
+        guard guests.count > 1 else { return }
+        defaults.set(day, forKey: "knocked")
+        begin(.knock, Array(guests.prefix(4)))
+    }
+
+    /// 先翻到游戏那一页，再一张张准备画，界面不会卡住。
+    private func begin(_ start: Lesson.Start, fresh: PaperEngine? = nil, _ list: [Art]) {
+        speech.hush()
+        go(.english)
+        sound.tone(660, 0.1, volume: 0.14, slide: 990)
+        Task { [weak self] in
+            await Task.yield()
+            var arts = [fresh.flatMap { EnglishArt($0) }].compactMap { $0 }
+            for art in list {
+                await Task.yield()
+                guard let self, self.screen == .english else { return } // 等不及，已经退出去了
+                if let art = EnglishArt(self.store.open(art)) { arts.append(art) }
+            }
+            guard let self, self.screen == .english else { return }
+            if arts.isEmpty { self.go(.home) } else { self.lesson = Lesson(start: start, arts: arts) }
+        }
+    }
+
+    /// “大家都来”要用的另外几张，画好的才算。
+    private func friends(of page: String) -> [Art] {
+        Self.gang.filter { $0 != page }.compactMap { store.progress[$0] }.filter(\.isDone).map(\.latest)
+    }
+    static let gang = ["fish", "car", "cat", "flower", "rainbow"]
 
     /// 再点一次就停。放完回到会动的画。
     func toggleReplay() {
@@ -427,7 +489,11 @@ final class AppModel: ObservableObject {
             tool = .fill
             engine?.tool = .fill
         }
-        speech.say(PaintColor.spokenName(color))
+        if let page = engine?.page, canPlay(page), let hue = EnglishPack.hue(color) {
+            speech.say(Speech.english(hue))
+        } else {
+            speech.say(PaintColor.spokenName(color))
+        }
         let index = ColorBox.all[colorBox].colors.firstIndex { $0.hex == color } ?? 0
         sound.tone(400 + Double(index) * 45, 0.09, volume: 0.12)
     }
@@ -491,7 +557,7 @@ final class AppModel: ObservableObject {
     }
 
     func tick(seconds: Int) {
-        guard screen == .draw || screen == .story else { // 听故事也算时间
+        guard screen == .draw || screen == .english else { // 玩英语也算时间
             updateLook()
             return
         }

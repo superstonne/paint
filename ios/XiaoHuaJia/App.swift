@@ -31,14 +31,22 @@ struct RootView: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
-        .task { if !Demo.isOn { await model.syncIfStale() } } // 打开时、回到前台时，悄悄看看有没有新画纸、新故事
+        .task {
+            guard !Demo.isOn else { return }
+            EnglishPack.removeStories()
+            model.knockIfDue()
+            await model.syncIfStale()
+        } // 打开时、回到前台时，悄悄看看有没有新画纸；以前的画也可能来敲门
         .onReceive(clock) { _ in
             if phase == .active { model.tick(seconds: 5) }
         }
         .onChange(of: phase) { phase in
             if phase == .active {
                 model.tick(seconds: 0)
-                if !Demo.isOn { Task { await model.syncIfStale() } }
+                if !Demo.isOn {
+                    model.knockIfDue()
+                    Task { await model.syncIfStale() }
+                }
             } else {
                 model.enterBackground()
             }
@@ -71,8 +79,8 @@ struct RootView: View {
             HomeView()
         case .album:
             AlbumView()
-        case .story:
-            StoryView()
+        case .english:
+            EnglishView()
         case .draw:
             if let engine = model.engine { DrawView(engine: engine).id(engine.artID) }
         }
@@ -89,7 +97,7 @@ struct RootView: View {
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world|play -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world|play|englishcat|knock -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -112,11 +120,23 @@ enum Demo {
         model.speech.enabled = false // 只关声音，界面照常显示朗读按钮
         model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
         if target == "home" { return model }
-        if target.hasPrefix("story") { // storymake 打扮自己，storyplay 讲故事
-            let step = String(target.dropFirst(5))
-            let paint = ##""girl":{"hair":"#a2704a","skin":"#ffe0c8","top":"#ff8fc0","hem":"#a259e6"},"grandpa":{"hat":"#ffd60a","band":"#ff5a4d","skin":"#ffe0c8","shirt":"#5ac8fa","pants":"#2f7bf6"},"turnip":{"root":"#ffe0c8","top":"#a259e6","leaf1":"#8fd14f","leaf2":"#34c759","leaf3":"#8fd14f"}"##
-            StoryPack.save(step == "make" ? #"{"demo":"make"}"# : "{\"demo\":\"\(step)\",\"me\":{\"face\":0,\"hair\":1,\"eyes\":0,\"clothes\":0,\"extra\":0},\"paint\":{\(paint)}}")
-            model.go(.story)
+        if target.hasPrefix("english") || target == "knock" { // 用画好的五张玩；englishtrex 玩霸王龙
+            let first = target.count > 7 ? String(target.dropFirst(7)) : "cat"
+            for id in AppModel.gang.filter({ $0 != first }) + (target == "knock" ? [] : [first]) {
+                model.start(Page.find(id))
+                guard let engine = model.engine else { continue }
+                colour(engine)
+                model.finish()
+                model.overlay = nil
+            }
+            model.speechOn = true // 朗读开着才能玩；模拟器里听不到没关系
+            if target == "knock" {
+                model.go(.home)
+                UserDefaults(suiteName: "demo")?.removeObject(forKey: "knocked")
+                model.knockIfDue(now: Date().addingTimeInterval(86400))
+            } else {
+                model.playFinished()
+            }
             return model
         }
         if target == "parent" {
@@ -128,11 +148,7 @@ enum Demo {
             if let engine = model.engine {
                 engine.color = "#bfe6ff"
                 engine.fill(at: CGPoint(x: 790, y: 300))
-                for (i, region) in engine.page.regions.enumerated() {
-                    engine.color = PaintColor.all[(i * 3 + 1) % 10].hex
-                    let box = region.boundingBoxOfPath
-                    engine.fill(at: CGPoint(x: box.midX, y: box.midY))
-                }
+                colour(engine)
             }
             model.finish()
             model.stage?.loops = true
@@ -234,6 +250,15 @@ enum Demo {
         default: model.pick(color: "#34c759")
         }
         return model
+    }
+
+    /// 每一块都涂上颜色。
+    static func colour(_ engine: PaperEngine) {
+        for (i, region) in engine.page.regions.enumerated() {
+            engine.color = PaintColor.all[(i * 3 + 1) % 10].hex
+            let box = region.boundingBoxOfPath
+            engine.fill(at: CGPoint(x: box.midX, y: box.midY))
+        }
     }
 
     private static func engine(_ model: AppModel, sticks kind: String, color: String, at p: CGPoint) {

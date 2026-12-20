@@ -1,5 +1,5 @@
-# 故事包按字节核对，换行不能被改
-ios/XiaoHuaJia/Resources/stories/* -text
-原型/听故事/*.js -text
+# 英语包按字节核对，换行不能被改
+ios/XiaoHuaJia/Resources/english/* -text
+原型/英语/*.js -text
 ios/XiaoHuaJia/Resources/voices/* -text
 *.mp3 binary

@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "2"
-    MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.3"
+    CURRENT_PROJECT_VERSION: "4"
   configs:
     Debug:
       SWIFT_OPTIMIZATION_LEVEL: "-O" # 图片变画纸要算近两百万个像素，不优化会很慢
@@ -19,11 +19,11 @@ targets:
     platform: iOS
     sources:
       - path: XiaoHuaJia
-        excludes: ["Resources/raster", "Resources/stories", "Resources/voices"]
+        excludes: ["Resources/raster", "Resources/english", "Resources/voices"]
       - path: XiaoHuaJia/Resources/raster
         type: folder
         buildPhase: resources
-      - path: XiaoHuaJia/Resources/stories
+      - path: XiaoHuaJia/Resources/english
         type: folder
         buildPhase: resources
       - path: XiaoHuaJia/Resources/voices

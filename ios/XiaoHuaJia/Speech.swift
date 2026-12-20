@@ -24,6 +24,7 @@ final class Speech: NSObject, AVAudioPlayerDelegate {
         case newPages = "新画纸来啦！"
         case updated = "更新好啦！"
         case mine = "我的画"
+        case play = "来和它玩！"
     }
 
     var enabled = true {
@@ -47,6 +48,12 @@ final class Speech: NSObject, AVAudioPlayerDelegate {
     }
 
     func say(_ line: Line) { say(line.rawValue) }
+
+    /// 英文词在声音清单里前面带 en:，免得和中文混在一起。
+    static func english(_ word: String?) -> String { word.map { "en:" + $0 } ?? "" }
+
+    /// 马上安静，要换别的来说话了。
+    func hush() { stop() }
 
     private func stop() {
         waiting = []
@@ -75,9 +82,9 @@ final class Speech: NSObject, AVAudioPlayerDelegate {
     static let numbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
     private static let praises: [Line] = [.good1, .good2, .good3, .good4, .good5, .good6]
 
-    func praise(_ page: Page) {
+    func praise(_ page: Page, then line: Line? = nil) {
         let word = (Self.praises.randomElement() ?? .good1).rawValue
-        if page.id == "blank" { say(word) } else { say(page.spokenName, word) }
+        say(page.id == "blank" ? "" : page.spokenName, word, line?.rawValue ?? "")
     }
 }
 

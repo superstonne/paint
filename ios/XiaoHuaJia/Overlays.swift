@@ -61,13 +61,18 @@ struct DoneView: View {
             }
             HStack(spacing: 16 * u) {
                 PillButton(title: "接着画", icon: "pen") { model.overlay = nil }
-                PillButton(title: "去图库", icon: "plus", isMain: true) {
+                PillButton(title: "去图库", icon: "plus", isMain: !canPlay) {
                     model.overlay = nil
                     model.go(.home)
+                }
+                if canPlay {
+                    PillButton(title: "和它玩", icon: "hand", isMain: true) { model.playFinished() }.modifier(Beckon())
                 }
             }
         }
     }
+
+    private var canPlay: Bool { model.engine.map { model.canPlay($0.page) } ?? false }
 
     /// 看看自己是怎么画出来的。
     private var replayButton: some View {
@@ -97,6 +102,21 @@ struct DoneView: View {
         .shadow(color: Color.black.opacity(0.18), radius: 20 * u, y: 10 * u)
         .rotationEffect(.degrees(-1.5))
         .accessibilityLabel("刚画好的作品")
+    }
+}
+
+/// 轻轻地一大一小，告诉不识字的孩子点这里。
+struct Beckon: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isBig = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isBig ? 1.07 : 1)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { isBig = true }
+            }
     }
 }
 
@@ -144,7 +164,12 @@ struct ParentView: View {
                 line
                 row("朗读") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.speechOn) }
                 line
-                row("故事语言") { Segments(options: LanguageSetting.allCases.map { Choice($0, $0.name) }, value: $model.language) }
+                row("玩英语") {
+                    HStack(spacing: 10 * u) {
+                        note(model.englishOn ? EnglishPack.note() ?? "画好一张，点“和它玩”" : nil)
+                        Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.englishOn)
+                    }
+                }
                 line
                 row("涂色不出线") { Segments(options: [Choice(true, "开"), Choice(false, "关")], value: $model.stayInside) }
                 line
@@ -156,6 +181,8 @@ struct ParentView: View {
                 row("画册") { clearControl }
             }
             .frame(width: 640 * u)
+            Text("彩虹那张的英文改编自 Ursula Nafula 的 The Rainbow，African Storybook，CC BY 4.0")
+                .font(.system(size: 12 * u)).foregroundColor(theme.secondary)
             PillButton(title: "回去画画", isMain: true) { model.overlay = nil }
         }
     }
