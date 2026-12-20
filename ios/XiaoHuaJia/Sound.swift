@@ -44,6 +44,23 @@ final class Sound {
         player.play()
     }
 
+    /// 答对：四个往上走的音，清脆。和英语游戏里一样。
+    func right() {
+        for (i, f) in [784.0, 1047, 1319, 1568].enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.085) { [weak self] in
+                self?.tone(f, 0.32, volume: 0.18)
+            }
+        }
+    }
+
+    /// 不是这个：两个往下走的低音，不刺耳。
+    func wrong() {
+        tone(300, 0.2, volume: 0.24, slide: 250)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.tone(225, 0.3, volume: 0.24, slide: 180)
+        }
+    }
+
     func fanfare() {
         for (i, f) in [523.0, 659, 784, 1047].enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) { [weak self] in

@@ -66,7 +66,13 @@ def app_lines():
     said += re.findall(r'case \w+ = "([^"]+)"', speech) + list("一二三四五六七八九十")
     # 涂能玩英语的画时，颜色和画的名字念英文，键前面加 en:
     words = json.loads(run("node", "-e", "const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify(new Function(s+';return [...HUES.map(h=>h.en),...Object.keys(NOUNS)]')()))", str(ENGLISH / "lines.js")).decode("utf-8"))
-    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)] + [("en:" + w, [CAST["narr"]["en"]], "en", w) for w in dict.fromkeys(words)]
+    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)] + [("en:" + w, [CAST["narr"]["en"]], "en", w) for w in dict.fromkeys(words)] + meadow_lines(words)
+
+
+def meadow_lines(words):
+    """“我的世界”里的听音找画：Where is the cat? / It's a cat! / 小猫在哪儿？和英语游戏里是同样的句子，念过的直接拿来。"""
+    keys = {kind + w.replace(" ", "-", 1) for w in words for kind in ("en:find-", "en:its-", "zh:find-")}
+    return [t for t in english_lines() if t[0] in keys]
 
 
 # ---------- 念 ----------
@@ -158,6 +164,8 @@ def main():
     shelf.mkdir(parents=True, exist_ok=True)
     book = shelf / "scores.json"
     scores = json.loads(book.read_text("utf-8")) if book.exists() else {}
+    other = shelf.parent / ("英语" if is_app else "小画家") / "scores.json"
+    known = json.loads(other.read_text("utf-8")) if other.exists() else {}
 
     def name(line):
         return hashlib.sha1(json.dumps([line[3], line[1]], ensure_ascii=False).encode()).hexdigest()[:16]
@@ -170,6 +178,11 @@ def main():
         draft = shelf / f"{name(line)}.new.mp3"
         polish([(synth(clean(line[3]), speaker, tts_volc), pitch) for speaker, pitch in line[1]], 24000, draft)
         return line, path, draft
+
+    for key in {name(t) for t in lines} - scores.keys():  # 另一边念过同一句，就不再花钱念
+        if key in known and (other.parent / f"{key}.mp3").exists():
+            (shelf / f"{key}.mp3").write_bytes((other.parent / f"{key}.mp3").read_bytes())
+            scores[key] = known[key]
 
     if a.redo:
         for line in lines:

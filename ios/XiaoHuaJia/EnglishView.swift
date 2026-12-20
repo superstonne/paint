@@ -56,7 +56,7 @@ struct EnglishView: View {
         ZStack(alignment: .topLeading) {
             if let lesson = model.lesson {
                 EnglishHost(lesson: lesson, isResting: model.overlay != nil, mute: .init(sound: !model.soundOn, speech: !model.speechOn),
-                            isNight: model.theme.isNight, onReady: { isReady = true }, onExit: { model.go(.home) })
+                            isNight: model.theme.isNight, onReady: { isReady = true }, onExit: { model.go(model.englishReturn) })
             }
             if !isReady { // 还没打开时也能退出去，不会卡在空白页
                 ProgressView().scaleEffect(2).frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -50,7 +50,7 @@ struct DoneView: View {
     @Environment(\.unit) private var u
 
     var body: some View {
-        Panel(title: "画好啦！") {
+        Panel(title: model.engine?.isBlank == false ? "画好啦！已加入我的世界" : "画好啦！") {
             HStack(spacing: 26 * u) {
                 if let image = model.finished {
                     picture(image).overlay(alignment: .bottomTrailing) {
@@ -61,7 +61,13 @@ struct DoneView: View {
             }
             HStack(spacing: 16 * u) {
                 PillButton(title: "接着画", icon: "pen") { model.overlay = nil }
-                PillButton(title: "去图库", icon: "plus", isMain: !canPlay) {
+                if model.engine?.isBlank == false {
+                    PillButton(title: "去世界", isMain: !canPlay) {
+                        model.overlay = nil
+                        model.go(.world)
+                    }
+                }
+                PillButton(title: "去图库", icon: "plus") {
                     model.overlay = nil
                     model.go(.home)
                 }

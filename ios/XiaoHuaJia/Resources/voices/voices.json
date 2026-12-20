@@ -99,6 +99,238 @@
   "file": "c40e11021d978b55.mp3",
   "size": 4125
  },
+ "en:find-animal": {
+  "file": "a48c2f5fd9219ced.mp3",
+  "size": 7725
+ },
+ "en:find-astronaut": {
+  "file": "bde976121c986f62.mp3",
+  "size": 10461
+ },
+ "en:find-bear": {
+  "file": "2ddff36053a7675a.mp3",
+  "size": 7149
+ },
+ "en:find-bird": {
+  "file": "659018d34233eebd.mp3",
+  "size": 7149
+ },
+ "en:find-boat": {
+  "file": "840f025713a796e7.mp3",
+  "size": 6717
+ },
+ "en:find-building": {
+  "file": "e26214bd3c5d3b9b.mp3",
+  "size": 7869
+ },
+ "en:find-butterfly": {
+  "file": "3e25e78263e80575.mp3",
+  "size": 9453
+ },
+ "en:find-cake": {
+  "file": "7f6aa8f4482f17af.mp3",
+  "size": 7869
+ },
+ "en:find-car": {
+  "file": "87eca38b228666bb.mp3",
+  "size": 7581
+ },
+ "en:find-carriage": {
+  "file": "fc1c39077e0be563.mp3",
+  "size": 8445
+ },
+ "en:find-castle": {
+  "file": "5447969ab8d589af.mp3",
+  "size": 8445
+ },
+ "en:find-cat": {
+  "file": "91f9bf8e7b5138b0.mp3",
+  "size": 7869
+ },
+ "en:find-caterpillar": {
+  "file": "4ee833dc90722fd3.mp3",
+  "size": 9165
+ },
+ "en:find-circle": {
+  "file": "d5990fcfe203c21e.mp3",
+  "size": 8157
+ },
+ "en:find-cloud": {
+  "file": "b0be5c426bfda75b.mp3",
+  "size": 7869
+ },
+ "en:find-crab": {
+  "file": "29f406c2136ef4ee.mp3",
+  "size": 7293
+ },
+ "en:find-crown": {
+  "file": "51110e8d7c5c4321.mp3",
+  "size": 8733
+ },
+ "en:find-dinosaur": {
+  "file": "b52addacc5bf5aef.mp3",
+  "size": 9165
+ },
+ "en:find-dragon": {
+  "file": "1e9a69ac77eeeb70.mp3",
+  "size": 8877
+ },
+ "en:find-dress": {
+  "file": "b9aa4df96f155fa4.mp3",
+  "size": 7725
+ },
+ "en:find-egg": {
+  "file": "0725c4047208f8f8.mp3",
+  "size": 7293
+ },
+ "en:find-fairy": {
+  "file": "2b1a385ddb61f4bf.mp3",
+  "size": 7725
+ },
+ "en:find-fish": {
+  "file": "48390e035f9a5b8b.mp3",
+  "size": 8013
+ },
+ "en:find-flower": {
+  "file": "0f14a4dff9b2371b.mp3",
+  "size": 8733
+ },
+ "en:find-frog": {
+  "file": "a08d10b0d93aed36.mp3",
+  "size": 8589
+ },
+ "en:find-heart": {
+  "file": "55a93df13bdfad12.mp3",
+  "size": 7005
+ },
+ "en:find-house": {
+  "file": "635c7f3512ff855a.mp3",
+  "size": 8301
+ },
+ "en:find-ice-cream": {
+  "file": "d061b881abca1ec7.mp3",
+  "size": 8445
+ },
+ "en:find-jellyfish": {
+  "file": "89615f40626c3a6b.mp3",
+  "size": 10893
+ },
+ "en:find-mermaid": {
+  "file": "d6b3b90623ff7166.mp3",
+  "size": 9597
+ },
+ "en:find-monster": {
+  "file": "a7051b596720f601.mp3",
+  "size": 8733
+ },
+ "en:find-moon": {
+  "file": "15bd8e0c3ac87e38.mp3",
+  "size": 10605
+ },
+ "en:find-mountain": {
+  "file": "14c5991189576b52.mp3",
+  "size": 8445
+ },
+ "en:find-octopus": {
+  "file": "b277a1f3a38bae32.mp3",
+  "size": 10317
+ },
+ "en:find-planet": {
+  "file": "66e9df945fd9f618.mp3",
+  "size": 7437
+ },
+ "en:find-princess": {
+  "file": "77670f8a3274e58a.mp3",
+  "size": 9309
+ },
+ "en:find-pyramid": {
+  "file": "50c8500c72356da4.mp3",
+  "size": 8445
+ },
+ "en:find-rainbow": {
+  "file": "e25da49f5606321d.mp3",
+  "size": 9309
+ },
+ "en:find-robot": {
+  "file": "2cbed09bde1b7b27.mp3",
+  "size": 8301
+ },
+ "en:find-rocket": {
+  "file": "5b0d553ed7a402b0.mp3",
+  "size": 8013
+ },
+ "en:find-seahorse": {
+  "file": "eabe16f3c6a9fe1d.mp3",
+  "size": 9597
+ },
+ "en:find-shell": {
+  "file": "0095e431b1d85398.mp3",
+  "size": 8445
+ },
+ "en:find-snail": {
+  "file": "5343230d9b548389.mp3",
+  "size": 8013
+ },
+ "en:find-spaceship": {
+  "file": "87c9fe122b88af7e.mp3",
+  "size": 10893
+ },
+ "en:find-square": {
+  "file": "b1b87bbb3810bb10.mp3",
+  "size": 9021
+ },
+ "en:find-star": {
+  "file": "8ad0570b138075de.mp3",
+  "size": 8445
+ },
+ "en:find-sun": {
+  "file": "acc27a1108386e38.mp3",
+  "size": 7725
+ },
+ "en:find-superhero": {
+  "file": "6e87c669594d3470.mp3",
+  "size": 10317
+ },
+ "en:find-tent": {
+  "file": "a11a82d79c03d1c0.mp3",
+  "size": 7869
+ },
+ "en:find-tower": {
+  "file": "b36b5334d078d925.mp3",
+  "size": 8589
+ },
+ "en:find-tree": {
+  "file": "87806556109148b1.mp3",
+  "size": 9165
+ },
+ "en:find-triangle": {
+  "file": "7e35f81aeb4b13e2.mp3",
+  "size": 9165
+ },
+ "en:find-turtle": {
+  "file": "4bca2f5822c62475.mp3",
+  "size": 7869
+ },
+ "en:find-unicorn": {
+  "file": "3b22c8bbe8ce38cb.mp3",
+  "size": 10893
+ },
+ "en:find-wall": {
+  "file": "28d4eafe41cf6087.mp3",
+  "size": 7293
+ },
+ "en:find-wand": {
+  "file": "e0ce5ad3f3ad997b.mp3",
+  "size": 8013
+ },
+ "en:find-whale": {
+  "file": "2fe39ec1f12123f2.mp3",
+  "size": 7437
+ },
+ "en:find-windmill": {
+  "file": "f6367f0d5e55582b.mp3",
+  "size": 8589
+ },
  "en:fish": {
   "file": "9830be683cd49a0b.mp3",
   "size": 4845
@@ -130,6 +362,238 @@
  "en:ice cream": {
   "file": "60430fe26459c190.mp3",
   "size": 5421
+ },
+ "en:its-animal": {
+  "file": "76e698f08265d478.mp3",
+  "size": 6141
+ },
+ "en:its-astronaut": {
+  "file": "b2ceb6c6431397d8.mp3",
+  "size": 8445
+ },
+ "en:its-bear": {
+  "file": "7c34fcd8c788d8f2.mp3",
+  "size": 6285
+ },
+ "en:its-bird": {
+  "file": "535de0d66ae04d90.mp3",
+  "size": 5565
+ },
+ "en:its-boat": {
+  "file": "c357920cbf082bc3.mp3",
+  "size": 6285
+ },
+ "en:its-building": {
+  "file": "5c0e11a56747bd4c.mp3",
+  "size": 7293
+ },
+ "en:its-butterfly": {
+  "file": "35bebbd619b38cd7.mp3",
+  "size": 8013
+ },
+ "en:its-cake": {
+  "file": "42c377f59bf1bb2a.mp3",
+  "size": 5997
+ },
+ "en:its-car": {
+  "file": "925919971b7269f3.mp3",
+  "size": 6717
+ },
+ "en:its-carriage": {
+  "file": "4e9e50460df43b01.mp3",
+  "size": 7149
+ },
+ "en:its-castle": {
+  "file": "9df71a5e6324708a.mp3",
+  "size": 7437
+ },
+ "en:its-cat": {
+  "file": "f17cfdba592772e5.mp3",
+  "size": 6285
+ },
+ "en:its-caterpillar": {
+  "file": "18c58e04ffbc6583.mp3",
+  "size": 6861
+ },
+ "en:its-circle": {
+  "file": "201fe1e6ed5e9276.mp3",
+  "size": 7293
+ },
+ "en:its-cloud": {
+  "file": "9d78f356624b57fc.mp3",
+  "size": 6861
+ },
+ "en:its-crab": {
+  "file": "37fc349fa0581c3e.mp3",
+  "size": 7149
+ },
+ "en:its-crown": {
+  "file": "bf685112d7d86a56.mp3",
+  "size": 8157
+ },
+ "en:its-dinosaur": {
+  "file": "8d71272289774351.mp3",
+  "size": 6573
+ },
+ "en:its-dragon": {
+  "file": "b165bc975cc45881.mp3",
+  "size": 7725
+ },
+ "en:its-dress": {
+  "file": "301ca13734530d42.mp3",
+  "size": 9165
+ },
+ "en:its-egg": {
+  "file": "b99e91681743ed9b.mp3",
+  "size": 5565
+ },
+ "en:its-fairy": {
+  "file": "78ccc35c2b9f28a6.mp3",
+  "size": 7293
+ },
+ "en:its-fish": {
+  "file": "cd2fa607301aff04.mp3",
+  "size": 6285
+ },
+ "en:its-flower": {
+  "file": "793216511ff743e1.mp3",
+  "size": 6717
+ },
+ "en:its-frog": {
+  "file": "cfe43b93b8c8a6d6.mp3",
+  "size": 6573
+ },
+ "en:its-heart": {
+  "file": "bc7e0aa083a67460.mp3",
+  "size": 7437
+ },
+ "en:its-house": {
+  "file": "38b8ec425ca2ce79.mp3",
+  "size": 7869
+ },
+ "en:its-ice-cream": {
+  "file": "38823a89760b1fc2.mp3",
+  "size": 6717
+ },
+ "en:its-jellyfish": {
+  "file": "d04bfb7433aa1295.mp3",
+  "size": 7149
+ },
+ "en:its-mermaid": {
+  "file": "23dac37caedd5e87.mp3",
+  "size": 6573
+ },
+ "en:its-monster": {
+  "file": "515d0a49b6cb1f42.mp3",
+  "size": 6285
+ },
+ "en:its-moon": {
+  "file": "4b19461becd22aec.mp3",
+  "size": 7005
+ },
+ "en:its-mountain": {
+  "file": "9f9b18d357fa411d.mp3",
+  "size": 7725
+ },
+ "en:its-octopus": {
+  "file": "075ec3681acde810.mp3",
+  "size": 7581
+ },
+ "en:its-planet": {
+  "file": "e7200957d36de012.mp3",
+  "size": 7437
+ },
+ "en:its-princess": {
+  "file": "da52edf336045602.mp3",
+  "size": 7725
+ },
+ "en:its-pyramid": {
+  "file": "ca3e1933fffa98d8.mp3",
+  "size": 8157
+ },
+ "en:its-rainbow": {
+  "file": "943dbd1ee20aa695.mp3",
+  "size": 7293
+ },
+ "en:its-robot": {
+  "file": "0aaa990a3ec2f5c4.mp3",
+  "size": 7725
+ },
+ "en:its-rocket": {
+  "file": "93bc099be90b62d3.mp3",
+  "size": 6573
+ },
+ "en:its-seahorse": {
+  "file": "3c9028b046ef1fa1.mp3",
+  "size": 8445
+ },
+ "en:its-shell": {
+  "file": "a2b61aa2f4604ae0.mp3",
+  "size": 9021
+ },
+ "en:its-snail": {
+  "file": "47a1ca1b97f2655d.mp3",
+  "size": 6141
+ },
+ "en:its-spaceship": {
+  "file": "2890747f5179bf46.mp3",
+  "size": 6285
+ },
+ "en:its-square": {
+  "file": "4a4ac4ae744998a7.mp3",
+  "size": 6573
+ },
+ "en:its-star": {
+  "file": "f8ddc107a26dcaf5.mp3",
+  "size": 6861
+ },
+ "en:its-sun": {
+  "file": "a16dd7de637a4b47.mp3",
+  "size": 6285
+ },
+ "en:its-superhero": {
+  "file": "4ead5def0a105e82.mp3",
+  "size": 9741
+ },
+ "en:its-tent": {
+  "file": "394645a2fe481496.mp3",
+  "size": 5853
+ },
+ "en:its-tower": {
+  "file": "bc2e05151c5ed72e.mp3",
+  "size": 7005
+ },
+ "en:its-tree": {
+  "file": "1449cd4d876e3057.mp3",
+  "size": 6717
+ },
+ "en:its-triangle": {
+  "file": "feef36b2466ea71e.mp3",
+  "size": 9309
+ },
+ "en:its-turtle": {
+  "file": "92cb4f396d5814b4.mp3",
+  "size": 7869
+ },
+ "en:its-unicorn": {
+  "file": "27979a744cb3b9ca.mp3",
+  "size": 7869
+ },
+ "en:its-wall": {
+  "file": "5c720b8a799ca787.mp3",
+  "size": 8589
+ },
+ "en:its-wand": {
+  "file": "158199e555009df9.mp3",
+  "size": 7293
+ },
+ "en:its-whale": {
+  "file": "6c0835df2d34c0b1.mp3",
+  "size": 7437
+ },
+ "en:its-windmill": {
+  "file": "fbd9192e43fe9079.mp3",
+  "size": 8013
  },
  "en:jellyfish": {
   "file": "60a6e873103016a2.mp3",
@@ -286,6 +750,238 @@
  "en:yellow": {
   "file": "e5fcea175bafe29b.mp3",
   "size": 5277
+ },
+ "zh:find-animal": {
+  "file": "5b3a871e712091cb.mp3",
+  "size": 13197
+ },
+ "zh:find-astronaut": {
+  "file": "82a5880fcbc41b7b.mp3",
+  "size": 14349
+ },
+ "zh:find-bear": {
+  "file": "140f8c06120e559d.mp3",
+  "size": 7725
+ },
+ "zh:find-bird": {
+  "file": "8ad107bf172a76c6.mp3",
+  "size": 10605
+ },
+ "zh:find-boat": {
+  "file": "d0af61d177663ba9.mp3",
+  "size": 11757
+ },
+ "zh:find-building": {
+  "file": "915084a2be083163.mp3",
+  "size": 11037
+ },
+ "zh:find-butterfly": {
+  "file": "0cfb6324f3ccec58.mp3",
+  "size": 9885
+ },
+ "zh:find-cake": {
+  "file": "6ebe695001bec7fc.mp3",
+  "size": 11757
+ },
+ "zh:find-car": {
+  "file": "39dc5d961c27d97b.mp3",
+  "size": 12909
+ },
+ "zh:find-carriage": {
+  "file": "f419f3dc224652b6.mp3",
+  "size": 9741
+ },
+ "zh:find-castle": {
+  "file": "6da2146ab091108c.mp3",
+  "size": 10605
+ },
+ "zh:find-cat": {
+  "file": "aa85545bbef692c6.mp3",
+  "size": 10749
+ },
+ "zh:find-caterpillar": {
+  "file": "00ccd6c5b47ef3c4.mp3",
+  "size": 13053
+ },
+ "zh:find-circle": {
+  "file": "c240b5a20f3d832c.mp3",
+  "size": 12621
+ },
+ "zh:find-cloud": {
+  "file": "835f857cc4c46882.mp3",
+  "size": 10749
+ },
+ "zh:find-crab": {
+  "file": "cbadae3467324a67.mp3",
+  "size": 11325
+ },
+ "zh:find-crown": {
+  "file": "04c2e706fc5df816.mp3",
+  "size": 11037
+ },
+ "zh:find-dinosaur": {
+  "file": "dadce7001a7bc543.mp3",
+  "size": 11901
+ },
+ "zh:find-dragon": {
+  "file": "93a64d2f3e64d35e.mp3",
+  "size": 7293
+ },
+ "zh:find-dress": {
+  "file": "f3bb144aab5d3972.mp3",
+  "size": 11037
+ },
+ "zh:find-egg": {
+  "file": "47cdf226cba13fde.mp3",
+  "size": 9741
+ },
+ "zh:find-fairy": {
+  "file": "e584e2d6c8c2f79d.mp3",
+  "size": 10749
+ },
+ "zh:find-fish": {
+  "file": "5134fc44acad2d00.mp3",
+  "size": 14205
+ },
+ "zh:find-flower": {
+  "file": "f5c0f6106d55532c.mp3",
+  "size": 10749
+ },
+ "zh:find-frog": {
+  "file": "69fbbfc8caca44dd.mp3",
+  "size": 11469
+ },
+ "zh:find-heart": {
+  "file": "b6e136bc3e0cadd9.mp3",
+  "size": 13053
+ },
+ "zh:find-house": {
+  "file": "fea9e11a1731818b.mp3",
+  "size": 10461
+ },
+ "zh:find-ice-cream": {
+  "file": "891d16c118e15685.mp3",
+  "size": 12477
+ },
+ "zh:find-jellyfish": {
+  "file": "93a174b5f0f77bd8.mp3",
+  "size": 12189
+ },
+ "zh:find-mermaid": {
+  "file": "c05f50bf2eb957fc.mp3",
+  "size": 12765
+ },
+ "zh:find-monster": {
+  "file": "b4cee9b7e0a7bf32.mp3",
+  "size": 12621
+ },
+ "zh:find-moon": {
+  "file": "64da6fff69e9ba43.mp3",
+  "size": 9453
+ },
+ "zh:find-mountain": {
+  "file": "2bde04e8929250ef.mp3",
+  "size": 13053
+ },
+ "zh:find-octopus": {
+  "file": "ecf2320b8c957dec.mp3",
+  "size": 10893
+ },
+ "zh:find-planet": {
+  "file": "16db49bf7c90b52f.mp3",
+  "size": 8301
+ },
+ "zh:find-princess": {
+  "file": "0a05a3460b54de02.mp3",
+  "size": 12045
+ },
+ "zh:find-pyramid": {
+  "file": "1ee65c12fe03d70f.mp3",
+  "size": 7581
+ },
+ "zh:find-rainbow": {
+  "file": "dabc7a30b5429984.mp3",
+  "size": 13053
+ },
+ "zh:find-robot": {
+  "file": "e13c13b92c4f9ea7.mp3",
+  "size": 13485
+ },
+ "zh:find-rocket": {
+  "file": "63529059bbe848a8.mp3",
+  "size": 8445
+ },
+ "zh:find-seahorse": {
+  "file": "9c55e45f16f34e5d.mp3",
+  "size": 12189
+ },
+ "zh:find-shell": {
+  "file": "0f1873e6e4eb7045.mp3",
+  "size": 7869
+ },
+ "zh:find-snail": {
+  "file": "41e4ad151cebb3d2.mp3",
+  "size": 8013
+ },
+ "zh:find-spaceship": {
+  "file": "e613bb9e40c63748.mp3",
+  "size": 8877
+ },
+ "zh:find-square": {
+  "file": "0af5c1fbb46fa40d.mp3",
+  "size": 13773
+ },
+ "zh:find-star": {
+  "file": "6e9643ef73a088fa.mp3",
+  "size": 9165
+ },
+ "zh:find-sun": {
+  "file": "91ddd10a387ba497.mp3",
+  "size": 8157
+ },
+ "zh:find-superhero": {
+  "file": "20edbe3619cd5af5.mp3",
+  "size": 15357
+ },
+ "zh:find-tent": {
+  "file": "708ef5d36ce83a1d.mp3",
+  "size": 12765
+ },
+ "zh:find-tower": {
+  "file": "5710fc58e0ccf69e.mp3",
+  "size": 6861
+ },
+ "zh:find-tree": {
+  "file": "a7ffd10a0c85e0db.mp3",
+  "size": 9597
+ },
+ "zh:find-triangle": {
+  "file": "49b026ff5fcb58c2.mp3",
+  "size": 14349
+ },
+ "zh:find-turtle": {
+  "file": "0f8b5e3eb325bb33.mp3",
+  "size": 12333
+ },
+ "zh:find-unicorn": {
+  "file": "e263dd09ae2310a0.mp3",
+  "size": 12909
+ },
+ "zh:find-wall": {
+  "file": "d120b88761eb9568.mp3",
+  "size": 11037
+ },
+ "zh:find-wand": {
+  "file": "f503a37bb85f2337.mp3",
+  "size": 11037
+ },
+ "zh:find-whale": {
+  "file": "d3def485fc035870.mp3",
+  "size": 12189
+ },
+ "zh:find-windmill": {
+  "file": "6b9ed6d62e27abdf.mp3",
+  "size": 11757
  },
  "一": {
   "file": "04f450a741661922.mp3",

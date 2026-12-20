@@ -981,6 +981,9 @@ final class PaintTests: XCTestCase {
         let pack = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
         let words = try XCTUnwrap(pack.words), hues = try XCTUnwrap(pack.hues)
         lines += Set(words.values).union(hues.values).map { Speech.english($0) }
+        lines += Set(words.values).flatMap { word in // 我的世界里听音找画的整句
+            ["en:find-", "en:its-", "zh:find-"].map { $0 + word.replacingOccurrences(of: " ", with: "-") }
+        }
         XCTAssertEqual(lines.filter { VoicePack.clip(for: $0) == nil }, [], "这些还没配音")
         for line in Set(lines) {
             let player = try AVAudioPlayer(contentsOf: XCTUnwrap(VoicePack.clip(for: line)))

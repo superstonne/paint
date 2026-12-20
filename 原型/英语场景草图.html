@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玩英语：四个场景草图</title>
+<style>
+body{margin:0;background:#f2f2f7;color:#1c1c1e;font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1320px;margin:0 auto;padding:36px 28px 60px}h1{font-size:30px;margin:0 0 6px}p{margin:0;color:#6a6a70;font-size:17px;line-height:1.6}
+section{margin-top:34px}h2{font-size:22px;margin:0 0 12px}h2 small{font-weight:500;color:#6a6a70;font-size:16px;margin-left:10px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}@media(max-width:760px){.row{grid-template-columns:1fr}}
+figure{margin:0}svg.s{width:100%;display:block;border-radius:22px;background:#fff;box-shadow:0 8px 20px #0000001a}figcaption{font-size:16px;margin-top:9px;text-align:center;color:#3a3a3e}
+</style>
+<main><h1>一套题，四个场景</h1><p>题目都是“听到 red，挑出红的”。变的是它为什么要、手怎么动、对错以后发生什么。静态草图，不能点。</p><div id="out"></div></main>
+<script src="英语/pages.js"></script>
+<script>
+const R='#ff3b30',B='#0a84ff',Y='#ffd60a',G='#34c759',INK='stroke="#1c1c1e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+const C=['#5ac8fa','#ff9f0a','#ffd60a','#ff8fa3','#a259e6','#34c759','#ff3b30'];
+const PAINT={cat:[6,6,3,3,1,0,0,3,3,3,4,4,2],fish:[0,0,0,0,2,1,1,3,2,5,1,0,0]};
+/* 只画主角 */
+const hero=(id,x,y,k,o='')=>{const p=PAGES[id],c=PAINT[id],body=p.parts.filter(q=>q.role!=='back'&&q.role!=='front');
+  return`<g transform="translate(${x} ${y}) ${o} scale(${k}) translate(-400 -300)">`+body.map(q=>q.regions.map(i=>`<path d="${p.regions[i]}" fill="${c?C[c[i]%7]:C[(i*3+1)%7]}" ${INK}/>`).join('')+(q.lines?`<path d="${q.lines}" fill="none" ${INK}/>`:'')+(q.ink?`<path d="${q.ink}" fill="#1c1c1e"/>`:'')).join('')+'</g>'};
+const say=(t,x,y,w)=>`<g><rect x="${x-w/2}" y="${y-40}" width="${w}" height="64" rx="30" fill="#fff" ${INK}/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="31" font-weight="800" fill="#1c1c1e">${t}</text></g>`;
+const ok=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="42" fill="#35c46a" stroke="#fff" stroke-width="6"/><path d="M${x-19} ${y+1}l13 14l25-28" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const hand=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-12 44C-30 34 -44 12 -36 4C-30 -2 -22 4 -16 12V-34C-16 -46 2 -46 2 -34V-4C4 -14 20 -12 20 0C24 -8 36 -4 36 6V22C36 38 26 46 18 50Z" fill="#fff" ${INK}/></g>`;
+const shake=(x,y,w)=>[-1,1].map(s=>`<path d="M${x+s*w} ${y-34}q${s*18} 34 0 68M${x+s*(w+22)} ${y-22}q${s*12} 22 0 44" fill="none" stroke="#9a9aa2" stroke-width="6" stroke-linecap="round"/>`).join('');
+const cookie=(x,y,c,r=50)=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${INK}/>${[[-18,-14],[16,-20],[20,14],[-10,18]].map(([a,b])=>`<circle cx="${x+a*r/50}" cy="${y+b*r/50}" r="${5*r/50}" fill="#1c1c1e" opacity=".55"/>`).join('')}</g>`;
+const plate=`<ellipse cx="400" cy="530" rx="300" ry="42" fill="#fff" ${INK}/>`,crumbs=(x,y)=>[[-60,-10],[-40,26],[52,-18],[64,20],[10,44],[-14,-40]].map(([a,b],i)=>`<circle cx="${x+a}" cy="${y+b}" r="${6+i%3*3}" fill="${R}"/>`).join('');
+const cloth=(x,c,up=0)=>{const t=160,h=300-up;return`<g><path d="M${x-85} ${t}H${x+85}V${t+h}q-21 24 -42 0q-21 24 -43 0q-21 24 -42 0q-21 24 -43 0Z" fill="${c}" ${INK}/>${[-43,0,43].map(d=>`<path d="M${x+d} ${t+24}V${t+h-26}" stroke="#1c1c1e" stroke-width="3" opacity=".25"/>`).join('')}</g>`};
+const rod=`<path d="M90 160H710" stroke="#1c1c1e" stroke-width="14" stroke-linecap="round"/>`;
+const stone=(x,y,c,d=0)=>`<g><ellipse cx="${x}" cy="${y+16+d}" rx="72" ry="30" fill="#1c1c1e" opacity=".16"/><path d="M${x-70} ${y+d}q4 -34 70 -34t70 34q-4 30 -70 30t-70 -30Z" fill="${c}" ${INK}/></g>`;
+const river=`<rect width="800" height="600" fill="#d8f3c4"/><path d="M-20 300H820V540H-20Z" fill="#a9e0fb" ${INK}/>${[[90,350],[640,500],[330,505],[700,335]].map(([x,y])=>`<path d="M${x} ${y}q15 -12 30 0t30 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`).join('')}`;
+const bub=(x,y,c,r=62)=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" fill-opacity=".82" ${INK}/><path d="M${x-r*.5} ${y-r*.38}A${r*.65} ${r*.65} 0 0 1 ${x-r*.1} ${y-r*.65}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>`;
+const splash=(x,y,c)=>Array.from({length:10},(_,i)=>{const a=i/10*6.283;return`<path d="M${x+52*Math.cos(a)} ${y+52*Math.sin(a)}L${x+82*Math.cos(a)} ${y+82*Math.sin(a)}" stroke="${c}" stroke-width="11" stroke-linecap="round"/>`}).join('');
+const land=`<rect width="800" height="600" fill="#fff8e6"/>`,sky=`<rect width="800" height="600" fill="#eaf6ff"/><path d="M-20 450Q200 420 420 448T820 440V620H-20Z" fill="#cfeeb9"/>`,sea=`<rect width="800" height="600" fill="#e2f5ff"/>`;
+const S=[
+ ['喂它吃','拖','“Red, please!”',[
+  ['它饿了，把红饼干拖给它',land+hero('cat',400,262,.56)+plate+cookie(230,490,B)+cookie(570,490,Y)+cookie(400,440,R)+hand(420,470)+say('Red, please!',400,52,250)],
+  ['对了：嚼嚼嚼，肚子圆一圈',land+hero('cat',400,262,.62)+crumbs(400,330)+plate+cookie(230,490,B)+cookie(570,490,Y)+ok(400,300)+say('Yes! Yummy!',400,52,250)],
+  ['不对：摇摇头，饼干弹回盘子',land+hero('cat',400,262,.56,'rotate(-6)')+shake(400,235,185)+plate+cookie(400,490,R)+cookie(570,490,Y)+`<path d="M330 330Q235 350 232 425" fill="none" stroke="#9a9aa2" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>`+cookie(230,490,B)+say('Oops! This is blue.',400,52,370)]]],
+ ['捉迷藏','掀','“I\'m behind the red one!”',[
+  ['它躲起来了，只听得到声音',sky+rod+cloth(190,Y)+cloth(400,R)+cloth(610,B)+hand(440,330)+say("I'm behind the red one!",400,85,440)],
+  ['对了：跳出来扑向她',sky+rod+cloth(190,Y)+cloth(610,B)+cloth(400,R,215)+hero('cat',400,365,.66)+ok(560,300)+say('Yes! Here I am!',400,85,320)],
+  ['不对：后面是空的，帘子放下来',sky+rod+cloth(190,Y)+cloth(400,R)+cloth(610,B,200)+shake(610,360,50)+say('Oops! This is blue.',400,85,370)]]],
+ ['过河','点','“Jump to red!”',[
+  ['它想回家，点石头让它跳过去',river+stone(190,420,B)+stone(400,420,R)+stone(610,420,Y)+hero('trex',150,190,.4)+hand(425,435)+say('Jump to red!',560,90,270)],
+  ['对了：跳上去，往前一步',river+stone(190,420,B)+stone(400,420,R)+stone(610,420,Y)+hero('trex',400,300,.4)+ok(590,250)+say('Yes!',200,90,140)],
+  ['不对：石头一沉，跳回来抖抖水',river+stone(190,420,B,22)+stone(400,420,R)+stone(610,420,Y)+splash(190,420,'#fff')+hero('trex',150,190,.4,'rotate(-7)')+shake(150,190,125)+say('Oops! This is blue.',560,90,370)]]],
+ ['戳泡泡','追着戳','“Pop the red bubble!”',[
+  ['泡泡一直在飘，戳红的',sea+hero('fish',400,330,.5)+bub(150,170,Y)+bub(655,200,R)+bub(170,470,B)+hand(680,225)+say('Pop the red bubble!',400,70,380)],
+  ['对了：啪，彩色水花',sea+hero('fish',400,330,.5)+bub(150,170,Y)+splash(655,200,R)+bub(170,470,B)+ok(655,200)+say('Yes!',400,70,140)],
+  ['不对：弹一下，不破',sea+hero('fish',400,330,.5)+bub(150,170,Y)+bub(655,200,R)+bub(170,470,B,68)+shake(170,470,78)+say('Oops! This is blue.',400,70,370)]]]];
+document.getElementById('out').innerHTML=S.map(([n,g,q,f],i)=>`<section><h2>${i+1}. ${n}<small>手势：${g}　它说：${q}</small></h2><div class="row">${f.map(([t,s])=>`<figure><svg class="s" viewBox="0 0 800 600">${s}</svg><figcaption>${t}</figcaption></figure>`).join('')}</div></section>`).join('');
+</script>
+</html>

@@ -34,9 +34,8 @@ struct RootView: View {
         .task {
             guard !Demo.isOn else { return }
             EnglishPack.removeStories()
-            model.knockIfDue()
             await model.syncIfStale()
-        } // 打开时、回到前台时，悄悄看看有没有新画纸；以前的画也可能来敲门
+        } // 打开时、回到前台时，悄悄看看有没有新画纸
         .onReceive(clock) { _ in
             if phase == .active { model.tick(seconds: 5) }
         }
@@ -44,7 +43,6 @@ struct RootView: View {
             if phase == .active {
                 model.tick(seconds: 0)
                 if !Demo.isOn {
-                    model.knockIfDue()
                     Task { await model.syncIfStale() }
                 }
             } else {
@@ -75,10 +73,13 @@ struct RootView: View {
 
     @ViewBuilder private var screen: some View {
         switch model.screen {
-        case .home:
-            HomeView()
-        case .album:
-            AlbumView()
+        case .home, .world, .album:
+            VStack(spacing: 0) {
+                if model.screen == .home { HomeView() }
+                else if model.screen == .world { WorldView() }
+                else { AlbumView() }
+                MainTabs()
+            }
         case .english:
             EnglishView()
         case .draw:
@@ -97,7 +98,7 @@ struct RootView: View {
     }
 }
 
-/// 云端截图用：启动参数 `-demo home|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world|play|englishcat|knock -demoLook day|night` 直接打开某个画面。
+/// 云端截图用：启动参数 `-demo home|meadow|words|draw|done|album|parent|rest|pages|photo|dino|scene|progress|again|stickers|space|house|world|play|englishcat|knock -demoLook day|night` 直接打开某个画面。
 /// 作品放在临时目录，不碰孩子的画册。
 @MainActor
 enum Demo {
@@ -120,6 +121,17 @@ enum Demo {
         model.speech.enabled = false // 只关声音，界面照常显示朗读按钮
         model.look = args.string(forKey: "demoLook") == "night" ? .night : .day
         if target == "home" { return model }
+        if ["meadow", "words"].contains(target) {
+            for id in AppModel.gang {
+                model.start(Page.find(id))
+                if let engine = model.engine { colour(engine) }
+                model.finish()
+                model.overlay = nil
+            }
+            model.go(target == "words" ? .album : .world)
+            model.showWords = target == "words"
+            return model
+        }
         if target.hasPrefix("english") || target == "knock" { // 用画好的五张玩；englishtrex 玩霸王龙
             let first = target.count > 7 ? String(target.dropFirst(7)) : "cat"
             for id in AppModel.gang.filter({ $0 != first }) + (target == "knock" ? [] : [first]) {

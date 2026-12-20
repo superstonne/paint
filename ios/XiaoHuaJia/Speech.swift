@@ -52,6 +52,17 @@ final class Speech: NSObject, AVAudioPlayerDelegate {
     /// 英文词在声音清单里前面带 en:，免得和中文混在一起。
     static func english(_ word: String?) -> String { word.map { "en:" + $0 } ?? "" }
 
+    /// 听音找画用的整句，配音和英语游戏里是同一批：Where is the cat? / It's a cat! / 小猫在哪儿？
+    /// 还没配过的新词只念单词，不会没声音。
+    static func whereIs(_ word: String) -> String { sentence("en:find-", word) }
+    static func itIs(_ word: String) -> String { sentence("en:its-", word) }
+    static func whereIsInChinese(_ word: String) -> String { sentence("zh:find-", word) }
+
+    private static func sentence(_ kind: String, _ word: String) -> String {
+        let line = kind + word.replacingOccurrences(of: " ", with: "-")
+        return VoicePack.clip(for: line) == nil ? english(word) : line
+    }
+
     /// 马上安静，要换别的来说话了。
     func hush() { stop() }
 

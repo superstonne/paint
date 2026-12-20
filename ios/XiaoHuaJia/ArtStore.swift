@@ -31,6 +31,13 @@ final class ArtStore: ObservableObject {
     @Published private(set) var arts: [Art] = [] {
         didSet { progress = Self.progress(of: arts) }
     }
+    // 只引用原作，续画、清空和重新安装内容不产生第二套作品数据。
+    var completed: [Art] { arts.filter { $0.isDone == true && !$0.isBlank } }
+
+    var vocabulary: [Art] {
+        Meadow.uniqueWords(completed) { EnglishPack.word($0.page) }
+    }
+
     /// 按画纸编号查进度，没画过的不在里面。空白画纸不算。
     private(set) var progress: [String: PageProgress] = [:]
     /// 还没写完盘的缩略图。

@@ -51,22 +51,6 @@ struct HomeView: View {
         .padding(.top, 38 * u)
     }
 
-    private func door(_ title: String, icon: String, to screen: Screen) -> some View {
-        Button {
-            model.sound.tone(600, 0.06, volume: 0.1)
-            model.go(screen)
-        } label: {
-            HStack(spacing: 10 * u) {
-                Icon(name: icon, size: 28 * u).foregroundColor(theme.accent)
-                Text(title).font(.round(18 * u))
-            }
-            .padding(.horizontal, 20 * u)
-            .frame(height: 64 * u)
-            .surface(Capsule())
-        }
-        .buttonStyle(SquishStyle())
-    }
-
     private func hint(_ progress: PageProgress?) -> String {
         guard let progress else { return "还没画过" }
         return progress.isDone ? "画好了" : "画到一半，\(Int(progress.fraction * 100))%"
@@ -95,7 +79,7 @@ struct HomeView: View {
             }
             Spacer()
             tally
-            door("我的画册", icon: "album", to: .album)
+
             HoldButton(name: "家长区，按住两秒进入") {
                 model.overlay = .parent
             } label: {
@@ -252,6 +236,22 @@ private struct PagePicture: View {
 }
 
 struct AlbumView: View {
+    private func segment(_ name: String, icon: String, words: Bool) -> some View {
+        let active = model.showWords == words
+        return Button {
+            model.speech.hush()
+            model.showWords = words
+        } label: {
+            Label(name, systemImage: icon).font(.round(18 * u))
+                .frame(width: 154 * u, height: 52 * u)
+                .foregroundColor(active ? theme.onSelected : theme.secondary)
+                .background(active ? theme.selected : Color.clear, in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var store: ArtStore
     @Environment(\.theme) private var theme
@@ -260,14 +260,43 @@ struct AlbumView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22 * u) {
             HStack(spacing: 20 * u) {
-                BackButton()
                 Text("我的画册").font(.round(40 * u))
+                Spacer()
+                if model.englishOn {
+                    HStack(spacing: 4 * u) {
+                        segment("我的作品", icon: "square.grid.2x2", words: false)
+                        segment("我的单词", icon: "speaker.wave.2", words: true)
+                    }
+                    .padding(4 * u)
+                    .background(theme.track, in: Capsule())
+                }
             }
             .padding(.horizontal, 44 * u)
 
-            if store.arts.isEmpty {
+            if model.showWords && model.englishOn && !store.vocabulary.isEmpty {
+                ScrollView {
+                    CardGrid {
+                        ForEach(store.vocabulary) { art in
+                            if let word = EnglishPack.word(art.page) {
+                                Card(name: word) {
+                                    if model.speechOn { model.speech.say(Speech.english(word)) }
+                                } picture: {
+                                    ArtPicture(art: art).id(art.updated)
+                                        .overlay(alignment: .bottomTrailing) {
+                                            Image(systemName: model.speechOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                                .foregroundColor(theme.onSelected).padding(12 * u)
+                                                .background(theme.selected, in: Circle()).padding(8 * u)
+                                        }
+                                }
+                                .accessibilityLabel(Text(word))
+                                .disabled(!model.speechOn)
+                            }
+                        }
+                    }
+                }
+            } else if store.arts.isEmpty || model.showWords {
                 VStack(spacing: 28 * u) {
-                    Text("画册还是空的，先去画一张吧").font(.round(25 * u)).foregroundColor(theme.secondary)
+                    Text(model.showWords ? "画好小猫或小鱼，就能收藏单词" : "画册还是空的，先去画一张吧").font(.round(25 * u)).foregroundColor(theme.secondary)
                     PillButton(title: "去画画", isMain: true) { model.go(.home) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -429,13 +458,13 @@ struct BackButton: View {
     var body: some View {
         Button {
             model.sound.tone(500, 0.08, volume: 0.1)
-            model.go(.home)
+            model.go(model.screen == .english ? model.englishReturn : .home)
         } label: {
             Icon(name: "back", size: 27 * u)
                 .frame(width: 64 * u, height: 64 * u)
                 .surface(Circle())
         }
         .buttonStyle(SquishStyle())
-        .accessibilityLabel("回首页")
+        .accessibilityLabel(Text(model.screen == .english && model.englishReturn == .world ? "回到我的世界" : "回首页"))
     }
 }

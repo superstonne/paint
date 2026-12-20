@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Equatable { case home, draw, album, english }
+enum Screen: Equatable { case home, world, draw, album, english }
 
 enum Overlay: Equatable { case done, parent, rest, pages, again }
 
@@ -19,6 +19,21 @@ enum LookSetting: Int, CaseIterable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.home
+    @Published var showWords = false
+    @Published var worldPage = 0
+    @Published private var residentIDs: [String] = []
+
+    var meadowIDs: [String] {
+        Meadow.order(store.completed.map(\.id), saved: residentIDs)
+    }
+
+    func place(_ id: String, at slot: Int) {
+        let ids = Meadow.move(id, to: slot, in: meadowIDs)
+        residentIDs = ids
+        defaults.set(ids, forKey: "meadowOrder")
+    }
+
+    private(set) var englishReturn = Screen.home
     @Published var overlay: Overlay? {
         didSet {
             guard overlay != .done else { return }
@@ -109,6 +124,7 @@ final class AppModel: ObservableObject {
     private var histories: [String: UndoHistory] = [:]
     private var drawnSeconds = 0
     private var lastCheck = Date.distantPast
+    private var lessonLoad: Task<Void, Never>?
     private var pendingSave: Task<Void, Never>?
 
     init(store: ArtStore? = nil, library: PageLibrary? = nil, defaults: UserDefaults = .standard) {
@@ -116,6 +132,7 @@ final class AppModel: ObservableObject {
         self.library = library ?? PageLibrary()
         self.store = store ?? ArtStore()
         self.defaults = defaults
+        residentIDs = defaults.stringArray(forKey: "meadowOrder") ?? []
         look = LookSetting(rawValue: defaults.integer(forKey: "look")) ?? .auto
         soundOn = defaults.bool(forKey: "sound")
         speechOn = defaults.bool(forKey: "speech")
@@ -230,6 +247,18 @@ final class AppModel: ObservableObject {
     func go(_ target: Screen) {
         saveNow()
         engine?.history.releaseMemory()
+        if target == .english {
+            speech.hush()
+            englishReturn = screen == .world ? .world : .home
+        }
+        if target != .album { showWords = false }
+        if target == .world && screen != .english {
+            let latest = store.completed.first?.id
+            let index = meadowIDs.firstIndex { $0 == latest } ?? 0
+            worldPage = index / Meadow.capacity
+        }
+        lessonLoad?.cancel()
+        lessonLoad = nil
         lesson = nil
         screen = target
         updateLook()
@@ -354,34 +383,40 @@ final class AppModel: ObservableObject {
         begin(.play, [art] + friends(of: art.page))
     }
 
-    /// 每天第一次打开图库，以前画好的两三张来敲门。不满两种就不来。
-    func knockIfDue(now: Date = Date()) {
-        guard englishOn, speechOn, screen == .home, overlay == nil else { return }
+    /// 在世界里主动打开每日复习，不打断启动时选画。
+    func guestsIfDue(now: Date = Date()) -> [Art] {
+        guard englishOn, speechOn, overlay == nil,
+              defaults.object(forKey: "knocked") as? Date != Calendar.current.startOfDay(for: now) else { return [] }
         let day = Calendar.current.startOfDay(for: now)
-        guard defaults.object(forKey: "knocked") as? Date != day else { return }
-        var seen = Set<String>()
-        let guests = store.progress.filter { $0.value.isDone && $0.value.latest.updated < day }.map(\.value.latest).shuffled()
-            .filter { art in EnglishPack.word(art.page).map { seen.insert($0).inserted } ?? false }
-        guard guests.count > 1 else { return }
-        defaults.set(day, forKey: "knocked")
-        begin(.knock, Array(guests.prefix(4)))
+        let guests = Meadow.uniqueWords(store.completed.filter { $0.updated < day }) {
+            EnglishPack.word($0.page)
+        }
+        return guests.count > 1 ? guests : []
+    }
+
+    func knockIfDue(now: Date = Date()) {
+        guard screen == .world || screen == .home else { return }
+        let guests = guestsIfDue(now: now)
+        guard !guests.isEmpty else { return }
+        defaults.set(Calendar.current.startOfDay(for: now), forKey: "knocked")
+        begin(.knock, Array(guests.shuffled().prefix(4)))
     }
 
     /// 先翻到游戏那一页，再一张张准备画，界面不会卡住。
     private func begin(_ start: Lesson.Start, fresh: PaperEngine? = nil, _ list: [Art]) {
-        speech.hush()
         go(.english)
         sound.tone(660, 0.1, volume: 0.14, slide: 990)
-        Task { [weak self] in
+        lessonLoad = Task { [weak self] in
             await Task.yield()
+            guard !Task.isCancelled else { return }
             var arts = [fresh.flatMap { EnglishArt($0) }].compactMap { $0 }
             for art in list {
                 await Task.yield()
-                guard let self, self.screen == .english else { return } // 等不及，已经退出去了
+                guard !Task.isCancelled, let self, self.screen == .english else { return } // 等不及，已经退出去了
                 if let art = EnglishArt(self.store.open(art)) { arts.append(art) }
             }
-            guard let self, self.screen == .english else { return }
-            if arts.isEmpty { self.go(.home) } else { self.lesson = Lesson(start: start, arts: arts) }
+            guard !Task.isCancelled, let self, self.screen == .english else { return }
+            if arts.isEmpty { self.go(self.englishReturn) } else { self.lesson = Lesson(start: start, arts: arts) }
         }
     }
 
@@ -557,7 +592,8 @@ final class AppModel: ObservableObject {
     }
 
     func tick(seconds: Int) {
-        guard screen == .draw || screen == .english else { // 玩英语也算时间
+        if screen == .world { updateLook() }
+        guard screen == .draw || screen == .english || screen == .world else { // 玩英语也算时间
             updateLook()
             return
         }
@@ -575,6 +611,9 @@ final class AppModel: ObservableObject {
     }
 
     func clearAlbum() {
+        residentIDs = []
+        worldPage = 0
+        defaults.removeObject(forKey: "meadowOrder")
         store.removeAll()
         histories = [:]
     }
