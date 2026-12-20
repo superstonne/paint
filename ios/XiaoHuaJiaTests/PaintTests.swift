@@ -663,14 +663,18 @@ final class PaintTests: XCTestCase {
         let missing = try await ask("Object.keys(LINES).filter(k=>!VOICE['en:'+k]||HELP.test(k)&&!VOICE['zh:'+k]).join()") as? String
         XCTAssertEqual(missing, "", "每句话都要有配音")
         _ = try await page.web.callAsyncJavaScript("for(const a of ARTS)await DBG().prepare(a)", contentWorld: .page)
-        let seen = try XCTUnwrap(try await ask("DBG().ART.fish.hex") as? [String: String])
+        let seen = try await ask("DBG().ART.fish.hex") as? [String: String] ?? [:]
         let wrong = engine.fills.filter { $0.key != "bg" && seen[$0.key] != $0.value }
         XCTAssertGreaterThan(engine.fills.count, 8)
         XCTAssertEqual(wrong, [:], "颜色要认对")
         let found = try await ask("Object.entries(DBG().ART.car.hex).length") as? Int
         XCTAssertGreaterThan(found ?? 0, 8)
         _ = try await ask("begin();1")
-        for _ in 0..<100 where try await ask("window.STEP||''") as? String != "live" { try await Task.sleep(nanoseconds: 100_000_000) }
+        for _ in 0..<100 {
+            let step = try await ask("window.STEP||''") as? String
+            if step == "live" { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
         let drawn = try await ask("document.querySelectorAll('#self image').length") as? Int
         XCTAssertGreaterThan(drawn ?? 0, 12, "一块块都是她的画")
         _ = try await ask("DBG().learn('red',true);1")
@@ -975,7 +979,8 @@ final class PaintTests: XCTestCase {
         lines += ColorBox.all.flatMap(\.colors).map { PaintColor.spokenName($0.hex) } + ColorBox.all.map { $0.name + "的颜色" }
         lines += Speech.numbers + Speech.Line.allCases.map(\.rawValue)
         let pack = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
-        lines += Set([String](try XCTUnwrap(pack.words).values) + [String](try XCTUnwrap(pack.hues).values)).map { Speech.english($0) }
+        let words = try XCTUnwrap(pack.words), hues = try XCTUnwrap(pack.hues)
+        lines += Set(words.values).union(hues.values).map { Speech.english($0) }
         XCTAssertEqual(lines.filter { VoicePack.clip(for: $0) == nil }, [], "这些还没配音")
         for line in Set(lines) {
             let player = try AVAudioPlayer(contentsOf: XCTUnwrap(VoicePack.clip(for: line)))
