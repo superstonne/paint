@@ -16,7 +16,9 @@ final class Hearing {
 
     /// 听的时候声音有多大，0 到 1，给话筒画圈用。
     var onLevel: (Float) -> Void = { _ in }
-    private let engine = AVAudioEngine()
+    /// 模拟器上提前创建或关掉 AVAudioEngine 会卡住，所以等到真正开听再创建。
+    private lazy var engine = AVAudioEngine()
+    private var capturing = false
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var finish: (([String]) -> Void)?
@@ -28,6 +30,7 @@ final class Hearing {
     /// 听一次：说完停一下，或者 6 秒到了，就结束。返回识别出来的几种可能，没听到就是空的。
     func listen(for word: String) async -> [String] {
         stop()
+        guard !Demo.isOn else { return [] } // 测试和截图不碰模拟器麦克风，真机照常听
         turn += 1
         let mine = turn
         guard await permit(), let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")),
@@ -61,8 +64,10 @@ final class Hearing {
                 if quiet { self?.request?.endAudio() } // 说完了，安静了一会儿
             }
         }
+        capturing = true
         engine.prepare()
         do { try engine.start() } catch {
+            capturing = false
             input.removeTap(onBus: 0)
             return []
         }
@@ -87,6 +92,7 @@ final class Hearing {
 
     /// 用尖一点的声音放一遍她刚说的。
     func playBack() async {
+        guard !Demo.isOn else { return } // 测试和截图不播录音，模拟器上启动引擎会卡住
         guard let clip, let file = try? AVAudioFile(forReading: clip) else { return }
         let engine = AVAudioEngine(), player = AVAudioPlayerNode(), pitch = AVAudioUnitTimePitch()
         pitch.pitch = 500 // 高五个半音，像小动物在学她
@@ -96,7 +102,7 @@ final class Hearing {
         engine.connect(pitch, to: engine.mainMixerNode, format: file.processingFormat)
         do { try engine.start() } catch { return }
         replay = engine
-        player.scheduleFile(file, at: nil)
+        player.scheduleFile(file, at: nil, completionHandler: nil) // 排进队列就返回；不带回调的写法在新系统里会变成一直等到播完
         player.play()
         let seconds = Double(file.length) / file.processingFormat.sampleRate
         try? await Task.sleep(nanoseconds: UInt64(min(4, seconds + 0.2) * 1_000_000_000))
@@ -114,14 +120,17 @@ final class Hearing {
     }
 
     private func end(_ heard: [String]) {
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        if capturing {
+            if engine.isRunning { engine.stop() }
+            engine.inputNode.removeTap(onBus: 0)
+            capturing = false
+            try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers) // 回到平时：静音键能静音
+        }
         request?.endAudio()
         task?.cancel()
         request = nil
         task = nil
         onLevel(0)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers) // 回到平时：静音键能静音
         let finish = self.finish
         self.finish = nil
         finish?(heard)
