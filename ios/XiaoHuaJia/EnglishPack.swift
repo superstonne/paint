@@ -121,6 +121,12 @@ enum EnglishPack {
         return (save?["note"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    /// 英语正学到的单元里，还没学会的那几张画。图库里给它们套一圈黄，不强制。
+    static func unitPages(at file: URL = saveFile) -> Set<String> {
+        let save = try? JSONSerialization.jsonObject(with: Data(saved(at: file).utf8)) as? [String: Any]
+        return Set(save?["now"] as? [String] ?? [])
+    }
+
     /// 以前的听故事已经拿掉，留下的文件清一下。
     static func removeStories() {
         let files = FileManager.default

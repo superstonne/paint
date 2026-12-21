@@ -108,6 +108,9 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     }
     private let folder: URL
     private let saveFile: URL
+    /// “说”这一步：网页叫它听、叫它放录音。
+    let hearing = Hearing()
+    private var lastLevel = Date.distantPast
 
     init(folder: URL = EnglishPack.current(), saveFile: URL = EnglishPack.saveFile, lesson: Lesson, mute: Mute,
          isNight: Bool = false, onExit: @escaping () -> Void) {
@@ -121,7 +124,8 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         // 网页开始运行前，先把她的画、上次的存档、静音和白天黑夜给它
         setup.userContentController.addUserScript(WKUserScript(
             source: "window.SAVED=\(Self.quoted(EnglishPack.saved(at: saveFile)));window.MUTE=\(Self.json(mute));"
-                + "window.ARTS=\(Self.json(lesson.arts));window.START='\(lesson.start.rawValue)';window.LOOK='\(isNight ? "night" : "day")';",
+                + "window.ARTS=\(Self.json(lesson.arts));window.START='\(lesson.start.rawValue)';window.LOOK='\(isNight ? "night" : "day")';"
+                + "window.HEAR='\(Hearing.isAvailable ? "available" : "no")';",
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: setup)
         super.init(frame: .zero)
@@ -134,6 +138,11 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.allowsLinkPreview = false
+        hearing.onLevel = { [weak self] level in // 话筒跟着她的声音亮，一秒十来次就够
+            guard let self, level == 0 || Date().timeIntervalSince(self.lastLevel) > 0.08 else { return }
+            self.lastLevel = Date()
+            self.web.evaluateJavaScript("window.level&&level(\(String(format: "%.2f", level)))")
+        }
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(web)
         open()
@@ -160,6 +169,7 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     /// 离开时马上静下来，并断开，免得留在内存里。
     func close() {
         watch?.cancel()
+        hearing.stop()
         web.evaluateJavaScript("window.nap&&nap(true)")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "english")
         web.navigationDelegate = nil
@@ -180,6 +190,21 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any] else { return }
         if let text = body["save"] as? String { EnglishPack.save(text, to: saveFile) }
         if body["exit"] as? Bool == true { onExit() }
+        if let word = body["listen"] as? String {
+            Task { [weak self] in
+                guard let self else { return }
+                let heard = await self.hearing.listen(for: word)
+                _ = try? await self.web.evaluateJavaScript("window.heard&&heard(\(Self.json(heard)));1")
+            }
+        }
+        if body["hush"] as? Bool == true { hearing.stop() }
+        if body["playBack"] as? Bool == true {
+            Task { [weak self] in
+                guard let self else { return }
+                await self.hearing.playBack()
+                _ = try? await self.web.evaluateJavaScript("window.played&&played();1")
+            }
+        }
         if body["ready"] as? Bool == true {
             watch?.cancel()
             isReady = true

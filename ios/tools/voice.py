@@ -66,13 +66,7 @@ def app_lines():
     said += re.findall(r'case \w+ = "([^"]+)"', speech) + list("一二三四五六七八九十")
     # 涂能玩英语的画时，颜色和画的名字念英文，键前面加 en:
     words = json.loads(run("node", "-e", "const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify(new Function(s+';return [...HUES.map(h=>h.en),...Object.keys(NOUNS)]')()))", str(ENGLISH / "lines.js")).decode("utf-8"))
-    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)] + [("en:" + w, [CAST["narr"]["en"]], "en", w) for w in dict.fromkeys(words)] + meadow_lines(words)
-
-
-def meadow_lines(words):
-    """“我的世界”里的听音找画：Where is the cat? / It's a cat! / 小猫在哪儿？和英语游戏里是同样的句子，念过的直接拿来。"""
-    keys = {kind + w.replace(" ", "-", 1) for w in words for kind in ("en:find-", "en:its-", "zh:find-")}
-    return [t for t in english_lines() if t[0] in keys]
+    return [(t, [CAST["narr"]["zh"]], "zh", t) for t in dict.fromkeys(said)] + [("en:" + w, [CAST["narr"]["en"]], "en", w) for w in dict.fromkeys(words)]
 
 
 # ---------- 念 ----------
@@ -232,7 +226,10 @@ def main():
         (out / "voices.json").write_text(json.dumps(index, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8", newline="\n")
         size = sum(f.stat().st_size for f in out.iterdir())
     else:
-        pack = {t[0]: base64.b64encode((shelf / f"{name(t)}.mp3").read_bytes()).decode() for t in lines}
+        have = [t for t in lines if (shelf / f"{name(t)}.mp3").exists()]
+        if len(have) < len(lines):  # 念不出来的先空着，网页里只显示文字；export-english.js 会拦住不让发布
+            print("还没有声音：" + "、".join(t[3] for t in lines if t not in have))
+        pack = {t[0]: base64.b64encode((shelf / f"{name(t)}.mp3").read_bytes()).decode() for t in have}
         target = ENGLISH / "voice.js"
         target.write_text("window.VOICE=" + json.dumps(pack) + ";\n", "utf-8", newline="\n")
         size = target.stat().st_size

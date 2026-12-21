@@ -28,9 +28,9 @@ async function prepare(a){
 const PEN={stroke:'#1c1c1e','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},v=$('self');
 let P=null;/* 当前这张：{id,g:整张,actor:主角,r:[每一块的组]} */
 const paintOf=id=>ART[id]?ART[id].hex:CAST.paint['page-'+id]||{};
-function draw(outer,id,live,loose){
+function draw(outer,id,live,loose,dress){
   const svg=loose?outer:add(outer,'svg',{width:800,height:600,viewBox:'0 0 800 600'});/* 套一层，画边外面的裁掉 */
-  const d=PAGES[id],own=paintOf(id),art=ART[id],root=add(svg,'g'),out={id,g:root,r:[],items:[]},full={width:800,height:600,preserveAspectRatio:'none'};root.dataset.who='page-'+id;if(art)add(root,'image',{href:art.back,...full}).style.pointerEvents='none';
+  const d=PAGES[id],mine=paintOf(id),own=dress&&!ART[id]&&!Object.keys(mine).length?dressed(id):mine,art=ART[id],root=add(svg,'g'),out={id,g:root,r:[],items:[]},full={width:800,height:600,preserveAspectRatio:'none'};root.dataset.who='page-'+id;if(art)add(root,'image',{href:art.back,...full}).style.pointerEvents='none';
   let body=null;
   for(const part of d.parts){const still=part.role==='back'||part.role==='front';if(!still&&!body)body=out.actor=add(root,'g');const g=add(still?root:body,'g');if(still)out[part.role]=g;if(part.role==='item')out.items.push(part.regions);
     for(const i of part.regions){const c=add(g,'g'),m=art&&art.crop[i];if(m)add(c,'image',{href:m.src,x:m.x,y:m.y,width:m.w,height:m.h,preserveAspectRatio:'none'}).style.pointerEvents='none';const e=add(c,'path',{d:d.regions[i],...PEN,fill:art?'#ffffff00':own[i]||'#ffffff'});e.style.pointerEvents='all';if(live)e.dataset.k=i;out.r[i]=c}
@@ -62,6 +62,7 @@ function tick(){
     const b=P.b,talk=P.talk?meter.on?meter.v:.3+.3*Math.sin(T*20):0;let x=P.x||0,y=0,r=0,sx=1+Math.sin(T*2)*.012,sy=1-Math.sin(T*2)*.012+talk*.09;
     if(P.hop!=null){P.hop+=dt/.75;if(P.hop>=1)P.hop=null;else{y-=Math.sin(P.hop*Math.PI)*110;r+=Math.sin(P.hop*Math.PI*2)*7;const l=P.hop<.12||P.hop>.9;if(l){sy*=.86;sx*=1.1}}}
     if(P.no>0){P.no-=dt;x+=Math.sin(P.no*30)*22*Math.min(1,P.no*2)}/* 摇摇头：不是这个 */
+    if(P.tilt>0){P.tilt-=dt;r+=13*Math.min(1,P.tilt*2,(1.6-P.tilt)*4)}/* 歪着头凑过来：没听清 */if(mic.on){r+=Math.sin(T*9)*mic.v*9;sy*=1+mic.v*.1}
     /* 在场景里：站到哪儿、多大、看不看得见 */
     if(P.tx!=null){const n=Math.min(1,dt*6);P.ax=(P.ax||0)+(P.tx-(P.ax||0))*n;P.ay=(P.ay||0)+(P.ty-(P.ay||0))*n;x+=P.ax;y+=P.ay;P.round=(P.round||1)+((P.fat||1)-(P.round||1))*n;sx*=P.round;P.op=(P.op??1)+((P.opTo??1)-(P.op??1))*Math.min(1,dt*(P.opTo?20:9));P.actor.setAttribute('opacity',f(P.op<.05?0:P.op))}
     if(P.fx){const q=(P.fx.t+=dt)/P.fx.len,s=Math.sin(Math.min(1,q)*Math.PI),k=P.fx.k;if(q>=1)P.fx=null;else if(k==='fly'){y-=s*200;x+=Math.sin(q*TAU)*130;r+=Math.sin(T*9)*5}else if(k==='run')y-=Math.abs(Math.sin(T*13))*30;else if(k==='spin')sx*=Math.cos(q*TAU*2);else if(k==='hide')y+=Math.min(1,s*2.2)*(640-b.top);else if(k==='roar'){sx*=1+s*.16;sy*=1+s*.16;x+=Math.sin(T*46)*9*s}else if(k==='glow'){sx*=1+Math.abs(Math.sin(q*TAU*1.5))*.12;sy*=1+Math.abs(Math.sin(q*TAU*1.5))*.12}}
@@ -72,6 +73,7 @@ function tick(){
     if(P.id==='car'){road+=((speed)-P.v)*Math.min(1,dt*3);P.v=road;P.run=(P.run||0)+P.v*dt;if(Math.abs(P.v)>4){[[9,11],[10,12]].forEach(w=>w.forEach(i=>acts.some(a=>a.list.includes(i))||setT(P.r[i],box([w[0]]),{r:P.run*.9})));if(Math.random()<dt*7)puff(b.left+6,b.bottom-26,1,['#d9d9e2'],60)}P.dash.setAttribute('stroke-dashoffset',f(P.run));acts.some(a=>a.list.includes(2))||P.r[2].setAttribute('transform',`translate(${f(820-(P.run*.2+820)%1060)} 0)`)}}
   for(const a of guests){if(a.hop!=null){a.hop+=dt/.7;if(a.hop>=1)a.hop=null}const j=a.hop>0?Math.sin(a.hop*Math.PI)*70:0;a.g.setAttribute('transform',`translate(${f(a.x)} ${f(a.y-j+(a.id==='fish'?Math.sin(T*1.6)*10:0))}) rotate(${f(Math.sin(T*1.8+a.n)*(a.id==='rainbow'?0:2.5)+(a.no>0?Math.sin((a.no-=dt)*30)*12:0))}) scale(1 ${(1+Math.sin(T*2.4+a.n)*.015).toFixed(3)})`)}
   for(const q of bubbles){q.t+=dt;q.x=q.x0+Math.sin(q.t*1.3+q.p)*22;q.y+=(q.ty-q.y)*Math.min(1,dt*1.6);q.g.setAttribute('transform',`translate(${f(q.x)} ${f(q.y+Math.sin(q.t*2+q.p)*9)}) rotate(${f(q.no>0?Math.sin((q.no-=dt)*30)*14:0)}) scale(${(q.show?1.18+Math.sin(T*7)*.1:1).toFixed(3)})`)}
+  if(mic.on&&APP)mic.v=mic.nv||0;else if(mic.on&&mic.node){const d=new Uint8Array(256);mic.node.getByteTimeDomainData(d);let m=0;for(const x of d)m+=((x-128)/128)**2;mic.v=Math.min(1,Math.sqrt(m/256)*6)}else mic.v=0;$('mic').style.setProperty('--lv',mic.v.toFixed(2));
   scene&&scene.tick(dt);
   drops=drops.filter(p=>{p.t+=dt;if(p.t>p.life){p.e.remove();return false}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.e.setAttribute('transform',`translate(${f(p.x)} ${f(p.y)})`);p.e.setAttribute('opacity',f(1-p.t/p.life*.6));return true});
   requestAnimationFrame(tick)}
@@ -90,11 +92,13 @@ let spot=null;document.addEventListener('pointerdown',e=>spot=[e.clientX,e.clien
 
 /* ---------- 词卡：一个词长什么样，就用她画里的那一块 ---------- */
 let GOTS=[];
-const bare=(svg,id)=>{/* 只留主角，按主角大小取景 */const d=draw(svg,id),t=d.actor;if(t!==d.g)[...d.g.children].forEach(c=>c!==t&&c.remove());let a=1e9,b=1e9,c=-1e9,e=-1e9;d.r.forEach(g=>{if(!t.contains(g))return;const q=g.getBBox();a=Math.min(a,q.x);b=Math.min(b,q.y);c=Math.max(c,q.x+q.width);e=Math.max(e,q.y+q.height)});const w=c-a,h=e-b;svg.setAttribute('viewBox',`${f(a-w*.3)} ${f(b-h*.3)} ${f(w*1.6)} ${f(h*1.5)}`);return t};
+/* 她没涂过的画（题目里要用到别的东西时），替她配一套好看的颜色，免得是黑白线稿 */
+const DRESS={},dressed=id=>DRESS[id]=DRESS[id]||Object.fromEntries(PAGES[id].regions.map((_,i)=>[i,['#ff8fa3','#ffd60a','#5ac8fa','#8fd14f','#ff9f0a','#a259e6','#ffd9b8'][(i*5+id.length)%7]]));
+const bare=(svg,id)=>{/* 只留主角，按主角大小取景 */const d=draw(svg,id,false,false,true),t=d.actor;if(t!==d.g)[...d.g.children].forEach(c=>c!==t&&c.remove());let a=1e9,b=1e9,c=-1e9,e=-1e9;d.r.forEach(g=>{if(!t.contains(g))return;const q=g.getBBox();a=Math.min(a,q.x);b=Math.min(b,q.y);c=Math.max(c,q.x+q.width);e=Math.max(e,q.y+q.height)});const w=c-a,h=e-b;svg.setAttribute('viewBox',`${f(a-w*.3)} ${f(b-h*.3)} ${f(w*1.6)} ${f(h*1.5)}`);return t};
 const pose=(box,id,k)=>{const svg=add(box,'svg',{viewBox:'0 0 800 600'}),t=bare(svg,id);t.classList.add('pose','p-'+k);return svg};
 const itemOf=q=>{const page=window.PAGE;
   if(q.h)return{w:q.h.id,text:q.h.en,zh:q.h.zh,say:'c-'+q.h.id,make:p=>{const g=add(p,'svg',{viewBox:'0 0 100 100'});add(g,'path',{d:'M50 8C70 2 92 14 90 36C104 52 92 74 78 78C74 96 48 98 38 86C18 92 4 74 12 56C0 40 12 18 30 20C34 12 42 8 50 8Z',fill:q.h.hex,stroke:'#1c1c1e','stroke-width':4})}};
-  if(q.id)return{w:q.w,text:WORD[q.id],zh:ZH[WORD[q.id]],say:'its-'+word(q.id),make:p=>draw(add(p,'svg',{viewBox:'0 0 800 600'}),q.id)};
+  if(q.id)return{w:q.w,text:WORD[q.id],zh:ZH[WORD[q.id]],say:'its-'+word(q.id),make:p=>draw(add(p,'svg',{viewBox:'0 0 800 600'}),q.id,false,false,true)};
   if(q.e){const e=INFO[page].els[q.e];return{w:q.e,text:q.e,zh:e.zh,say:'that-'+q.e,make:p=>{const g=add(p,'svg',{viewBox:'0 0 800 600'}),d=draw(g,page);let a=1e9,b=1e9,c=-1e9,h=-1e9;e.r.forEach(i=>{const t=d.r[i].getBBox();a=Math.min(a,t.x);b=Math.min(b,t.y);c=Math.max(c,t.x+t.width);h=Math.max(h,t.y+t.height)});const m=Math.max(c-a,h-b)*.14+8;g.setAttribute('viewBox',`${f(a-m)} ${f(b-m)} ${f(c-a+m*2)} ${f(h-b+m*2)}`)}}}
   if(q.n)return{w:'n'+q.n,text:NUMBERS[q.n-1],zh:NUM_ZH[q.n-1],say:'n-'+q.n,make:p=>{const g=add(p,'svg',{viewBox:'0 0 100 100'});const t=add(g,'text',{x:50,y:80,'text-anchor':'middle','font-size':84,'font-weight':800,fill:'#ff9f0a'});t.textContent=q.n}};
   return{w:q.d,text:DO[q.d][0],zh:DO[q.d][1].replace('！',''),say:'do-'+q.d,make:p=>{if(!DO[q.d][2]||movesOf(page).flat().includes(q.d))return pose(p,page,q.d);const g=add(p,'svg',{viewBox:'0 0 100 100'}),t=add(g,'text',{x:50,y:74,'text-anchor':'middle','font-size':66});t.textContent=DO[q.d][2]}}};
@@ -121,7 +125,8 @@ const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864
 /* ok 是没提示、第一下就点对的日子，两个不同的日子才算听得懂；没点对就退一步；已经听懂的，点错一次不算忘 */
 const learn=(w,good)=>{const q=CAST.words[w]=CAST.words[w]||{ok:[],n:0};q.n++;q.last=today();if(good){if(!q.ok.includes(q.last))q.ok=[...q.ok,q.last].slice(-6)}else if(!knows(w))q.ok=q.ok.slice(0,-1);save()};
 const met=w=>{const q=CAST.words[w]=CAST.words[w]||{ok:[],n:0};q.n++;q.last=today();save()};
-const knows=w=>(CAST.words[w]?.ok.length||0)>=2,fresh=w=>!CAST.words[w],unit=()=>{const i=UNITS.findIndex(u=>u.words.filter(knows).length<PASS);return i<0?UNITS.length-1:i},firstDone=()=>unit()>0;
+/* 学会：两个不同的日子第一下就点对，还要说出来过一次（App 里还没有“说”，先不要求） */
+const noSay=!!APP&&window.HEAR!=='available',knows=w=>(CAST.words[w]?.ok.length||0)>=2&&(noSay||!!(CAST.said&&CAST.said[w])),fresh=w=>!CAST.words[w],unit=()=>{const i=UNITS.findIndex(u=>u.words.filter(knows).length<PASS);return i<0?UNITS.length-1:i},firstDone=()=>unit()>0;
 /* 这张画上能问的里挑几个：先是还没听稳的，再是学过的，最多一个新的；没听稳的有四个时不加新的 */
 function choose(list,n){
   const shaky=Object.keys(CAST.words).filter(w=>!knows(w)&&!(w in DO)).length,old=mix(list.filter(q=>!fresh(q.w))).sort((a,b)=>knows(a.w)-knows(b.w)||(CAST.words[a.w].last-CAST.words[b.w].last)),fresh1=list.filter(q=>fresh(q.w)),room=shaky<4||!old.length?(old.length?1:2):0;
@@ -141,7 +146,8 @@ const preset=id=>{if(!ART[id]&&Object.keys(paintOf(id)).length<3){const pick={fi
 async function doPick(my){
   P=null;v.innerHTML='';$('reader')?.remove();$('fin').classList.remove('on');onTap=aim=null;desk('Pick a picture!');dock('text');$('palette').style.visibility='hidden';mark();
   const R=document.createElement('div');R.id='reader';R.className='pick';$('paper').append(R);
-  const got=new Promise((ok,no)=>{S.kill=()=>no('stop');for(const id of SHOW){const b=document.createElement('button');b.ariaLabel=WORD[id];draw(add(b,'svg',{viewBox:'0 0 800 600'}),id);b.onclick=()=>{SFX.shine();ok(id)};R.append(b)}});
+  const u=UNITS[unit()],list=[...new Set([...u.pages.filter(id=>PAGES[id]),...SHOW])].slice(0,6);R.classList.toggle('six',list.length>4);
+  const got=new Promise((ok,no)=>{S.kill=()=>no('stop');for(const id of list){const b=document.createElement('button');b.ariaLabel=WORD[id];if(u.pages.includes(id)&&!knows(u.words[u.pages.indexOf(id)]))b.classList.add('now');draw(add(b,'svg',{viewBox:'0 0 800 600'}),id);b.onclick=()=>{SFX.shine();ok(id)};R.append(b)}});
   say('pick').catch(()=>{});window.PAGE=await got;check(my);R.remove()}
 async function doPaint(my){
   /* 和平时涂色一样：随便涂，选颜色念英文。涂了几块以后，绿勾亮起来，想玩就点，不想玩就接着涂 */
@@ -173,7 +179,8 @@ function plan(){
   const t=today(),seen=w=>CAST.words[w],left=FIRST.filter(w=>!knows(w)),due=left.filter(w=>seen(w)&&!CAST.words[w].ok.includes(t)),brandNew=left.filter(w=>!seen(w)),met=mix(FIRST.filter(seen)).sort((a,b)=>knows(a)-knows(b));
   let q;if(brandNew.length&&due.length<2){const a=brandNew[0],b=due[0]||met[0],c=b||brandNew[1];q=[[a,1],[a,2],[c,b?3:1],[a,3]]}
   else{const p=[...new Set([...mix(due),...met])];q=[0,1,2,3].map(i=>[p[i%p.length],3])}
-  let was=-1;return q.map(([w,n])=>{let o,i=0;do{o=mix([w,...mix(FIRST.filter(x=>x!==w)).slice(0,n-1)])}while(n===3&&o.indexOf(w)===was&&i++<9);was=n===3?o.indexOf(w):-1;return{w,n,opts:o}})}
+  return withOpts(q)}
+const withOpts=(q,pool=FIRST)=>{let was=-1;return q.map(([w,n])=>{let o,i=0;do{o=mix([w,...mix(pool.filter(x=>x!==w)).slice(0,n-1)])}while(n===3&&o.indexOf(w)===was&&i++<9);was=n===3?o.indexOf(w):-1;return{w,n,opts:o}})};
 /* 没嘴的不喂 */
 const EATS=/^(cat|bear|fish|butterfly|car|rocket|boat|superhero|robot|monster|spaceship|dinosaur|animal|bird|astronaut|caterpillar|snail|octopus|crab|turtle|whale|seahorse|mermaid|princess|unicorn|fairy|dragon|frog|jellyfish)$/;
 /* 嘴在画上的哪儿：从左到右、从上到下各占几成。没写的当作在中间 */
@@ -185,17 +192,20 @@ const KITS=makeScenes({v,P:()=>P,T:()=>T,puff,hop,later,tap:t=>onTap&&onTap(t),b
   place(x,foot,w,h){const b=P.b,k=Math.min(w/(b.right-b.left),h/(b.bottom-b.top),1.25);P.kTo=k;P.tx=x-b.x;P.ty=P.id==='fish'?foot-(b.bottom-b.y)*k-b.y:foot-b.bottom;const [mx,my]=MOUTH[P.id]||[.5,.55];return[x+(mx-.5)*(b.right-b.left)*k,foot-(1-my)*(b.bottom-b.top)*k]},
   jump(x,foot,w,h){this.place(x,foot,w,h);P.k=P.kTo;P.ax=P.tx;P.ay=P.ty},fade:o=>P.opTo=o,front:()=>v.append(P.g.ownerSVGElement),
   where(){const b=P.b;return{...(({left,top,width,height})=>({left,top,width,height}))(P.actor.getBoundingClientRect()),x:b.x+(P.ax||0),w:(b.right-b.left)*(P.k||1)}},
-  mark([x,y]){const m=v.getScreenCTM();spot=[x*m.a+m.e,y*m.d+m.f]}});
-async function doScene(my,name){
+  mark([x,y]){const m=v.getScreenCTM();spot=[x*m.a+m.e,y*m.d+m.f]},
+  pic(parent,id,s,dx=0,dy=0){const svg=add(parent,'svg',{x:dx-s/2,y:dy-s/2,width:s,height:s});bare(svg,id);svg.querySelectorAll('*').forEach(e=>e.style.pointerEvents='none');return svg}});
+async function doScene(my,name,qs,count){
   stage(PAGE,true);const first=!(CAST.plays&&CAST.plays[name]),voice=who(WORD[PAGE]),line=k=>`${name}-${k}-${voice}`;played(name);
   /* 背景换成场景的，只留主角 */
   if(P.actor!==P.g)[...P.g.children].forEach(c=>c!==P.actor&&(c.style.display='none'));
-  const C=scene=KITS[name]();C.begin();await wait(500);check(my);hop();await speak(line('hello'),true);check(my);
-  for(const [i,q] of plan().entries()){
-    const toks=C.deal(q.opts.map(w=>({w,hex:HUES.find(h=>h.id===w).hex}))),good=toks.find(t=>t.w===q.w);good.target=true;await wait(C.dealt?C.dealt+(i?450:0):650);check(my);
-    const got=await ask(my,line(q.w),{word:q.w,sure:q.n>2,item:itemOf({h:HUES.find(h=>h.id===q.w)}),lead:q.n<2||first&&!i,mouth:true,skip:t=>!t.tok,right:t=>t.tok.w===q.w,wrong:t=>{C.wrong(t.tok);return'is-'+t.tok.w},hint:()=>good.show=true,show:Object.assign(()=>good.g,{to:C.to})});
-    check(my);good.show=false;await C.right(got.tok);check(my);await praise('c-'+q.w);check(my);if(ASKS[name].here&&i<1)await speak(line('here'),true);check(my)}
-  await C.end();check(my);SFX.party();mood='dance';await speak(line('end'),true);check(my);mood='';scene=null}
+  const C=scene=KITS[name]();window.SCENE=name;C.begin();await wait(500);check(my);hop();if(LINES[line('hello')])await speak(line('hello'),true);check(my);
+  const list=qs||plan();if(count)cells(list.length);
+  try{for(const [i,q] of list.entries()){
+    const toks=C.deal(q.opts.map(tokOf)),good=toks.find(t=>t.w===q.w);good.target=true;await wait(C.dealt?C.dealt+(i?450:0):650);check(my);
+    const own=LINES[line(q.w)],asked=own?line(q.w):isHue(q.w)?(name==='bubbles'?'pop-':'where-')+q.w:'find-'+q.w;
+    const got=await ask(my,asked,{word:q.w,sure:q.n>2,item:itemFor(q.w),lead:q.n<2||first&&!i,mouth:!!own,skip:t=>!t.tok,right:t=>t.tok.w===q.w,wrong:t=>{C.wrong(t.tok);return(isHue(t.tok.w)?'is-':'its-')+t.tok.w},hint:()=>good.show=true,show:Object.assign(()=>good.g,{to:C.to})});
+    check(my);good.show=false;if(count)cells(list.length,i+1);await C.right(got.tok);check(my);await praise((isHue(q.w)?'c-':'w-')+q.w);check(my);if(ASKS[name]?.here&&i<1)await speak(line('here'),true);check(my)}
+  await C.end();check(my);SFX.party();mood='dance';if(LINES[line('end')])await speak(line('end'),true);else await wait(1200);check(my)}finally{mood='';scene=null;if(count)$('cells').innerHTML=''}}
 async function doGame(my){const k=pickScene(PAGE);if(k!=='toy')return doScene(my,k);played('toy');await doToy(my)}
 
 async function doTouch(my){
@@ -265,7 +275,7 @@ async function doBook(my){
 async function doKnock(my){
   /* 以前涂的画来敲门，听是谁。先挑还没听稳的 */
   P=null;v.innerHTML='';guests=[];$('reader')?.remove();$('fin').classList.remove('on');desk('');dock('text');$('palette').style.visibility='hidden';mark();if(!window.ARTS)SHOW.forEach(preset);
-  const seen=new Set(),pool=mix(window.ARTS?Object.keys(ART):SHOW).filter(id=>!seen.has(WORD[id])&&seen.add(WORD[id])),order=[...pool].sort((a,b)=>knows(word(a))-knows(word(b)));if(pool.length<2)return;
+  const seen=new Set(),pool=mix(window.ARTS?Object.keys(ART):SHOW).filter(id=>!seen.has(WORD[id])&&seen.add(WORD[id])),order=[...pool].sort((a,b)=>dueness(word(b))-dueness(word(a)));if(pool.length<2)return;
   for(let r=0;r<Math.min(2,pool.length);r++){const good=order[r],set=[good,...mix(pool.filter(x=>x!==good)).slice(0,Math.min(1+r,pool.length-1))],id='me-'+word(good);SFX.knock();await wait(400);check(my);SFX.knock();await wait(300);check(my);
     const R=document.createElement('div');R.id='reader';R.className='pick knock';mix(set).forEach(k=>{const b=document.createElement('button');b.dataset.p=k;b.ariaLabel=WORD[k];draw(add(b,'svg',{viewBox:'0 0 800 600'}),k);b.onclick=()=>onTap&&onTap({p:k,b});R.append(b)});$('paper').append(R);
     const t=await ask(my,id,{word:word(good),item:itemOf({w:word(good),id:good}),right:t=>t.p===good,wrong:nope,show:()=>R.querySelector(`[data-p="${good}"]`),bored:window.ARTS&&leave});check(my);t.b.classList.add('yes');await praise('hello-'+word(good));await wait(900);check(my);R.remove()}
@@ -273,35 +283,140 @@ async function doKnock(my){
 
 /* 今天的词：刚才收的词卡一张张放出来，念一遍；放完留在那儿，点哪张念哪张 */
 async function doToday(my){
+  if(!GOTS.length&&!window.ARTS&&L){earn(L.item);await wait(900)}/* 试玩时直接跳到这一步 */
   if(!GOTS.length)return;onTap=aim=null;cue(null);$('reader')?.remove();desk("Today's words!");dock('text');$('text').textContent='';mark();if(P)P.alive=false;save();
   const R=document.createElement('div');R.id='reader';R.className='today'+(GOTS.length<3?' few':'');$('paper').append(R);
-  const all=GOTS.map(g=>{const b=document.createElement('button'),t=document.createElement('span');b.ariaLabel=g.text;R.append(b);g.make(b);t.textContent=g.text;b.append(t);return b}),read=async(g,b)=>{all.forEach(q=>q.classList.toggle('say',q===b));await say(g.say)};
+  const all=GOTS.map(g=>{const b=document.createElement('button'),t=document.createElement('span');b.ariaLabel=g.text;R.append(b);g.make(b);t.textContent=g.text;b.append(t);if(CAST.said&&CAST.said[g.w]===today())b.classList.add('spoke');return b}),read=async(g,b)=>{all.forEach(q=>q.classList.toggle('say',q===b));await say(g.say)};
   SFX.page();await voice('zh:today',LINES.today[1],'zh','narr',()=>{});check(my);
   for(let i=0;i<all.length;i++){all[i].classList.add('in');tone(420+i*90,.16,620+i*110,.12);await wait(250);check(my);await read(GOTS[i],all[i]);check(my)}
   all.forEach((b,i)=>{b.classList.remove('say');b.onclick=()=>{read(GOTS[i],b).then(()=>b.classList.remove('say')).catch(()=>{})}});await say('bye');check(my)}
 
-const STEPS={pick:doPick,paint:doPaint,live:doLive,free:doFree,game:doGame,feed:my=>doScene(my,'feed'),hide:my=>doScene(my,'hide'),touch:doTouch,toy:doToy,party:doParty,book:doBook,today:doToday,knock:doKnock};
+/* ---------- 一堂小课：涂、认、玩、练、说 ----------
+   照洪恩识字一个字一课的路子：先亮出今天学什么，玩一个有理由的小游戏，再认、再练、再开口说。
+   颜色单元学一个颜色（挑她这张画里用了、还没听懂的），后面的单元学这张画的名字 */
+let L=null;const LESSON=['paint','meet','play','drill','speak'];
+/* 这个词是颜色还是东西；东西用哪张画来表示：她这张是就用她的，不然用单元里那张 */
+const isHue=w=>HUES.some(h=>h.id===w);
+const pageOf=w=>{if(window.PAGE&&WORD[PAGE]&&key(WORD[PAGE])===w)return PAGE;for(const u of UNITS){const i=u.words.indexOf(w);if(i>=0&&WORD[u.pages[i]]&&key(WORD[u.pages[i]])===w)return u.pages[i]}return Object.keys(WORD).find(id=>key(WORD[id])===w&&PAGES[id])};
+const tokOf=w=>isHue(w)?{w,hex:HUES.find(h=>h.id===w).hex}:{w,id:pageOf(w)},itemFor=w=>isHue(w)?itemOf({h:HUES.find(h=>h.id===w)}):itemOf({w,id:pageOf(w)});
+/* 复习的间隔：答对 0、1 次的隔天，2 次隔 3 天，3 次隔一周，再往后隔两周。超过得越多越先复习 */
+const GAPS=[1,1,3,7,14],dueness=w=>{const q=CAST.words[w];return q?today()-q.last-GAPS[Math.min(q.ok.length,4)]:-99};
+const reviewFor=w=>Object.keys(CAST.words).filter(x=>x!==w&&!(x in DO)&&isHue(x)===isHue(w)&&(isHue(x)||pageOf(x))).sort((a,b)=>dueness(b)-dueness(a))[0];
+/* 选项从哪些词里挑：颜色就是四个颜色；东西是这个单元的四个，加上以前学过的东西 */
+const poolFor=w=>isHue(w)?FIRST:[...new Set([...UNITS[unit()].words,...Object.keys(CAST.words).filter(x=>!isHue(x)&&!(x in DO))])].filter(x=>pageOf(x));
+/* 一课学一个词：当前单元里还没学会的。她这张画对得上（用了这个颜色、画的就是它）就先学它，对不上就按顺序，她的画来当演员 */
+function lessonOf(id){
+  const u=UNITS[unit()],left=u.words.filter(w=>!knows(w)),fits=w=>isHue(w)?used(id).some(h=>h.id===w):!!WORD[id]&&key(WORD[id])===w,w=left.find(fits)||left[0]||u.words.find(fits)||u.words[0];
+  if(isHue(w)){const h=HUES.find(q=>q.id===w);
+    /* 主角整个是这个颜色，就说 It's a red cat!，不然说 This is red! */
+    const n={};for(const i of infoOf(id).main||[]){const c=kin(paintOf(id)[i]);if(c)n[c.id]=(n[c.id]||0)+1}const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0],line=`its-${id}-${w}`;
+    return{page:id,w,h,kind:'hue',text:h.en,say:'c-'+w,sentence:top&&top[0]===w&&LINES[line]?line:'is-'+w,item:itemOf({h})}}
+  const t=pageOf(w);return{page:id,w,kind:'noun',thing:t,mine:t===id,text:w.replace('-',' '),say:'w-'+w,sentence:'its-'+w,item:itemOf({w,id:t})}}
+const need=()=>{if(!L||L.page!==PAGE)L=lessonOf(PAGE);return L};
+/* 玩：先二选一，后三选一。练：四轮三选一，第二轮是该复习的旧词 */
+const lessonPlan=(w,kind)=>{const pool=poolFor(w),other=reviewFor(w)||mix(pool.filter(x=>x!==w))[0];return withOpts(kind==='play'?[[w,isNew(w)?1:2],[w,2],[w,3],[w,3]]:[[w,3],[other,3],[w,3],[w,3]],pool)};
+/* 玩和练各用一个场景，挑最久没玩过的，所以每堂课、每天都不一样。喂它吃只给颜色、只给有嘴的画 */
+const SCENE_OK={feed:w=>isHue(w)&&EATS.test(WORD[PAGE]),hide:()=>true,bubbles:()=>true,river:()=>true};
+const freshest=(w,not)=>{const n=CAST.plays||{};return Object.keys(SCENE_OK).filter(k=>k!==not&&SCENE_OK[k](w)).sort((a,b)=>(n[a]||0)-(n[b]||0)||Math.random()-.5)[0]};
+const sheet=cls=>{$('reader')?.remove();const R=document.createElement('div');R.id='reader';R.className=cls;$('paper').append(R);return R},el=(p,tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;p.append(e);return e};
+/* 顶上五个图标：走到哪一步，亮哪个；做过的打勾 */
+const strip=()=>{const i=LESSON.indexOf(window.STEP),on=i>=0||window.STEP==='today';document.body.classList.toggle('lesson',on);document.querySelectorAll('#steps [data-k]').forEach((b,n)=>{b.classList.toggle('on',n===i);b.classList.toggle('done',window.STEP==='today'||i>n)})};
+const cells=(n,done=0)=>{const c=$('cells');c.innerHTML='';for(let i=0;i<n;i++)el(c,'i',i<done?'got':'')};
+const waitTaps=(my,R,ms)=>new Promise((ok,no)=>{let t;const idle=()=>{clearTimeout(t);t=setTimeout(ok,ms/SPEED)};S.kill=()=>{clearTimeout(t);no('stop')};R.addEventListener('pointerdown',idle,true);idle()});
+
+async function doMeet(my){
+  need();stage(PAGE,true);const b=P.b;SFX.shine();puff(b.x,b.y,22,[...used(PAGE).map(h=>h.hex),'#ffd45e'],420);hop();await wait(800);check(my);await speak('hello-'+word(PAGE),true);check(my);
+  /* 1. 今天学这个：一张大卡片，念两遍 */
+  let R=sheet('meet');const big=el(R,'button','big say');L.item.make(big);el(big,'span').textContent=L.text;SFX.page();await wait(500);check(my);
+  for(let i=0;i<2;i++){await say(L.say);check(my);await wait(250);check(my)}R.remove();
+  /* 2. 在她的画里：别的变淡，只亮着这个颜色的地方 */
+  const own=paintOf(PAGE),hits=L.h?Object.keys(own).map(Number).filter(i=>kin(own[i])===L.h&&P.r[i]):[];
+  if(hits.length){P.r.forEach((g,i)=>g&&!hits.includes(i)&&g.setAttribute('opacity',.18));try{for(let i=0;i<2;i++){acts=[];hits.forEach(i=>act([i],'bounce'));await say('is-'+L.w);check(my)}}finally{P.r.forEach(g=>g&&g.removeAttribute('opacity'))}}
+  else{hop();await say(L.sentence);check(my)}/* 东西的课：它自己就是，或者它来介绍这一位 */
+  /* 3. 东西、词、句子，一层层出来，点哪个念哪个 */
+  R=sheet('meet layers');const thing=el(R,'button','thing'),wd=el(R,'button','word'),sn=el(R,'button','line');L.item.make(thing);wd.textContent=L.text;if(L.h)wd.style.color=L.h.hex==='#ffd60a'?'#e0a800':L.h.hex;sn.textContent=LINES[L.sentence][2];
+  const parts=[[thing,L.say],[wd,L.say],[sn,L.sentence]];
+  for(const [e,id] of parts){e.classList.add('in','say');tone(520,.12,780,.1);await say(id);e.classList.remove('say');check(my)}
+  parts.forEach(([e,id])=>e.onclick=()=>{parts.forEach(([q])=>q.classList.toggle('say',q===e));tone(620,.08,900,.08);say(id).then(()=>e.classList.remove('say')).catch(()=>{})});
+  aim=()=>performance.now()%5000<2600?thing:null;await waitTaps(my,R,5500);aim=null;check(my);while(talking){await wait(80);check(my)}R.remove();
+  /* 4. 儿歌：拍着手念三遍，再说一句。它跟着节奏跳 */
+  mood='dance';try{for(let i=0;i<3;i++){[0,.18].forEach(w=>tone(1600,.05,900,.12,'square',w));hop();await say(L.say);check(my)}SFX.giggle();await say(L.sentence);check(my)}finally{mood=''}}
+
+async function doPlay(my){need();L.play=freshest(L.w);await doScene(my,L.play,lessonPlan(L.w,'play'))}
+/* 练：换一个场景，顶上格子显示还剩几轮 */
+async function doDrill(my){need();await doScene(my,freshest(L.w,L.play),lessonPlan(L.w,'drill'),true)}
+
+/* ---------- 说：要听懂才算。只在本机识别，录音放完就扔 ---------- */
+const mic={on:false,v:0,node:null,stream:null};
+const hearOff=()=>{mic.on=false;mic.nv=0;mic.node=null;mic.stream&&mic.stream.getTracks().forEach(t=>t.stop());mic.stream=null;$('mic').classList.remove('live');$('fake').classList.remove('on')};
+const heardIt=(w,alts)=>{const words=[w.replace('-',' '),w.replace('-',' ')+'s',...(SOUNDS_LIKE[w]||[])];return alts.some(a=>{const s=' '+a.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ')+' ';return words.some(x=>s.includes(' '+x+' '))})};
+/* 这台电脑能不能在本机听英语：available 能；downloadable 要先下载一次；别的都不行。不用联网识别 */
+async function hearing(){if(APP)return window.HEAR==='available'?'available':null;const R=window.SpeechRecognition;if(!R||!R.available)return null;try{return await R.available({langs:['en-US'],processLocally:true})}catch(e){return null}}
+/* 听一次：按下话筒开始，说完或者 6 秒停。返回听到的几种可能，和她说的那段声音 */
+async function listen(my,real){
+  if(APP)return hearNative(my);
+  /* 先进入“在听”，麦克风慢慢开：第一次要等家长在系统弹窗里允许，录不到她的声音也照样往下走 */
+  mic.on=true;$('mic').classList.add('live');tone(660,.08,990,.08);let rec=null,chunks=[],closed=false;
+  const opening=navigator.mediaDevices?.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(stream=>{if(closed||!mic.on){stream.getTracks().forEach(t=>t.stop());return}
+    mic.stream=stream;if(audio){const an=audio.createAnalyser();an.fftSize=512;audio.createMediaStreamSource(stream).connect(an);mic.node=an}try{rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.start()}catch(e){rec=null}}).catch(()=>{});
+  const alts=await new Promise((ok,no)=>{let got=[],r=null;const done=()=>{clearTimeout(t);ok(got)},t=setTimeout(()=>{if(r)try{r.stop()}catch(e){done()}else done()},(real?6000:20000)/SPEED);
+    S.kill=()=>{clearTimeout(t);closed=true;if(r)try{r.abort()}catch(e){}hearOff();no('stop')};
+    if(real){r=new SpeechRecognition();r.lang='en-US';r.processLocally=true;r.maxAlternatives=5;r.interimResults=false;
+      try{if(window.SpeechRecognitionPhrase)r.phrases=[new SpeechRecognitionPhrase(L.text,5)]}catch(e){}/* 告诉它这次要听哪个词 */
+      r.onresult=e=>{for(const res of e.results)for(const a of res)got.push(a.transcript)};r.onerror=()=>{};r.onend=done;try{r.start()}catch(e){done()}}
+    else{/* 试玩：电脑听不了，由家长按 */$('fake').classList.add('on');$('heard').onclick=()=>{got=[L.text];done()};$('missed').onclick=()=>{got=['mm'];done()}}});
+  closed=true;let clip=null;if(rec&&rec.state==='recording'){await new Promise(r=>{rec.onstop=r;try{rec.stop()}catch(e){r()};setTimeout(r,1500)});try{clip=await audio.decodeAudioData(await new Blob(chunks).arrayBuffer())}catch(e){}}
+  hearOff();void opening;return{alts,clip}}
+/* iPad 里：App 用本机识别听，听完把几种可能交回来；录音留在 App 里，要放时再叫它 */
+window.level=x=>{mic.nv=x};
+async function hearNative(my){mic.on=true;mic.nv=0;$('mic').classList.add('live');tone(660,.08,990,.08);
+  const alts=await new Promise((ok,no)=>{const t=setTimeout(()=>ok([]),12000);window.heard=a=>{clearTimeout(t);ok(Array.isArray(a)?a:[])};S.kill=()=>{clearTimeout(t);APP.postMessage({hush:true});hearOff();no('stop')};APP.postMessage({listen:L.text})});
+  hearOff();check(my);return{alts,clip:'app'}}
+/* 用尖一点的声音放一遍她刚说的 */
+const playBack=clip=>new Promise(r=>{if(clip==='app'){if(MUTE.speech)return r();const t=setTimeout(r,4000);window.played=()=>{clearTimeout(t);r()};APP.postMessage({playBack:true});return}if(!clip||!audio||MUTE.speech)return r();const s=audio.createBufferSource();s.buffer=clip;s.playbackRate.value=1.3;s.connect(audio.destination);s.onended=r;s.start();setTimeout(r,clip.duration*1000/1.3+500)});
+async function doSpeak(my){
+  need();stage(PAGE,true);const can=await hearing();check(my);if(can===null&&APP)return;/* App 里等原生的识别做好再开 */
+  let real=can==='available';$('say-word').textContent=L.text;dock('speak');
+  /* 能下载就给家长一个按钮，下载要家长自己点 */
+  const get=$('get');get.hidden=APP||can!=='downloadable';get.onclick=async()=>{get.textContent='正在下载……';try{await SpeechRecognition.install({langs:['en-US'],processLocally:true});real=(await hearing())==='available';get.textContent=real?'好了，下一次就真的听':'下载没成功'}catch(e){get.textContent='下载没成功'}};
+  $('fake-note').textContent=real?'':can==='downloadable'?'这台电脑还没有英语识别，先由家长按':'这台电脑不能在本机识别英语，先由家长按';
+  let ok=false;
+  for(let n=1;n<=3&&!ok;n++){
+    await speak(L.say,true);check(my);await say(n===1?'your-turn':'say-again');check(my);
+    /* 等她按话筒 */
+    aim=()=>$('mic');await new Promise((go,no)=>{S.kill=()=>no('stop');$('mic').onclick=()=>{$('mic').onclick=null;go()}});aim=null;check(my);
+    const {alts,clip}=await listen(my,real);check(my);ok=heardIt(L.w,alts);
+    if(ok){const a=P.actor.getBoundingClientRect(),q=$('paper').getBoundingClientRect();spot=[Math.min(q.right-70,a.right+30),Math.max(q.top+70,a.top+40)];/* 绿勾放在旁边，别盖住脸 */cheer();hop();(CAST.said=CAST.said||{})[L.w]=today();save();earn(L.item);await wait(700);check(my);await playBack(clip);check(my);await speak(L.say,true);check(my)}
+    else{/* 没听清：不说错，歪着头凑过来，慢一点再说一遍 */P.tilt=1.6;const ears=infoOf(PAGE).els.ears;ears&&react(ears.r,'flap');await wait(900);check(my)}}
+  if(!ok){await speak('good-try',true);check(my)}
+  $('get').hidden=true;dock('text')}
+
+const STEPS={meet:doMeet,play:doPlay,drill:doDrill,speak:doSpeak,pick:doPick,paint:doPaint,live:doLive,free:doFree,game:doGame,feed:my=>doScene(my,'feed'),hide:my=>doScene(my,'hide'),touch:doTouch,toy:doToy,party:doParty,book:doBook,today:doToday,knock:doKnock};
 /* 一次怎么走。颜色单元玩场景，一次一个；后面的单元等场景里能放东西了再换，先照旧。again：再玩一次，不用从头打招呼 */
-const flow=({again,all}={})=>firstDone()?['live','touch','toy',...(all?['party']:[]),'book','today']:all?['live','party','today']:again?['game','today']:['live','free','game','today'];
-const mark=()=>document.querySelectorAll('#tour [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===window.STEP));
+/* 一堂小课：认、玩、练、说，最后回顾。涂在前面，App 里是在小画家涂的。again：再来一次，不用再认 */
+const flow=({again,all}={})=>[...(again?[]:['meet']),'play','drill','speak',...(all?['party']:[]),'today'];
+const mark=()=>{document.querySelectorAll('#tour [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===window.STEP));strip()};
 let coming=null;/* 别的画在后面慢慢准备 */
 /* 给家长看的一句话，跟存档放在一起 */
+window.NOW=()=>{const u=UNITS[unit()];return u.pages.filter((id,i)=>!knows(u.words[i]))};
 window.NOTE=()=>{const u=unit(),all=Object.keys(CAST.words).filter(w=>knows(w)&&!(w in DO)).length;return`第 ${u+1} 单元·${UNITS[u].zh}：${UNITS[u].words.map(w=>w+(knows(w)?' ✓':'')).join('、')}。听懂 ${all} 个词${CAST.last&&CAST.last.length?'。刚学了 '+CAST.last.slice(0,3).join('、'):''}`};
 const leave=()=>{hush();alive++;S.kill&&S.kill();S.kill=null;APP&&APP.postMessage({exit:true})};
-async function run(list,page){hush();const my=++alive;S.kill&&S.kill();S.kill=null;putDown();window.PAGE=page||window.PAGE||'fish';
+async function run(list,page){hush();let my=++alive;S.kill&&S.kill();S.kill=null;putDown();window.PAGE=page||window.PAGE||'fish';if(list[0]==='pick'||list[0]==='paint'||!L||L.page!==PAGE)L=null;
   if(!window.ARTS&&!['pick','paint','knock'].includes(list[0]))preset(PAGE);
-  try{for(const k of list){window.STEP=k;await STEPS[k](my);check(my)}return true}catch(e){if(e!=='stop')throw e;return false}}
+  for(const k of list){window.STEP=k;try{await STEPS[k](my);check(my)}catch(e){if(e!=='stop')throw e;if(!skipping)return false;/* 点了下一步：收拾好接着走 */skipping=false;my=alive;quiet()}}return true}
+let skipping=false;const quiet=()=>{$('get').hidden=true;$('cells').innerHTML='';onTap=aim=null;scene=null;bubbles.forEach(q=>q.g.remove());bubbles=[];$('reader')?.remove();cue(null);P&&(P.tilt=0);hearOff();dock('text')};
+window.skip=()=>{if(!LESSON.includes(window.STEP))return;skipping=true;hush();alive++;S.kill&&S.kill();S.kill=null};
 /* 试玩用：从某一步接着往下走 */
-const wholeWay=s=>{const w=['pick','paint',...flow()],i=w.indexOf(s);return s==='knock'?['knock']:i<0?[s,'today']:w.slice(i)};
+const wholeWay=s=>{const w=['pick','paint',...flow()],i=w.indexOf(s);if(i<0&&s==='today')return['meet','today'];return s==='knock'?['knock']:i<0?[s,'today']:w.slice(i)};
 window.jump=async(s,p)=>{wake();clearGot();document.querySelector('#begin')?.remove();if(await run(s==='again'?flow({again:true}):wholeWay(s),p)){if(GOTS.length)dock('ends');else jump('pick')}};
-window.wipe=()=>{CAST.paint={};CAST.words={};delete CAST.party;delete CAST.plays;delete CAST.moves;delete CAST.last;save();jump('pick')};
+window.wipe=()=>{CAST.paint={};CAST.words={};delete CAST.said;delete CAST.party;delete CAST.plays;delete CAST.moves;delete CAST.last;save();jump('pick')};
 /* 在 App 里：涂完一张，活过来、玩一玩、进小书。五张都涂过以后，大家每天聚一次 */
 const clearGot=()=>{GOTS=[];$('got').innerHTML=''};
-async function playArt(again){const id=window.ARTS[0].page,all=SHOW.every(p=>ARTS.some(a=>a.page===p))&&CAST.party!==today();clearGot();if(!await run(flow({again,all}),id))return;if(all){CAST.party=today();save()}
+async function playArt(again){L=null;const id=window.ARTS[0].page,all=SHOW.every(p=>ARTS.some(a=>a.page===p))&&CAST.party!==today();clearGot();if(!await run(flow({again,all}),id))return;if(all){CAST.party=today();save()}
   if(GOTS.length)return dock('ends');stage(id,true);mood='dance';dock('ends');const my=alive;await wait(2500);if(my===alive)mood=''}
 window.begin=async()=>{document.querySelector('#begin')?.remove();wake();const [first,...rest]=window.ARTS;
   if(window.START==='knock'){for(const a of window.ARTS)await prepare(a);await run(['knock'])&&leave();return}
   await prepare(first);if(!ART[first.page])return leave();coming=(async()=>{for(const a of rest){await wait(80);await prepare(a)}})().catch(()=>{});playArt()};
-$('replay').onclick=()=>window.ARTS?playArt(true):jump('again');$('home').onclick=()=>window.ARTS?leave():jump('pick');$('back').onclick=()=>window.ARTS?leave():jump('pick');
-requestAnimationFrame(tick);requestAnimationFrame(frame);window.DBG=()=>({unit,plan,pickScene,suits,flow,scene,CAST,itemOf,pickMoves,GOTS,P,onTap,bubbles,guests,ART,ready,choose,learn,knows,paintOf,prepare});
+$('skip').onclick=()=>skip();$('replay').onclick=()=>window.ARTS?playArt(true):jump('again');$('home').onclick=()=>window.ARTS?leave():jump('pick');$('back').onclick=()=>window.ARTS?leave():jump('pick');
+requestAnimationFrame(tick);requestAnimationFrame(frame);window.DBG=()=>({L,dueness,reviewFor,poolFor,freshest,pageOf,lessonOf,lessonPlan,heardIt,hearing,unit,plan,pickScene,suits,flow,scene,CAST,itemOf,pickMoves,GOTS,P,onTap,bubbles,guests,ART,ready,choose,learn,knows,paintOf,prepare});
 }

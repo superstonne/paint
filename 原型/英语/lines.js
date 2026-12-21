@@ -48,7 +48,7 @@ const LINES={wow:['narr','哇！','Wow!'],yes:['narr','对啦！','Yes!'],oops:[
   'rb-many':['narr','彩虹有好多颜色。','The rainbow has many colors.'],'rb-end':['narr','这些颜色真漂亮！','The colors are so beautiful!'],'its-rainbow':['narr','这是彩虹！',"It's a rainbow!"]};
 /* 每个词由谁来说：四个声音轮着用，同一个词一直是同一个声音 */
 const CREW=['fish','car','cat','flower'],who=n=>CREW.includes(n)?n:CREW[Object.keys(NOUNS).indexOf(n)%4];
-for(const n in NOUNS){const k=key(n),z=ZH[n];LINES['hello-'+k]=[who(n),`你好，我是${z}！`,`Hello! I'm ${the(n)}!`];LINES['me-'+k]=[who(n),`咚咚咚，是我，${z}！`,`Knock, knock! It's me, the ${n}!`];LINES['find-'+k]=['narr',`${z}在哪儿？`,`Where is the ${n}?`];LINES['its-'+k]=['narr',`这是${z}！`,`It's ${the(n)}!`]}
+for(const n in NOUNS){const k=key(n),z=ZH[n];LINES['w-'+k]=['narr',z,n];LINES['hello-'+k]=[who(n),`你好，我是${z}！`,`Hello! I'm ${the(n)}!`];LINES['me-'+k]=[who(n),`咚咚咚，是我，${z}！`,`Knock, knock! It's me, the ${n}!`];LINES['find-'+k]=['narr',`${z}在哪儿？`,`Where is the ${n}?`];LINES['its-'+k]=['narr',`这是${z}！`,`It's ${the(n)}!`]}
 const ONE=e=>!/s$/.test(e);
 for(const p in INFO){const I=INFO[p],n=WORD[p];if(I.main)for(const h of HUES)LINES[`its-${p}-${h.id}`]=['narr',`这是${h.zh}的${ZH[n]}！`,`It's ${/^[aeiou]/.test(h.en)?'an':'a'} ${h.en} ${n}!`];
   for(const e in I.els){LINES['touch-'+e]=['narr',`碰一碰${I.els[e].zh}！`,`Touch the ${e}!`];LINES['that-'+e]=['narr',`这是${I.els[e].zh}！`,ONE(e)?`That's the ${e}!`:`Those are the ${e}!`]}}
@@ -59,5 +59,11 @@ const ASKS={feed:{hello:["我肚子饿啦！","I'm hungry!"],ask:h=>[`我要${h.
   hide:{hello:['我们来捉迷藏！',"Let's play hide-and-seek!"],ask:h=>[`我在${h.zh}的后面！`,`I'm behind the ${h.en} one!`],here:['我在这儿！','Here I am!'],end:['真好玩！','That was fun!'],stand:'where-'}};
 for(const s in ASKS)for(const w of CREW){const A=ASKS[s];for(const k of ['hello','here','end'])if(A[k])LINES[`${s}-${k}-${w}`]=[w,...A[k]];for(const c of FIRST){const h=HUES.find(h=>h.id===c);LINES[`${s}-${c}-${w}`]=[w,...A.ask(h),A.stand+c]}}
 for(const d in DO)LINES['do-'+d]=['narr',DO[d][1],DO[d][0]];
+/* 说：它先说，她再说。听懂了才算 */
+Object.assign(LINES,{'your-turn':['narr','你也说一遍！','Your turn!'],'say-again':['narr','再说一遍！','Say it again!'],'good-try':['narr','说得真努力！','Good try!']});
+/* 识别器常把这几个词听成同音的，也算听懂 */
+const SOUNDS_LIKE={red:['read','redd','wred'],blue:['blew','bloo'],green:['greene'],yellow:['yello','hello'],cat:['kat','cap'],fish:['fishes'],car:['cars','ka'],flower:['flour'],rainbow:['rain bow']};
+/* 还没配上音的：火山语音 2026-12-20 起拒绝合成，这几句先只显示文字。配好后运行 voice.py 英语，再把这里清空 */
+const UNVOICED=["yes", "oops", "today", "feed-hello-fish", "feed-end-fish", "feed-red-fish", "feed-blue-fish", "feed-green-fish", "feed-yellow-fish", "feed-hello-car", "feed-end-car", "feed-red-car", "feed-blue-car", "feed-green-car", "feed-yellow-car", "feed-hello-cat", "feed-end-cat", "feed-red-cat", "feed-blue-cat", "feed-green-cat", "feed-yellow-cat", "feed-hello-flower", "feed-end-flower", "feed-red-flower", "feed-blue-flower", "feed-green-flower", "feed-yellow-flower", "hide-hello-fish", "hide-here-fish", "hide-end-fish", "hide-red-fish", "hide-blue-fish", "hide-green-fish", "hide-yellow-fish", "hide-hello-car", "hide-here-car", "hide-end-car", "hide-red-car", "hide-blue-car", "hide-green-car", "hide-yellow-car", "hide-hello-cat", "hide-here-cat", "hide-end-cat", "hide-red-cat", "hide-blue-cat", "hide-green-cat", "hide-yellow-cat", "hide-hello-flower", "hide-here-flower", "hide-end-flower", "hide-red-flower", "hide-blue-flower", "hide-green-flower", "hide-yellow-flower", "do-run", "do-fly", "do-swim", "do-spin", "do-hide", "do-big", "do-small", "do-roar", "do-glow", "do-eat", "your-turn", "say-again", "good-try"];
 /* 哪几句要配中文：一直点不对时的帮助，还有最后的小结 */
 const HELP=/^((where|touch|pop|do|find|me|feed|hide)-|today$)/;

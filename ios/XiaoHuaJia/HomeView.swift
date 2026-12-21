@@ -10,6 +10,7 @@ struct HomeView: View {
     private var pages: [Page] { model.category.pages(mine: library.pages) }
 
     var body: some View {
+        let now = model.englishOn && model.speechOn ? EnglishPack.unitPages() : []
         VStack(alignment: .leading, spacing: 22 * u) {
             header.padding(.horizontal, 44 * u)
             CategoryBar()
@@ -25,6 +26,13 @@ struct HomeView: View {
                                     ArtPicture(art: progress.latest).id(progress.latest.updated)
                                 } else {
                                     PagePicture(page: page)
+                                }
+                            }
+                            .overlay {
+                                if now.contains(page.id) { // 英语正学到这一张
+                                    RoundedRectangle(cornerRadius: (theme.isNight ? 22 : 26) * u, style: .continuous)
+                                        .strokeBorder(Color.hex("#ffd45e"), lineWidth: 6 * u)
+                                        .allowsHitTesting(false)
                                 }
                             }
                             .overlay(alignment: .topTrailing) {

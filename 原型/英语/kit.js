@@ -5,7 +5,7 @@ const set=(e,a)=>{for(const k in a)e.setAttribute(k,a[k])},f=n=>(+n).toFixed(1),
 /* 在小画家里打开时，存档、返回和静音都由 App 管；在浏览器里打开就存在本地 */
 const APP=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.english,MUTE=window.MUTE||{};
 let CAST={paint:{},words:{}};try{CAST={...CAST,...JSON.parse((APP?window.SAVED:localStorage.getItem('english'))||'{}')}}catch(e){}
-const save=()=>{if(APP){APP.postMessage({save:JSON.stringify({words:CAST.words,party:CAST.party,moves:CAST.moves,plays:CAST.plays,last:CAST.last,note:window.NOTE?NOTE():''})});return}try{localStorage.setItem('english',JSON.stringify(CAST))}catch(e){}};
+const save=()=>{if(APP){APP.postMessage({save:JSON.stringify({words:CAST.words,said:CAST.said,party:CAST.party,moves:CAST.moves,plays:CAST.plays,last:CAST.last,now:window.NOW?NOW():[],note:window.NOTE?NOTE():''})});return}try{localStorage.setItem('english',JSON.stringify(CAST))}catch(e){}};
 
 /* ================= 声音 ================= */
 let audio;const wake=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};

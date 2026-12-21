@@ -52,30 +52,6 @@ final class WorldTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "meadowOrder"))
     }
 
-    func testListeningRound() throws {
-        var round = ListeningRound()
-        round.start(words: ["fish"])
-        XCTAssertNil(round.target)
-        round.start(words: ["cat", "fish"])
-        let answer = try XCTUnwrap(round.target)
-        XCTAssertEqual(round.choose(answer == "cat" ? "fish" : "cat"), .wrong)
-        XCTAssertFalse(round.found)
-        XCTAssertFalse(round.needsHand)
-        round.choose(nil)
-        XCTAssertEqual(round.target, answer)
-        XCTAssertTrue(round.needsHand, "点错两次，小手来指")
-        XCTAssertFalse(round.needsChinese)
-        XCTAssertEqual(round.choose(answer), .right)
-        XCTAssertTrue(round.found)
-        XCTAssertNil(round.target)
-        XCTAssertEqual(round.choose(answer), .free)
-        XCTAssertFalse(round.found)
-        for _ in 0..<20 {
-            round.start(words: ["cat", "fish"], avoiding: "cat")
-            XCTAssertEqual(round.target, "fish", "不连着问同一个")
-        }
-    }
-
     /// 点对跳起来，点错原地摇头，出题时不自己乱动。
     func testRightAndWrongMoveDifferently() {
         for kind in ["wobble", "bounce", "count", "mill", "swim", "flutter", "fly", "planet", "drive", "sail"] {
@@ -90,14 +66,6 @@ final class WorldTests: XCTestCase {
             XCTAssertLessThan(span(.no) { $0.y }, 0.1, kind)
             XCTAssertGreaterThan(span(.no) { $0.x }, 0.08, kind)
         }
-    }
-
-    /// 问句都有声音；没配过的新词退回只念单词。
-    func testListeningSentences() {
-        XCTAssertEqual(Speech.whereIs("ice cream"), "en:find-ice-cream")
-        XCTAssertEqual(Speech.itIs("cat"), "en:its-cat")
-        XCTAssertEqual(Speech.whereIsInChinese("cat"), "zh:find-cat")
-        XCTAssertEqual(Speech.whereIs("没配过"), "en:没配过")
     }
 
     func testPlacement() {

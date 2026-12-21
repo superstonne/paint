@@ -57,43 +57,6 @@ enum Meadow {
     }
 }
 
-struct ListeningRound {
-    enum Answer { case right, wrong, free }
-
-    private(set) var target: String?
-    private(set) var found = false
-    private(set) var misses = 0
-
-    /// 点错两次，或者一直没动静，小手就来指。
-    var needsHand: Bool { target != nil && misses >= 2 }
-    /// 有小手还点错，再补一句中文。
-    var needsChinese: Bool { target != nil && misses >= 3 }
-
-    /// 尽量不连着问同一个词。
-    mutating func start(words: Set<String>, avoiding last: String? = nil) {
-        found = false
-        misses = 0
-        guard words.count >= 2 else {
-            target = nil
-            return
-        }
-        target = words.subtracting([last].compactMap { $0 }).randomElement()
-    }
-
-    /// 点中就结束。没在出题时随便点，不算对错。
-    @discardableResult
-    mutating func choose(_ word: String?) -> Answer {
-        found = target != nil && word == target
-        if found {
-            target = nil
-            return .right
-        }
-        guard target != nil else { return .free }
-        misses += 1
-        return .wrong
-    }
-}
-
 /// 草地上的画在某一刻的样子。位移是贴纸高度的倍数，往上是负的。
 struct MeadowPose: Equatable {
     var x: CGFloat = 0

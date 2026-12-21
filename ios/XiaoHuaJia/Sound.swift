@@ -25,7 +25,7 @@ final class Sound {
 
     /// slide 是滑到的频率，nil 表示音高不变。
     func tone(_ frequency: Double, _ duration: Double = 0.12, volume: Float = 0.16, slide: Double? = nil) {
-        guard enabled, start(), let format else { return }
+        guard enabled, !Demo.isOn, start(), let format else { return } // 测试和截图不播提示音
         let count = AVAudioFrameCount(duration * format.sampleRate)
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
               let samples = buffer.floatChannelData?[0] else { return }

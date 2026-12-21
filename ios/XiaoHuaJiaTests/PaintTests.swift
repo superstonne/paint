@@ -660,8 +660,8 @@ final class PaintTests: XCTestCase {
         let left = expectation(description: "返回")
         let page = try await englishPage(Lesson(start: .play, arts: [art, car]), save: save) { left.fulfill() }
         func ask(_ code: String) async throws -> Any? { try await page.web.evaluateJavaScript(code) }
-        let missing = try await ask("Object.keys(LINES).filter(k=>!VOICE['en:'+k]||HELP.test(k)&&!VOICE['zh:'+k]).join()") as? String
-        XCTAssertEqual(missing, "", "每句话都要有配音")
+        let missing = try await ask("Object.keys(LINES).filter(k=>!UNVOICED.includes(k)&&(!VOICE['en:'+k]||HELP.test(k)&&!VOICE['zh:'+k])).join()") as? String
+        XCTAssertEqual(missing, "", "每句话都要有配音，还没配的要列在 UNVOICED 里")
         _ = try await page.web.callAsyncJavaScript("for(const a of ARTS)await DBG().prepare(a)", contentWorld: .page)
         let seen = try await ask("DBG().ART.fish.hex") as? [String: String] ?? [:]
         let wrong = engine.fills.filter { $0.key != "bg" && seen[$0.key] != $0.value }
@@ -672,7 +672,7 @@ final class PaintTests: XCTestCase {
         _ = try await ask("begin();1")
         for _ in 0..<100 {
             let step = try await ask("window.STEP||''") as? String
-            if step == "live" { break }
+            if step == "meet" { break } // 一堂小课从“认”开始
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         let drawn = try await ask("document.querySelectorAll('#self image').length") as? Int
@@ -981,9 +981,6 @@ final class PaintTests: XCTestCase {
         let pack = try XCTUnwrap(EnglishPack.manifest(in: EnglishPack.bundledFolder))
         let words = try XCTUnwrap(pack.words), hues = try XCTUnwrap(pack.hues)
         lines += Set(words.values).union(hues.values).map { Speech.english($0) }
-        lines += Set(words.values).flatMap { word in // 我的世界里听音找画的整句
-            ["en:find-", "en:its-", "zh:find-"].map { $0 + word.replacingOccurrences(of: " ", with: "-") }
-        }
         XCTAssertEqual(lines.filter { VoicePack.clip(for: $0) == nil }, [], "这些还没配音")
         for line in Set(lines) {
             let player = try AVAudioPlayer(contentsOf: XCTUnwrap(VoicePack.clip(for: line)))

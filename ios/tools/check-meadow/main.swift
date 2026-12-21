@@ -30,23 +30,6 @@ precondition(Meadow.uniqueWords(["blank", "cat", "trike", "fish", "trex", "cat"]
 precondition(Meadow.order(["c", "b", "a"], saved: ["b", "gone", "b"]) == ["b", "a", "c"])
 print("PASS: 36 drag targets, 4656 moves with reload, 96 add/clear cases, deduplication")
 
-var round = ListeningRound()
-round.start(words: ["fish"])
-precondition(round.target == nil)
-for _ in 0..<100 {
-    round.start(words: ["fish", "cat"])
-    let answer = round.target!
-    round.choose(answer == "fish" ? "cat" : "fish")
-    precondition(!round.found && round.target == answer)
-    round.choose(nil)
-    precondition(!round.found && round.target == answer)
-    round.choose(answer)
-    precondition(round.found && round.target == nil)
-    round.choose(answer)
-    precondition(!round.found)
-}
-print("PASS: insufficient choices, wrong, unvoiced, correct and repeated selections in 100 rounds")
-
 // 动作：连得上、不飞出去、对错一眼分得清
 for kind in ["wobble", "bounce", "count", "mill", "swim", "flutter", "fly", "planet", "drive", "sail"] {
     func gap(_ a: MeadowPose, _ b: MeadowPose) -> CGFloat {

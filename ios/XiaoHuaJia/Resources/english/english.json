@@ -1,20 +1,20 @@
 {
- "version": 1797744402,
+ "version": 1797864447,
  "files": [
   {
    "name": "index.html",
-   "size": 10602,
-   "sha256": "00b9a1880ac32ba0864256a382500ce725795a03a437ffb55022240d69fda9d0"
+   "size": 21966,
+   "sha256": "7188cefc4b8ed0c7449d36cfa3e34ddd57295910659262b302977163feb31ff4"
   },
   {
    "name": "lines.js",
-   "size": 8485,
-   "sha256": "a9dc52d855bc741f42d0ef1b94a875958e9460db9cd016fdea1ae9c9f195b49b"
+   "size": 12782,
+   "sha256": "a944b67cd00ca6236354390ddede9b16760411ed4c657065b6d55fbd2bba560e"
   },
   {
    "name": "kit.js",
-   "size": 9010,
-   "sha256": "65d3b38613a5fbedb34ecbbd89ccb96ffc7825f17bd55bafb8e107c149d06fbc"
+   "size": 9993,
+   "sha256": "c25006a8894848c2d0e703545fbbb18fc39ed575f77aad23dcd4fe448fa0f7cd"
   },
   {
    "name": "pages.js",
@@ -23,13 +23,18 @@
   },
   {
    "name": "voice.js",
-   "size": 8662773,
-   "sha256": "948c39097e5085ea1ecca0540499f063b66afa5ad09e67feb002296f4cf2960d"
+   "size": 9063511,
+   "sha256": "314726c28e099046e66967e414229151a5dc962c44949d09d96383b4add17fa0"
+  },
+  {
+   "name": "scenes.js",
+   "size": 13469,
+   "sha256": "1c1ea43b6bfdd1a9f2ab245c16deabb34630e600b00457a01d0f1bfb7eab06b1"
   },
   {
    "name": "play.js",
-   "size": 33374,
-   "sha256": "ab006fdceac23484f3473a8fdadf3431bd423f2556aa781224c096305fc4d989"
+   "size": 63636,
+   "sha256": "f968c4e489e2fcb949f1aabd4cd2f36763d58553f91613e2c4eb38946b132ef1"
   }
  ],
  "words": {
