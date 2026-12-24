@@ -10,7 +10,7 @@ for(const id in WORD){const p=drawn.find(p=>p.id===id);if(!p)throw new Error('li
 fs.writeFileSync(path.join(from,'pages.js'),'/* 从 App 的 content.json 取出来的画纸，由 export-english.js 更新 */\nconst PAGES='+JSON.stringify(pages)+';\n');
 const voice=new Function('window',read('voice.js')+';return window.VOICE')({}),missing=Object.keys(LINES).filter(k=>!UNVOICED.includes(k)).flatMap(k=>['en:'+k,...(HELP.test(k)?['zh:'+k]:[])]).filter(k=>!voice[k]);
 if(missing.length)throw new Error('还没配音：'+missing.slice(0,8).join(' ')+'，先运行 voice.py 英语');
-if(UNVOICED.length)console.log(`有 ${UNVOICED.length} 句还在 lines.js 的 UNVOICED 里，只显示文字`);
+if(UNVOICED.length)console.log(`有 ${UNVOICED.length} 句还在 lines.js 的 UNVOICED 里，先用系统的声音念`);
 const files={};for(const n of ['index.html',...[...read('index.html').matchAll(/<script src="([a-z0-9-]+\.js)"/g)].map(m=>m[1])])files[n]=Buffer.from(read(n));
 const list=Object.entries(files).map(([name,data])=>({name,size:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex')}));
 // words：哪张画能玩、叫什么；hues：颜色的英文名。App 用它决定要不要放“玩”的按钮，选颜色时念什么

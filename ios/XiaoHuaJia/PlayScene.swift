@@ -15,7 +15,9 @@ final class PlayScene: SKScene {
     private var stars: [SKSpriteNode] = []
     private var puffs: [SKSpriteNode] = []
     private var labels: [SKLabelNode] = []
-    private var begin: TimeInterval?
+    /// 上一帧的时间，和自己数的秒数。每帧最多算 0.1 秒：切到后台再回来，不会一下跳到最后就夸她。
+    private var lastFrame: TimeInterval?
+    private var clock: CGFloat = 0
     private var counted = 0
     private var isOver = false
 
@@ -116,16 +118,17 @@ final class PlayScene: SKScene {
     // MARK: 时间
 
     func replay() {
-        begin = nil
+        lastFrame = nil
+        clock = 0
         counted = 0
         isOver = false
     }
 
     override func update(_ currentTime: TimeInterval) {
         guard !isOver else { return }
-        let start = begin ?? currentTime
-        begin = start
-        let t = CGFloat(currentTime - start)
+        clock += CGFloat(lastFrame.map { min(0.1, max(0, currentTime - $0)) } ?? 0)
+        lastFrame = currentTime
+        let t = clock
         guard t < length else {
             if loops {
                 replay()

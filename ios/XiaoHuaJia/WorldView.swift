@@ -121,8 +121,10 @@ struct WorldView: View {
     @State private var cue: MeadowCue?
     @GestureState private var offset = CGSize.zero
 
+    /// 现在是第几片草地。画少了时不会停在后面的空草地上，回不来。
+    private var page: Int { min(model.worldPage, max(0, (model.meadowIDs.count - 1) / Meadow.capacity)) }
     private var slots: [String] {
-        Array(model.meadowIDs.dropFirst(model.worldPage * Meadow.capacity).prefix(Meadow.capacity))
+        Array(model.meadowIDs.dropFirst(page * Meadow.capacity).prefix(Meadow.capacity))
     }
     private var visible: [Art] {
         let ids = Set(slots)
@@ -185,16 +187,16 @@ struct WorldView: View {
 
     private var paging: some View {
         HStack {
-            if model.worldPage > 0 { arrow(-1) }
+            if page > 0 { arrow(-1) }
             Spacer()
-            if (model.worldPage + 1) * Meadow.capacity < model.meadowIDs.count { arrow(1) }
+            if (page + 1) * Meadow.capacity < model.meadowIDs.count { arrow(1) }
         }.padding(.horizontal, 12 * u)
     }
 
     private func arrow(_ direction: Int) -> some View {
         Button {
             reset()
-            model.worldPage += direction
+            model.worldPage = page + direction
         } label: {
             Image(systemName: direction < 0 ? "chevron.left" : "chevron.right")
                 .font(.system(size: 25 * u, weight: .bold))

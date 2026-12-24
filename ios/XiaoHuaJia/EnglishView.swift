@@ -104,12 +104,19 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     private(set) var openCount = 0
     private var watch: Task<Void, Never>?
     var isResting = false {
-        didSet { if isResting != oldValue { web.evaluateJavaScript("window.nap&&nap(\(isResting))") } }
+        didSet {
+            guard isResting != oldValue else { return }
+            web.evaluateJavaScript("window.nap&&nap(\(isResting))")
+            fallback.pause(isResting)
+            if isResting { hearing.stop() } // 休息时不开着话筒
+        }
     }
     private let folder: URL
     private let saveFile: URL
     /// “说”这一步：网页叫它听、叫它放录音。
     let hearing = Hearing()
+    /// 还没配音的句子，网页叫它用系统的声音念。
+    let fallback = Fallback()
     private var lastLevel = Date.distantPast
 
     init(folder: URL = EnglishPack.current(), saveFile: URL = EnglishPack.saveFile, lesson: Lesson, mute: Mute,
@@ -125,7 +132,7 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         setup.userContentController.addUserScript(WKUserScript(
             source: "window.SAVED=\(Self.quoted(EnglishPack.saved(at: saveFile)));window.MUTE=\(Self.json(mute));"
                 + "window.ARTS=\(Self.json(lesson.arts));window.START='\(lesson.start.rawValue)';window.LOOK='\(isNight ? "night" : "day")';"
-                + "window.HEAR='\(Hearing.isAvailable ? "available" : "no")';",
+                + "window.HEAR='\(Hearing.isAvailable ? "available" : "no")';window.NATIVE=2;", // 2：会带号回话、会用系统的声音念
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: setup)
         super.init(frame: .zero)
@@ -170,6 +177,7 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
     func close() {
         watch?.cancel()
         hearing.stop()
+        fallback.stop()
         web.evaluateJavaScript("window.nap&&nap(true)")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "english")
         web.navigationDelegate = nil
@@ -190,13 +198,25 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any] else { return }
         if let text = body["save"] as? String { EnglishPack.save(text, to: saveFile) }
         if body["exit"] as? Bool == true { onExit() }
+        // 每次听都带着网页给的号回话，网页对不上号就不理，迟到的回话不会算到下一次头上
         if let word = body["listen"] as? String {
+            let number = body["no"] as? Int ?? 0
             Task { [weak self] in
                 guard let self else { return }
-                let heard = await self.hearing.listen(for: word)
-                _ = try? await self.web.evaluateJavaScript("window.heard&&heard(\(Self.json(heard)));1")
+                let heard = await self.hearing.listen(for: word) { [weak self] in
+                    self?.web.evaluateJavaScript("window.listening&&listening(\(number))")
+                }
+                let why = heard == nil ? "off" : "" // 不能听：网页就跳过“说”
+                _ = try? await self.web.evaluateJavaScript("window.heard&&heard(\(Self.json(heard ?? [])),\(number),'\(why)');1")
             }
         }
+        if let text = body["talk"] as? String {
+            let number = body["no"] as? Int ?? 0, language = body["lang"] as? String ?? "en-US"
+            fallback.say(text, language: language, pitch: (body["pitch"] as? NSNumber)?.floatValue ?? 1) { [weak self] in
+                self?.web.evaluateJavaScript("window.talked&&talked(\(number))")
+            }
+        }
+        if body["hushTalk"] as? Bool == true { fallback.stop() }
         if body["hush"] as? Bool == true { hearing.stop() }
         if body["playBack"] as? Bool == true {
             Task { [weak self] in
@@ -220,6 +240,8 @@ final class EnglishPage: UIView, WKNavigationDelegate, WKScriptMessageHandler {
 
     /// 内存紧张时系统会关掉网页，重新打开；听懂的词都存着。
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        hearing.stop()
+        fallback.stop()
         openCount = 0
         open()
     }

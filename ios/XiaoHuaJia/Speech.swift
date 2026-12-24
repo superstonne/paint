@@ -74,8 +74,10 @@ final class Speech: NSObject, AVAudioPlayerDelegate {
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let done = ObjectIdentifier(player)
         Task { @MainActor [weak self] in
-            guard let self, self.player != nil else { return }
+            // 刚念完的要是已经被新的一句换掉了，就别替新的那句跳到下一段
+            guard let self, let current = self.player, ObjectIdentifier(current) == done else { return }
             self.playNext()
         }
     }

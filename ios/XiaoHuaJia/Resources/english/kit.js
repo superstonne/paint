@@ -23,12 +23,25 @@ const later=(ms,fn)=>{const my=alive;setTimeout(()=>my===alive&&fn(),ms/SPEED)};
 async function voice(key,text,lang,who,onlen){
   hush();const turn=turnNo;/* 一次只有一个声音 */
   if(MUTE.speech||SPEED>1)return false;
-  const had=window.VOICE||PACK,b64=had[key]||lang==='en'&&had['en:'+LINES[key.slice(3)]?.[3]];
+  const had=window.VOICE||PACK,id=key.slice(3);
+  /* 还没配音的句子：先用系统的声音念原话，比借一句意思不一样的录音好，也比干张嘴好 */
+  if(!had[key]&&(APP?window.NATIVE>=2:window.speechSynthesis)){/* 旧版 App 不会念，还是借一句录音 */await talk(text,lang,lang==='zh'?'narr':LINES[id]?.[0]);return true}
+  const b64=had[key]||lang==='en'&&had['en:'+LINES[id]?.[3]];
   if(b64&&audio){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=await audio.decodeAudioData(raw.buffer);if(turn!==turnNo)return true;const src=audio.createBufferSource(),an=audio.createAnalyser();an.fftSize=512;src.buffer=buf;src.connect(an).connect(audio.destination);meter.node=an;meter.on=true;onlen(buf.duration*1000);await new Promise(r=>{src.onended=r;src.start();const late=()=>setTimeout(()=>resting?late():r(),buf.duration*1000+1500);late();voice.stop=()=>{try{src.stop()}catch(e){}r()}});meter.on=false;return true}
   return false}
+/* 系统的声音：App 里叫 iPad 念（和录好的声音走同一条路，静音键一样管用），浏览器里用网页自带的。每个角色音高不同，和配音时一样 */
+const PITCH={narr:1,fish:1.3,car:.9,cat:1.15,flower:1.22},talked={};let talkNo=0;
+window.talked=n=>talked[n]&&talked[n]();
+function talk(text,lang,who){
+  text=text.replace(/[“”]/g,'');const no=++talkNo,pitch=PITCH[who]||1,lg=lang==='zh'?'zh-CN':'en-US';
+  return new Promise(r=>{let over=false;const end=()=>{if(over)return;over=true;delete talked[no];r()};
+    const late=()=>setTimeout(()=>resting?late():end(),2500+text.length*150);late();/* 万一一直不回话，也不卡住 */
+    voice.stop=()=>{APP?APP.postMessage({hushTalk:true}):window.speechSynthesis?.cancel();end()};
+    if(APP){talked[no]=end;APP.postMessage({talk:text,lang:lg,pitch,no});return}
+    const S=window.speechSynthesis,u=new SpeechSynthesisUtterance(text);u.lang=lg;const v=S.getVoices().find(v=>v.lang.replace('_','-')===lg);if(v)u.voice=v;u.rate=.85;u.pitch=pitch;u.onend=u.onerror=end;S.cancel();S.speak(u)})}
 let resting=false;
 /* 休息提醒弹出来、切到后台时停住，回来接着玩 */
-window.nap=on=>{resting=on;if(audio)on?audio.suspend():audio.resume()};
+window.nap=on=>{resting=on;if(audio)on?audio.suspend():audio.resume();if(!APP&&window.speechSynthesis)on?speechSynthesis.pause():speechSynthesis.resume()};/* App 里系统的声音由 App 停 */
 document.addEventListener('visibilitychange',()=>nap(document.hidden));addEventListener('pointerdown',()=>{if(audio&&!resting&&audio.state!=='running')audio.resume()},true);
 function hush(){turnNo++;voice.stop&&voice.stop();meter.on=false}
 let talking=0;

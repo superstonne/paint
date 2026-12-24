@@ -62,8 +62,9 @@ for(const d in DO)LINES['do-'+d]=['narr',DO[d][1],DO[d][0]];
 /* 说：它先说，她再说。听懂了才算 */
 Object.assign(LINES,{'your-turn':['narr','你也说一遍！','Your turn!'],'say-again':['narr','再说一遍！','Say it again!'],'good-try':['narr','说得真努力！','Good try!']});
 /* 识别器常把这几个词听成同音的，也算听懂 */
-const SOUNDS_LIKE={red:['read','redd','wred'],blue:['blew','bloo'],green:['greene'],yellow:['yello','hello'],cat:['kat','cap'],fish:['fishes'],car:['cars','ka'],flower:['flour'],rainbow:['rain bow']};
-/* 还没配上音的：火山语音 2026-12-20 起拒绝合成，这几句先只显示文字。配好后运行 voice.py 英语，再把这里清空 */
+/* 三个字母的词差一个字母不自动算，常见的在这里列出来 */
+const SOUNDS_LIKE={red:['read','redd','wred','rad','rid','wed','ret'],blue:['blew','bloo','blow'],green:['greene','grin','grain'],yellow:['yello','hello','yellows'],cat:['kat','cap','cut','kit','cad'],fish:['fishes','fist'],car:['cars','ka','caw','core','call'],flower:['flour','flowers'],rainbow:['rain bow'],bear:['bare','bair','bar','beer'],sun:['son','sung'],tree:['three','tea'],boat:['both','bought'],tent:['ten','tint']};
+/* 还没配上音的：火山语音 2026-12-20 起拒绝合成，这几句先用 iPad 自带的声音念。配好后运行 voice.py 英语，再把这里清空 */
 const UNVOICED=["yes", "oops", "today", "feed-hello-fish", "feed-end-fish", "feed-red-fish", "feed-blue-fish", "feed-green-fish", "feed-yellow-fish", "feed-hello-car", "feed-end-car", "feed-red-car", "feed-blue-car", "feed-green-car", "feed-yellow-car", "feed-hello-cat", "feed-end-cat", "feed-red-cat", "feed-blue-cat", "feed-green-cat", "feed-yellow-cat", "feed-hello-flower", "feed-end-flower", "feed-red-flower", "feed-blue-flower", "feed-green-flower", "feed-yellow-flower", "hide-hello-fish", "hide-here-fish", "hide-end-fish", "hide-red-fish", "hide-blue-fish", "hide-green-fish", "hide-yellow-fish", "hide-hello-car", "hide-here-car", "hide-end-car", "hide-red-car", "hide-blue-car", "hide-green-car", "hide-yellow-car", "hide-hello-cat", "hide-here-cat", "hide-end-cat", "hide-red-cat", "hide-blue-cat", "hide-green-cat", "hide-yellow-cat", "hide-hello-flower", "hide-here-flower", "hide-end-flower", "hide-red-flower", "hide-blue-flower", "hide-green-flower", "hide-yellow-flower", "do-run", "do-fly", "do-swim", "do-spin", "do-hide", "do-big", "do-small", "do-roar", "do-glow", "do-eat", "your-turn", "say-again", "good-try"];
 /* 哪几句要配中文：一直点不对时的帮助，还有最后的小结 */
 const HELP=/^((where|touch|pop|do|find|me|feed|hide)-|today$)/;

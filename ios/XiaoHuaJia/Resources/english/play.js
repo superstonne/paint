@@ -349,7 +349,9 @@ async function doDrill(my){need();await doScene(my,freshest(L.w,L.play),lessonPl
 /* ---------- 说：要听懂才算。只在本机识别，录音放完就扔 ---------- */
 const mic={on:false,v:0,node:null,stream:null};
 const hearOff=()=>{mic.on=false;mic.nv=0;mic.node=null;mic.stream&&mic.stream.getTracks().forEach(t=>t.stop());mic.stream=null;$('mic').classList.remove('live');$('fake').classList.remove('on')};
-const heardIt=(w,alts)=>{const words=[w.replace('-',' '),w.replace('-',' ')+'s',...(SOUNDS_LIKE[w]||[])];return alts.some(a=>{const s=' '+a.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ')+' ';return words.some(x=>s.includes(' '+x+' '))})};
+/* 小孩发音不准，识别器常写错一个字母：四个字母以上的词，差一个字母也算（yello、bloo、grean） */
+const off1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)};
+const heardIt=(w,alts)=>{const words=[w.replace('-',' '),w.replace('-',' ')+'s',...(SOUNDS_LIKE[w]||[])];return alts.some(a=>{const t=a.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim(),s=' '+t+' ';return words.some(x=>s.includes(' '+x+' ')||!x.includes(' ')&&x.length>=4&&t.split(' ').some(y=>off1(x,y)))})};
 /* 这台电脑能不能在本机听英语：available 能；downloadable 要先下载一次；别的都不行。不用联网识别 */
 async function hearing(){if(APP)return window.HEAR==='available'?'available':null;const R=window.SpeechRecognition;if(!R||!R.available)return null;try{return await R.available({langs:['en-US'],processLocally:true})}catch(e){return null}}
 /* 听一次：按下话筒开始，说完或者 6 秒停。返回听到的几种可能，和她说的那段声音 */
@@ -368,10 +370,15 @@ async function listen(my,real){
   closed=true;let clip=null;if(rec&&rec.state==='recording'){await new Promise(r=>{rec.onstop=r;try{rec.stop()}catch(e){r()};setTimeout(r,1500)});try{clip=await audio.decodeAudioData(await new Blob(chunks).arrayBuffer())}catch(e){}}
   hearOff();void opening;return{alts,clip}}
 /* iPad 里：App 用本机识别听，听完把几种可能交回来；录音留在 App 里，要放时再叫它 */
-window.level=x=>{mic.nv=x};
-async function hearNative(my){mic.on=true;mic.nv=0;$('mic').classList.add('live');tone(660,.08,990,.08);
-  const alts=await new Promise((ok,no)=>{const t=setTimeout(()=>ok([]),12000);window.heard=a=>{clearTimeout(t);ok(Array.isArray(a)?a:[])};S.kill=()=>{clearTimeout(t);APP.postMessage({hush:true});hearOff();no('stop')};APP.postMessage({listen:L.text})});
-  hearOff();check(my);return{alts,clip:'app'}}
+window.level=x=>{mic.nv=x};let hearNo=0;
+/* 每次听都带个号，App 回话也带着：上一次迟到的回话不会被当成这一次的。off 是家长没允许用麦克风 */
+async function hearNative(my){mic.on=true;mic.nv=0;$('mic').classList.add('live');tone(660,.08,990,.08);const n=++hearNo;
+  const got=await new Promise((ok,no)=>{let t=setTimeout(()=>ok({alts:[]}),60000);/* 第一次要等家长在系统弹窗里点允许，先等久一点；真开始听了再按 12 秒算 */
+    window.listening=k=>{if(k!==n)return;clearTimeout(t);t=setTimeout(()=>ok({alts:[]}),12000)};
+    window.heard=(a,k,why)=>{if(k!==undefined&&k!==n)return;/* 旧版 App 回话不带号 */clearTimeout(t);ok({alts:Array.isArray(a)?a:[],why})};
+    S.kill=()=>{clearTimeout(t);APP.postMessage({hush:true});hearOff();no('stop')};APP.postMessage({listen:L.text,no:n})});
+  hearOff();if(audio&&!resting&&audio.state!=='running')audio.resume();/* 录完音换回平时的声音设置，网页的声音接着响 */
+  check(my);return{alts:got.alts,clip:'app',off:got.why==='off'}}
 /* 用尖一点的声音放一遍她刚说的 */
 const playBack=clip=>new Promise(r=>{if(clip==='app'){if(MUTE.speech)return r();const t=setTimeout(r,4000);window.played=()=>{clearTimeout(t);r()};APP.postMessage({playBack:true});return}if(!clip||!audio||MUTE.speech)return r();const s=audio.createBufferSource();s.buffer=clip;s.playbackRate.value=1.3;s.connect(audio.destination);s.onended=r;s.start();setTimeout(r,clip.duration*1000/1.3+500)});
 async function doSpeak(my){
@@ -380,15 +387,15 @@ async function doSpeak(my){
   /* 能下载就给家长一个按钮，下载要家长自己点 */
   const get=$('get');get.hidden=APP||can!=='downloadable';get.onclick=async()=>{get.textContent='正在下载……';try{await SpeechRecognition.install({langs:['en-US'],processLocally:true});real=(await hearing())==='available';get.textContent=real?'好了，下一次就真的听':'下载没成功'}catch(e){get.textContent='下载没成功'}};
   $('fake-note').textContent=real?'':can==='downloadable'?'这台电脑还没有英语识别，先由家长按':'这台电脑不能在本机识别英语，先由家长按';
-  let ok=false;
+  let ok=false,off=false;
   for(let n=1;n<=3&&!ok;n++){
     await speak(L.say,true);check(my);await say(n===1?'your-turn':'say-again');check(my);
     /* 等她按话筒 */
     aim=()=>$('mic');await new Promise((go,no)=>{S.kill=()=>no('stop');$('mic').onclick=()=>{$('mic').onclick=null;go()}});aim=null;check(my);
-    const {alts,clip}=await listen(my,real);check(my);ok=heardIt(L.w,alts);
+    const got=await listen(my,real),{alts,clip}=got;check(my);if(off=!!got.off)break;/* 不能用麦克风：这次不说了，不让她白说三遍 */ok=heardIt(L.w,alts);
     if(ok){const a=P.actor.getBoundingClientRect(),q=$('paper').getBoundingClientRect();spot=[Math.min(q.right-70,a.right+30),Math.max(q.top+70,a.top+40)];/* 绿勾放在旁边，别盖住脸 */cheer();hop();(CAST.said=CAST.said||{})[L.w]=today();save();earn(L.item);await wait(700);check(my);await playBack(clip);check(my);await speak(L.say,true);check(my)}
     else{/* 没听清：不说错，歪着头凑过来，慢一点再说一遍 */P.tilt=1.6;const ears=infoOf(PAGE).els.ears;ears&&react(ears.r,'flap');await wait(900);check(my)}}
-  if(!ok){await speak('good-try',true);check(my)}
+  if(!ok&&!off){await speak('good-try',true);check(my)}
   $('get').hidden=true;dock('text')}
 
 const STEPS={meet:doMeet,play:doPlay,drill:doDrill,speak:doSpeak,pick:doPick,paint:doPaint,live:doLive,free:doFree,game:doGame,feed:my=>doScene(my,'feed'),hide:my=>doScene(my,'hide'),touch:doTouch,toy:doToy,party:doParty,book:doBook,today:doToday,knock:doKnock};
