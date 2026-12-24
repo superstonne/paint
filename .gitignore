@@ -17,3 +17,6 @@ cloud/key.txt
 cloud/admin-password.txt
 cloud/public/
 cloud/.wrangler/
+
+# Sideloadly 装机日志，有邮箱和设备号，不进仓库
+sideloadlydaemon.log
